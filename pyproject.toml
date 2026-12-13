@@ -1,0 +1,28 @@
+[project]
+name = "transcription"
+version = "0.1.0"
+description = "Turns recordings into clean, written text."
+requires-python = ">=3.12"
+dependencies = [
+    "anthropic>=2",
+    "deepgram-sdk>=7",
+    "fastapi>=0.121",
+    "httpx",
+    "psycopg[binary]>=3.2",
+    "pydantic>=2.12",
+    "PyNaCl>=1.6.2",
+    "python-multipart",
+]
+
+[dependency-groups]
+development = [
+    "httpx2",
+    "pytest>=9",
+    "uvicorn",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+
+[tool.vercel]
+entrypoint = "app.main:app"

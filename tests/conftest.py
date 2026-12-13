@@ -1,0 +1,148 @@
+import os, psycopg, pytest
+from pathlib import Path
+from types import SimpleNamespace
+
+from anthropic.resources.messages import Messages
+from deepgram.core.unchecked_base_model import construct_type
+from deepgram.listen.v1.media.client import MediaClient
+from deepgram.types import ListenV1Response
+from fastapi.testclient import TestClient
+from psycopg.conninfo import make_conninfo
+
+from app.main import app
+
+
+DATABASE_SCHEMA = Path(__file__).parent.parent / "database" / "schema.sql"
+
+
+class TranscriptionClient:
+    def __init__(self):
+        self.http = TestClient(app)
+
+    def send(self, method, path, key=None, **options):
+        headers = {}
+
+        if key is not None:
+            headers["Authorization"] = f"Bearer {key}"
+
+        return self.http.request(method, path, headers=headers, **options)
+
+    def log_in_as_new_account(self, email):
+        credentials = {
+            "email": email,
+            "password": "a long password",
+        }
+        self.send("POST", "/v1/signup", json=credentials)
+        response = self.send("POST", "/v1/login", json=credentials)
+        return response.json()["session_token"]
+
+    def generate_key(self, session_token):
+        response = self.send("POST", "/v1/keys/generate", session_token, json={"name": "Website"})
+        assert response.status_code == 201
+        return response.json()
+
+    def transcribe(self, service_key, vocabulary=()):
+        files = {"audio": b"recording"}
+        form = {"vocabulary": list(vocabulary)}
+        return self.send("POST", "/v1/transcribe", service_key, files=files, data=form)
+
+    def correct(self, service_key, transcripts, context=None):
+        body = {
+            "transcripts": transcripts,
+            "context": context or {},
+        }
+        return self.send("POST", "/v1/correct", service_key, json=body)
+
+
+class FakeDeepgram:
+    """
+    Stands in for Deepgram. It remembers the last request, and returns the
+    transcript or raises the error.
+    """
+
+    def __init__(self):
+        self.transcript = "um let's meet Jon at three"
+        self.error = None
+        self.request = None
+
+    def transcribe_file(self, **request):
+        self.request = request
+
+        if self.error is not None:
+            raise self.error
+
+        alternative = {"transcript": self.transcript}
+        response = {
+            "metadata": {},
+            "results": {"channels": [{"alternatives": [alternative]}]},
+        }
+        return construct_type(type_=ListenV1Response, object_=response)
+
+
+class FakeLLM:
+    """
+    Stands in for the Anthropic API. It remembers the last request, and returns the
+    text or raises the error.
+    """
+
+    def __init__(self):
+        self.text = "Let's meet John at three."
+        self.stop_reason = "end_turn"
+        self.error = None
+        self.request = None
+
+    def create(self, **request):
+        self.request = request
+
+        if self.error is not None:
+            raise self.error
+
+        blocks = [
+            SimpleNamespace(type="thinking", thinking=""),
+            SimpleNamespace(type="text", text=self.text),
+        ]
+        return SimpleNamespace(stop_reason=self.stop_reason, content=blocks)
+
+
+@pytest.fixture
+def client(monkeypatch):
+    """
+    Create empty tables in their own Postgres schema, so that the tests leave
+    any other tables in the database alone.
+    """
+    database_url = make_conninfo(
+        os.environ["TEST_DATABASE_URL"],
+        options="-c search_path=transcription_test",
+    )
+    monkeypatch.setenv("DATABASE_URL", database_url)
+
+    with psycopg.connect(database_url, autocommit=True) as connection:
+        connection.execute("DROP SCHEMA IF EXISTS transcription_test CASCADE")
+        connection.execute("CREATE SCHEMA transcription_test")
+        connection.execute(DATABASE_SCHEMA.read_text())
+        yield TranscriptionClient()
+        connection.execute("DROP SCHEMA transcription_test CASCADE")
+
+
+@pytest.fixture
+def service_key(client):
+    session_token = client.log_in_as_new_account("jason@example.com")
+    return client.generate_key(session_token)["service_key"]
+
+
+@pytest.fixture
+def deepgram(monkeypatch):
+    fake = FakeDeepgram()
+    monkeypatch.setenv("DEEPGRAM_API_KEY", "deepgram key")
+    monkeypatch.setattr(MediaClient, "transcribe_file", fake.transcribe_file)
+    return fake
+
+
+@pytest.fixture
+def llm(monkeypatch):
+    fake = FakeLLM()
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "anthropic key")
+    monkeypatch.delenv("LLM_MODEL", raising=False)
+    monkeypatch.delenv("LLM_EFFORT", raising=False)
+    monkeypatch.setattr(Messages, "create", fake.create)
+    return fake
