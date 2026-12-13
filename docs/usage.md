@@ -7,6 +7,7 @@ Run these from the `transcription` folder, with
 
 ```bash
 uv sync --group development
+psql "$DATABASE_URL" -f ../shared/database/accounts.sql
 psql "$DATABASE_URL" -f database/schema.sql
 ```
 
@@ -32,7 +33,9 @@ uv run uvicorn app.main:app
 ## Deploy to Vercel
 
 Create a Vercel project from this repo, set its root directory to
-`transcription` and add the environment variables.
+`transcription` and add the environment variables. Keep the setting that
+includes files outside the root directory on, because the build installs the
+library from `shared`.
 
 ## Example
 

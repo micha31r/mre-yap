@@ -2,11 +2,8 @@ from typing import Annotated
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+from shared_library.schemas import Name
 
-
-# Postgres cannot store a null character in text.
-Text = Annotated[str, Field(pattern=r"^[^\x00]*$")]
-Name = Annotated[Text, Field(min_length=1)]
 
 # The LLM can correct about an hour of English speech within the five minutes that
 # Vercel allows a request.
@@ -16,20 +13,6 @@ LONGEST_TRANSCRIPTS_CHARACTERS = 50_000
 ContextText = Annotated[str, Field(max_length=20_000)]
 VocabularyTerm = Annotated[str, Field(min_length=1, max_length=100)]
 Vocabulary = Annotated[list[VocabularyTerm], Field(max_length=500)]
-
-
-class LogInRequest(BaseModel):
-    email: Text
-    password: Text
-
-
-class SignUpRequest(BaseModel):
-    email: str = Field(pattern=r"^[^@\s\x00]+@[^@\s\x00]+$", max_length=254)
-    password: Text = Field(min_length=12)
-
-
-class CreatedSession(BaseModel):
-    session_token: str
 
 
 class GenerateServiceKeyRequest(BaseModel):

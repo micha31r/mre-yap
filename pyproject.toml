@@ -10,8 +10,8 @@ dependencies = [
     "httpx",
     "psycopg[binary]>=3.2",
     "pydantic>=2.12",
-    "PyNaCl>=1.6.2",
     "python-multipart",
+    "shared-library",
 ]
 
 [dependency-groups]
@@ -23,6 +23,11 @@ development = [
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
+
+# Vercel installs with uv, which reads this path. The repo is private, so Vercel
+# cannot install the library from its Git URL.
+[tool.uv.sources]
+shared-library = {path = "../shared"}
 
 [tool.vercel]
 entrypoint = "app.main:app"

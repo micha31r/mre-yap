@@ -8,18 +8,21 @@ done through its API.
 It is a FastAPI service that runs on Vercel, with Postgres for accounts and
 keys.
 
-| Part                    | What it does                                     |
-| ----------------------- | ------------------------------------------------ |
-| `app/main.py`           | Starts the API and reports bad input             |
-| `app/routes/`           | Receives requests, one file for each group       |
-| `app/services/`         | Does the work behind each request                |
-| `app/authentication.py` | Checks session tokens and keys                   |
-| `app/schemas.py`        | Defines and checks what requests send and return |
-| `app/database.py`       | Connects to Postgres                             |
-| `database/schema.sql`   | Creates the tables                               |
+| Part                    | What it does                                 |
+| ----------------------- | -------------------------------------------- |
+| `app/main.py`           | Starts the API and reports bad input         |
+| `app/routes/`           | Receives requests, one file for each group   |
+| `app/services/`         | Does the work behind each request            |
+| `app/authentication.py` | Checks service keys                          |
+| `app/schemas.py`        | Checks what requests send and return         |
+| `database/schema.sql`   | Creates the service's own tables             |
+| `shared_library`        | Handles accounts and the database connection |
 
 The services `transcribe.py` and `correct_transcripts.py` call Deepgram and the
 LLM.
+
+The [shared library](../../shared/README.md) is the same in every service, while
+each service has its own accounts and database.
 
 See [usage](usage.md) for set up and examples, and [contracts](contracts.md) for
 every request.

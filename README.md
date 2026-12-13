@@ -6,8 +6,7 @@ Turns recordings of speech into clean, written text, through an API.
 transcription/
 ├── app/
 │   ├── main.py             # starts the API
-│   ├── authentication.py   # checks session tokens and keys
-│   ├── database.py         # connects to Postgres
+│   ├── authentication.py   # checks service keys
 │   ├── schemas.py          # what requests send and return
 │   ├── routes/             # one file for each group of requests
 │   └── services/           # the work behind each request
@@ -15,6 +14,9 @@ transcription/
 ├── docs/
 └── tests/
 ```
+
+Signing up, logging in and the database connection come from the
+[shared library](../shared/README.md).
 
 - [Usage](docs/usage.md): set up, deploying and examples
 - [Architecture](docs/architecture.md): how it works

@@ -12,7 +12,9 @@ from psycopg.conninfo import make_conninfo
 from app.main import app
 
 
-DATABASE_SCHEMA = Path(__file__).parent.parent / "database" / "schema.sql"
+SERVICE_FOLDER = Path(__file__).parent.parent
+ACCOUNTS_SCHEMA = SERVICE_FOLDER.parent / "shared" / "database" / "accounts.sql"
+SERVICE_SCHEMA = SERVICE_FOLDER / "database" / "schema.sql"
 
 
 class TranscriptionClient:
@@ -119,7 +121,8 @@ def client(monkeypatch):
     with psycopg.connect(database_url, autocommit=True) as connection:
         connection.execute("DROP SCHEMA IF EXISTS transcription_test CASCADE")
         connection.execute("CREATE SCHEMA transcription_test")
-        connection.execute(DATABASE_SCHEMA.read_text())
+        connection.execute(ACCOUNTS_SCHEMA.read_text())
+        connection.execute(SERVICE_SCHEMA.read_text())
         yield TranscriptionClient()
         connection.execute("DROP SCHEMA transcription_test CASCADE")
 

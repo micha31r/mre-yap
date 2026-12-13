@@ -2,8 +2,8 @@ from uuid import UUID, uuid4
 
 from psycopg import Connection
 from psycopg.rows import DictRow
+from shared_library.tokens import create_token, hash_token
 
-from app.services.accounts import create_token, hash_token
 from app.schemas import GeneratedServiceKey, ServiceKey
 
 
