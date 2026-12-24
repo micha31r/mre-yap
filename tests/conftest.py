@@ -124,7 +124,7 @@ def client(monkeypatch):
         sent_emails.append(text)
 
     monkeypatch.setenv("APP_NAME", "Transcription")
-    monkeypatch.setattr(emails, "send_email", collect_email)
+    emails.set_email_sender(collect_email)
 
     database_url = make_conninfo(
         os.environ["TEST_DATABASE_URL"],
@@ -139,6 +139,8 @@ def client(monkeypatch):
         connection.execute(SERVICE_SCHEMA.read_bytes())
         yield TranscriptionClient(sent_emails)
         connection.execute("DROP SCHEMA transcription_test CASCADE")
+
+    emails.set_email_sender(emails.send_email_with_smtp)
 
 
 @pytest.fixture
