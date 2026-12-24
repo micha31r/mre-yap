@@ -48,7 +48,7 @@ def correct_transcripts(transcripts: list[str], context: Context, instructions: 
     try:
         with Anthropic(timeout=TIMEOUT_SECONDS, max_retries=0) as client:
             response = client.messages.create(
-                model=os.environ.get("LLM_MODEL") or "claude-sonnet-5",
+                model=os.environ.get("LLM_MODEL") or "claude-haiku-5-5",
                 max_tokens=32000,
                 output_config={"effort": cast(Effort, os.environ.get("LLM_EFFORT") or "medium")},
                 system=system_prompt,

@@ -6,8 +6,11 @@ from psycopg import Connection
 from psycopg.rows import DictRow
 
 
-DEFAULT_DAILY_AUDIO_MINUTES = 60
-DEFAULT_DAILY_CORRECTION_CHARACTERS = 100_000
+DEFAULT_DAILY_AUDIO_MINUTES = 300
+
+# Enough for five hours of half-minute recordings. The instructions and context sent
+# with each one take up far more than the 50,000 characters in an hour of speech.
+DEFAULT_DAILY_CORRECTION_CHARACTERS = 4_000_000
 
 TODAY = "(now() AT TIME ZONE 'UTC')::date"
 

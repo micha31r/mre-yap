@@ -61,7 +61,7 @@ def test_half_an_emoji_is_replaced(llm):
 
 def test_model_and_effort_come_from_the_settings(client, session_token, llm, monkeypatch):
     client.correct(session_token, ["hello"])
-    assert llm.request["model"] == "claude-sonnet-5"
+    assert llm.request["model"] == "claude-haiku-5-5"
     assert llm.request["output_config"] == {"effort": "medium"}
 
     monkeypatch.setenv("LLM_MODEL", "another-model")
@@ -155,9 +155,9 @@ def test_usage_is_shown_for_today(client, session_token, deepgram, llm):
 
     expected_usage = {
         "audio_minutes": 1.5,
-        "audio_minutes_limit": 60,
+        "audio_minutes_limit": 300,
         "corrected_characters": 5 + 2 + len(BUNDLED_INSTRUCTIONS),
-        "corrected_characters_limit": 100000,
+        "corrected_characters_limit": 4000000,
     }
     assert client.send("GET", "/v1/usage", session_token).json() == expected_usage
 

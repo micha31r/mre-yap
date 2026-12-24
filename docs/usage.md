@@ -22,17 +22,17 @@ print(files('mre_auth.tables').joinpath('schema.sql').read_text())
 
 Then set these environment variables:
 
-| Environment variable          | Value                                        |
-| ----------------------------- | -------------------------------------------- |
-| `DATABASE_URL`                | The Postgres URL, the pooled one on Vercel   |
-| `DEEPGRAM_API_KEY`            | A key from the Deepgram console              |
-| `ANTHROPIC_API_KEY`           | A key from the Claude Console                |
-| `LLM_MODEL`                   | A Claude model, `claude-sonnet-5` by default |
-| `LLM_EFFORT`                  | How much it thinks, `medium` by default      |
-| `DAILY_AUDIO_MINUTES`         | Per user, `60` by default                    |
-| `DAILY_CORRECTION_CHARACTERS` | Per user, `100000` by default                |
-| `TELEMETRY_URL`               | The telemetry service, optional              |
-| `TELEMETRY_SERVICE_KEY`       | A key for one telemetry project, optional    |
+| Environment variable          | Value                                         |
+| ----------------------------- | --------------------------------------------- |
+| `DATABASE_URL`                | The Postgres URL, the pooled one on Vercel    |
+| `DEEPGRAM_API_KEY`            | A key from the Deepgram console               |
+| `ANTHROPIC_API_KEY`           | A key from the Claude Console                 |
+| `LLM_MODEL`                   | A Claude model, `claude-haiku-5-5` by default |
+| `LLM_EFFORT`                  | How much it thinks, `medium` by default       |
+| `DAILY_AUDIO_MINUTES`         | Per user, `300` by default                    |
+| `DAILY_CORRECTION_CHARACTERS` | Per user, `4000000` by default                |
+| `TELEMETRY_URL`               | The telemetry service, optional               |
+| `TELEMETRY_SERVICE_KEY`       | A key for one telemetry project, optional     |
 
 Signing up sends a confirmation email, so the service also needs the email
 settings that the [auth library](../../auth/docs/usage.md#settings) lists, along
