@@ -1,4 +1,5 @@
 import os, psycopg, pytest
+from importlib.resources import files
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -14,7 +15,7 @@ from app.main import app
 
 
 SERVICE_FOLDER = Path(__file__).parent.parent
-AUTH_SCHEMA = SERVICE_FOLDER.parent / "auth" / "database" / "schema.sql"
+AUTH_SCHEMA = files("auth_library").joinpath("schema.sql")
 SERVICE_SCHEMA = SERVICE_FOLDER / "database" / "schema.sql"
 
 

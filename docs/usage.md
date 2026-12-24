@@ -7,8 +7,17 @@ Run these from the `transcription` folder, with
 
 ```bash
 uv sync --group development
-psql "$DATABASE_URL" -f ../auth/database/schema.sql
 psql "$DATABASE_URL" -f database/schema.sql
+```
+
+The second command creates the service's own tables. Create the auth library's
+tables first, from the copy it installs:
+
+```bash
+uv run python -c "
+from importlib.resources import files
+print(files('auth_library').joinpath('schema.sql').read_text())
+" | psql "$DATABASE_URL"
 ```
 
 Then set these environment variables:
