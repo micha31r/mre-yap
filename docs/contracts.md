@@ -92,7 +92,8 @@ midnight UTC.
 `/v1/transcribe` returns `429` once the audio limit is reached, and
 `/v1/correct` returns `429` when a request would go over the correction limit.
 A correction counts the transcripts, the context and the instructions, since
-the LLM reads all of them.
+the LLM reads all of them. It counts after a `422` from the LLM too, but not
+after a `502`.
 A piece's length is only known once Deepgram has heard it, so the last piece of
 the day can take the audio past its limit.
 
@@ -111,6 +112,7 @@ the day can take the audio past its limit.
 | `401`  | The session token is wrong, or the session ended      |
 | `403`  | Only an admin can make this request                   |
 | `422`  | The audio cannot be read, or a rule above is broken   |
+| `422`  | The LLM did not finish, so keep the transcripts       |
 | `429`  | The user reached a daily limit                        |
 | `502`  | Deepgram or the LLM failed, so send the request again |
 

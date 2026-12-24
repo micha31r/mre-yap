@@ -88,9 +88,13 @@ default completely, for every request they make.
 Each user has two daily limits, which reset at midnight UTC: minutes of audio
 sent to Deepgram, and characters sent to the LLM, counting the transcripts,
 context and instructions. A correction reserves its characters before calling
-the LLM, so requests sent at once cannot pass the limit together. Both are
-settings of the deployment, so whoever runs it decides how much each user can
-use. Deepgram reports the length of each piece, which is what counts.
+the LLM, so requests sent at once cannot pass the limit together. It gives them
+back only if the LLM failed before doing any work, because everything else is
+paid for. Both are settings of the deployment, so whoever runs it decides how
+much each user can use. Deepgram reports the length of each piece, which is what
+counts.
+
+The LLM's reply is limited too, by the length of the transcripts.
 
 ## Where data goes
 

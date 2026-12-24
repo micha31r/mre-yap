@@ -10,7 +10,11 @@ from app.authentication import UserAccountId
 from app.schemas import CorrectedText, CorrectRequest, Transcription, Vocabulary
 from app.services import instructions, usage
 from app.services.metrics import TagValue, record_metric
-from app.services.correct_transcripts import CorrectionError, correct_transcripts
+from app.services.correct_transcripts import (
+    CorrectionError,
+    UnfinishedCorrectionError,
+    correct_transcripts,
+)
 from app.services.transcribe import transcribe
 
 
@@ -75,14 +79,14 @@ def correct(request: CorrectRequest, account_id: UserAccountId) -> CorrectedText
         context_characters = len(request.context.model_dump_json(exclude_defaults=True))
         characters = transcript_characters + context_characters + len(chosen_instructions)
 
-        is_reserved = usage.reserve_corrected_characters(
+        reserved_day = usage.reserve_corrected_characters(
             connection,
             account_id,
             characters,
             limits.correction_characters,
         )
 
-    if not is_reserved:
+    if reserved_day is None:
         message = "The daily limit of corrections is reached. It resets at midnight UTC."
         raise HTTPException(429, message)
 
@@ -91,11 +95,13 @@ def correct(request: CorrectRequest, account_id: UserAccountId) -> CorrectedText
     except CorrectionError:
         logger.exception("The LLM failed.")
 
-        # Gives back what was reserved, since nothing was corrected.
         with connect_to_database() as connection:
-            usage.add_corrected_characters(connection, account_id, -characters)
+            usage.refund_corrected_characters(connection, account_id, reserved_day, characters)
 
         raise HTTPException(502, "The transcripts could not be corrected. Try again.")
+    except UnfinishedCorrectionError:
+        logger.exception("The LLM did not finish.")
+        raise HTTPException(422, "The transcripts could not be corrected.")
 
     tags: dict[str, TagValue] = {
         "account": str(account_id),

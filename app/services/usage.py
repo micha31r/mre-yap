@@ -1,5 +1,6 @@
 import os
 from dataclasses import dataclass
+from datetime import date
 from uuid import UUID
 
 from psycopg import Connection
@@ -72,15 +73,15 @@ def reserve_corrected_characters(
     account_id: UUID,
     characters: int,
     limit: int,
-) -> bool:
+) -> date | None:
     """
-    Add the characters to today's usage and return True, or change nothing and
-    return False if they would go over the limit. One statement does both, so
+    Add the characters to today's usage and return the day, or change nothing and
+    return None if they would go over the limit. One statement does both, so
     requests sent at the same time cannot all slip under the limit.
     """
 
     if characters > limit:
-        return False
+        return None
 
     row = connection.execute(
         f"""
@@ -91,7 +92,7 @@ def reserve_corrected_characters(
             corrected_characters = daily_usage.corrected_characters
                 + excluded.corrected_characters
         WHERE daily_usage.corrected_characters + excluded.corrected_characters <= %s
-        RETURNING corrected_characters
+        RETURNING day
         """,
         [
             account_id,
@@ -99,25 +100,32 @@ def reserve_corrected_characters(
             limit,
         ],
     ).fetchone()
-    return row is not None
+
+    if row is None:
+        return None
+
+    day: date = row["day"]
+    return day
 
 
-def add_corrected_characters(
+def refund_corrected_characters(
     connection: Connection[DictRow],
     account_id: UUID,
+    day: date,
     characters: int,
 ) -> None:
+    """
+    Take the characters off the day they were reserved on, which can be yesterday by
+    the time a correction fails.
+    """
     connection.execute(
-        f"""
-        INSERT INTO daily_usage (account_id, day, corrected_characters)
-        VALUES (%s, {TODAY}, %s)
-        ON CONFLICT (account_id, day)
-        DO UPDATE SET
-            corrected_characters = daily_usage.corrected_characters
-                + excluded.corrected_characters
+        """
+        UPDATE daily_usage SET corrected_characters = corrected_characters - %s
+        WHERE account_id = %s AND day = %s
         """,
         [
-            account_id,
             characters,
+            account_id,
+            day,
         ],
     )

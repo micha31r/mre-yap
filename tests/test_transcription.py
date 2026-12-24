@@ -1,11 +1,12 @@
 import httpx, json, pytest
-from anthropic import APIConnectionError
+from anthropic import APIConnectionError, APITimeoutError
+from anthropic.resources.messages import Messages
 from deepgram.core.api_error import ApiError
 from deepgram.errors import BadRequestError
 from httpx2 import Request
 
 from app.schemas import Context
-from app.services import metrics
+from app.services import metrics, usage
 from app.services.correct_transcripts import BUILT_IN_INSTRUCTIONS, correct_transcripts
 from app.services.instructions import BUNDLED_INSTRUCTIONS
 
@@ -71,12 +72,44 @@ def test_model_and_effort_come_from_the_settings(client, session_token, llm, mon
     assert llm.request["output_config"] == {"effort": "low"}
 
 
-def test_llm_errors_are_reported(client, session_token, llm):
-    llm.stop_reason = "max_tokens"
-    assert client.correct(session_token, ["hello"]).status_code == 502
+def test_the_reply_is_limited_by_the_length_of_the_transcripts(client, session_token, llm):
+    client.correct(session_token, ["x" * 500, "x" * 500])
+    assert llm.request["max_tokens"] == 10_000
 
-    llm.error = APIConnectionError(request=Request("POST", "https://example.com"))
+    client.correct(session_token, ["x" * 50_000])
+    assert llm.request["max_tokens"] == 32_000
+
+
+def test_only_a_correction_that_cost_nothing_is_refunded(client, session_token, llm):
+    request = Request("POST", "https://example.com")
+    llm.error = APIConnectionError(request=request)
     assert client.correct(session_token, ["hello"]).status_code == 502
+    assert read_corrected_characters(client, session_token) == 0
+
+    llm.error = APITimeoutError(request=request)
+    assert client.correct(session_token, ["hello"]).status_code == 422
+    after_timeout = read_corrected_characters(client, session_token)
+    assert after_timeout > 0
+
+    llm.error = None
+    llm.stop_reason = "max_tokens"
+    assert client.correct(session_token, ["hello"]).status_code == 422
+    assert read_corrected_characters(client, session_token) == 2 * after_timeout
+
+
+def test_a_refund_after_midnight_goes_to_the_day_before(client, session_token, llm, monkeypatch):
+    today = usage.TODAY
+
+    def fail_after_midnight(self, **request):
+        monkeypatch.setattr(usage, "TODAY", f"({today} + 1)")
+        raise APIConnectionError(request=Request("POST", "https://example.com"))
+
+    monkeypatch.setattr(Messages, "create", fail_after_midnight)
+    assert client.correct(session_token, ["hello"]).status_code == 502
+    assert read_corrected_characters(client, session_token) == 0
+
+    monkeypatch.setattr(usage, "TODAY", today)
+    assert read_corrected_characters(client, session_token) == 0
 
 
 @pytest.mark.parametrize(
@@ -140,11 +173,6 @@ def test_the_daily_correction_limit_counts_everything_the_llm_reads(
     # A large context counts too, so it cannot get around the limit.
     response = client.correct(session_token, ["hi"], {"screen_text": "x" * 40})
     assert response.status_code == 429
-    assert read_corrected_characters(client, session_token) == 8
-
-    # A correction that fails gives back what it reserved.
-    llm.error = APIConnectionError(request=Request("POST", "https://example.com"))
-    assert client.correct(session_token, ["hello"]).status_code == 502
     assert read_corrected_characters(client, session_token) == 8
 
 

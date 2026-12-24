@@ -164,8 +164,8 @@ Changes take effect at once, without changing the app.
 ## When a request fails
 
 Send it again after a `502`. A `429` means the account reached a daily limit,
-which `GET /v1/usage` shows. If `/v1/correct` keeps failing, show the
-transcripts as they are, so nothing that was said is lost.
+which `GET /v1/usage` shows. If `/v1/correct` keeps failing, or returns a `422`,
+show the transcripts as they are, so nothing that was said is lost.
 
 ## Running the tests
 
