@@ -1,8 +1,8 @@
 from uuid import UUID
 
+from auth_library.authentication import LoggedInAccountId
+from auth_library.database import DatabaseConnection
 from fastapi import APIRouter, HTTPException
-from shared_library.authentication import LoggedInAccountId
-from shared_library.database import DatabaseConnection
 
 from app.schemas import GeneratedServiceKey, GenerateServiceKeyRequest, ServiceKeyList
 from app.services import service_keys

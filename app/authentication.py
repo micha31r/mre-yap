@@ -1,6 +1,6 @@
+from auth_library.authentication import BearerToken
+from auth_library.database import connect_to_database
 from fastapi import HTTPException
-from shared_library.authentication import BearerToken
-from shared_library.database import connect_to_database
 
 from app.services import service_keys
 

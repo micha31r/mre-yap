@@ -1,8 +1,8 @@
 from typing import Annotated
 from uuid import UUID
 
+from auth_library.schemas import Name
 from pydantic import BaseModel, ConfigDict, Field, field_validator
-from shared_library.schemas import Name
 
 
 # The LLM can correct about an hour of English speech within the five minutes that

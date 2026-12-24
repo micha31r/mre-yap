@@ -3,6 +3,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from anthropic.resources.messages import Messages
+from auth_library import emails
 from deepgram.core.unchecked_base_model import construct_type
 from deepgram.listen.v1.media.client import MediaClient
 from deepgram.types import ListenV1Response
@@ -13,13 +14,14 @@ from app.main import app
 
 
 SERVICE_FOLDER = Path(__file__).parent.parent
-ACCOUNTS_SCHEMA = SERVICE_FOLDER.parent / "shared" / "database" / "accounts.sql"
+AUTH_SCHEMA = SERVICE_FOLDER.parent / "auth" / "database" / "schema.sql"
 SERVICE_SCHEMA = SERVICE_FOLDER / "database" / "schema.sql"
 
 
 class TranscriptionClient:
-    def __init__(self):
+    def __init__(self, sent_emails):
         self.http = TestClient(app)
+        self.sent_emails = sent_emails
 
     def send(self, method, path, key=None, **options):
         headers = {}
@@ -35,6 +37,8 @@ class TranscriptionClient:
             "password": "a long password",
         }
         self.send("POST", "/v1/signup", json=credentials)
+        confirmation = {"token": self.sent_emails[-1].split("\n\n")[1]}
+        self.send("POST", "/v1/email/confirm", json=confirmation)
         response = self.send("POST", "/v1/login", json=credentials)
         return response.json()["session_token"]
 
@@ -110,8 +114,17 @@ class FakeLLM:
 def client(monkeypatch):
     """
     Create empty tables in their own Postgres schema, so that the tests leave
-    any other tables in the database alone.
+    any other tables in the database alone. Confirmation emails of new accounts
+    are collected instead of sent.
     """
+    sent_emails = []
+
+    def collect_email(to_address, subject, text):
+        sent_emails.append(text)
+
+    monkeypatch.setenv("APP_NAME", "Transcription")
+    monkeypatch.setattr(emails, "send_email", collect_email)
+
     database_url = make_conninfo(
         os.environ["TEST_DATABASE_URL"],
         options="-c search_path=transcription_test",
@@ -121,9 +134,9 @@ def client(monkeypatch):
     with psycopg.connect(database_url, autocommit=True) as connection:
         connection.execute("DROP SCHEMA IF EXISTS transcription_test CASCADE")
         connection.execute("CREATE SCHEMA transcription_test")
-        connection.execute(ACCOUNTS_SCHEMA.read_bytes())
+        connection.execute(AUTH_SCHEMA.read_bytes())
         connection.execute(SERVICE_SCHEMA.read_bytes())
-        yield TranscriptionClient()
+        yield TranscriptionClient(sent_emails)
         connection.execute("DROP SCHEMA transcription_test CASCADE")
 
 

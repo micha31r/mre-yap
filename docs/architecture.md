@@ -16,12 +16,12 @@ keys.
 | `app/authentication.py` | Checks service keys                          |
 | `app/schemas.py`        | Checks what requests send and return         |
 | `database/schema.sql`   | Creates the service's own tables             |
-| `shared_library`        | Handles accounts and the database connection |
+| `auth_library`          | Handles accounts and the database connection |
 
 The services `transcribe.py` and `correct_transcripts.py` call Deepgram and the
 LLM.
 
-The [shared library](../../shared/docs/architecture.md) is the same in every
+The [auth library](../../auth/docs/architecture.md) is the same in every
 service, while each service has its own accounts and database.
 
 See [usage](usage.md) for set up and examples, and [contracts](contracts.md) for

@@ -7,7 +7,7 @@ Run these from the `transcription` folder, with
 
 ```bash
 uv sync --group development
-psql "$DATABASE_URL" -f ../shared/database/accounts.sql
+psql "$DATABASE_URL" -f ../auth/database/schema.sql
 psql "$DATABASE_URL" -f database/schema.sql
 ```
 
@@ -20,6 +20,10 @@ Then set these environment variables:
 | `ANTHROPIC_API_KEY`  | A key from the Claude Console                 |
 | `LLM_MODEL`          | A Claude model, `claude-sonnet-5` if left out |
 | `LLM_EFFORT`         | How much it thinks, `medium` if left out      |
+
+Signing up sends a confirmation email, so the service also needs the email
+settings that the [auth library](../../auth/docs/usage.md#settings) lists, along
+with any it needs for passkeys and the authenticator app.
 
 `LLM_EFFORT` is `low`, `medium`, `high`, `xhigh` or `max`. A lower effort
 returns the text sooner.
@@ -35,15 +39,17 @@ uv run uvicorn app.main:app
 Create a Vercel project from this repo, set its root directory to
 `transcription` and add the environment variables. Keep the setting that
 includes files outside the root directory on, because the build installs the
-library from `shared`.
+library from `auth`.
 
 ## Example
 
-Sign up, log in and generate a service key:
+Sign up, confirm the email, log in and generate a service key:
 
 ```bash
 curl localhost:8000/v1/signup --json \
   '{"email": "jason@example.com", "password": "a long password"}'
+
+curl localhost:8000/v1/email/confirm --json '{"token": "<code from the email>"}'
 
 curl localhost:8000/v1/login --json \
   '{"email": "jason@example.com", "password": "a long password"}'

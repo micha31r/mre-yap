@@ -15,8 +15,8 @@ transcription/
 └── tests/
 ```
 
-Signing up, logging in and the database connection come from the
-[shared library](../shared/README.md).
+Accounts, two-factor authentication and the database connection come from the
+[auth library](../auth/README.md).
 
 - [Usage](docs/usage.md): set up, deploying and examples
 - [Architecture](docs/architecture.md): how it works
