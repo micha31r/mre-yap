@@ -31,8 +31,9 @@ npm run dev
 ```
 
 Open `http://localhost:5173`. Browsers allow the microphone on `localhost`
-without HTTPS. Vite forwards `/v1` to `https://mre-transcription.vercel.app`,
-so the session cookie belongs to the local address.
+without HTTPS. Vite forwards `/v1` to `http://localhost:8000`, where the
+[transcription service](../docs/usage.md) runs, so the session cookie belongs to
+the local address.
 
 `npm run build` checks the types and builds the page into `dist`.
 

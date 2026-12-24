@@ -27,10 +27,7 @@ export default defineConfig({
   },
   server: {
     proxy: {
-      "/v1": {
-        target: "https://mre-transcription.vercel.app",
-        changeOrigin: true,
-      },
+      "/v1": "http://localhost:8000",
     },
   },
 });
