@@ -63,16 +63,6 @@ to:
 The transcripts and the context are treated as text, never as instructions. A
 question in a recording comes back as a written question.
 
-## What the app does
-
-The service handles one request at a time and remembers nothing between them.
-The app:
-
-- records and cuts the audio
-- collects the context
-- keeps the transcripts in order until the text is back
-- sends a failed request again, or shows the transcripts as they are
-
 ## Where data goes
 
 | Data                       | Deepgram     | LLM | Saved here |
@@ -97,8 +87,9 @@ A session ends after 30 days, or when the developer logs out. The app's server
 sends the requests, which keeps the service key away from the people who use the
 app.
 
-Every account uses the same Deepgram and Anthropic keys, so the owner of the
-service pays for all of them.
+Each deployment takes its Deepgram and Anthropic keys from its own settings, so
+anyone can run their own copy with their own keys. Every account on a deployment
+uses that deployment's keys, so whoever runs it pays for the use.
 
 ## If something leaks
 
@@ -106,6 +97,6 @@ service pays for all of them.
 | ------------------------- | --------------------------------------- |
 | Service key               | Use of the service, until it is deleted |
 | Password or session token | Managing that account's service keys    |
-| Deepgram or Anthropic key | Use of that API, paid by the owner      |
+| Deepgram or Anthropic key | Use of that API, paid by the deployment |
 | Database                  | Emails and the names of service keys    |
 | Running server            | Every request while it is being handled |
