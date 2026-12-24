@@ -121,8 +121,8 @@ def client(monkeypatch):
     with psycopg.connect(database_url, autocommit=True) as connection:
         connection.execute("DROP SCHEMA IF EXISTS transcription_test CASCADE")
         connection.execute("CREATE SCHEMA transcription_test")
-        connection.execute(ACCOUNTS_SCHEMA.read_text())
-        connection.execute(SERVICE_SCHEMA.read_text())
+        connection.execute(ACCOUNTS_SCHEMA.read_bytes())
+        connection.execute(SERVICE_SCHEMA.read_bytes())
         yield TranscriptionClient()
         connection.execute("DROP SCHEMA transcription_test CASCADE")
 
