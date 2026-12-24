@@ -10,7 +10,7 @@ It uses React, HeroUI v3 with its default look, and the auth screens from
 
 ```text
 src/
-├── main.tsx               # the login screens around the app
+├── main.tsx               # the login screens around the app, and /connect
 ├── app.tsx                # the tabs
 ├── transcribe_page.tsx    # recording, pieces and the corrected text
 ├── context_card.tsx       # the context that stands in for an app
@@ -22,6 +22,8 @@ src/
 ├── request_alerts.tsx     # error and success messages
 └── transcription_api.ts   # the requests to the service
 ```
+
+The Yap app for the Mac opens `/connect` to log in.
 
 ## Run it locally
 
