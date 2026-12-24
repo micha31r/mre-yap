@@ -258,6 +258,7 @@ def test_usage_is_recorded_in_telemetry(client, session_token, deepgram, llm, mo
     assert headers == {"Authorization": "Bearer telemetry key"}
     assert body["items"][0]["name"] == "audio.transcribed"
     assert body["items"][0]["tags"]["seconds"] == 30.0
+    assert body["items"][0]["lifespan"] == 90
     correction_tags = sent_requests[1][1]["items"][0]["tags"]
     assert correction_tags["characters"] == 5 + 2 + len(BUNDLED_INSTRUCTIONS)
 

@@ -23,3 +23,4 @@ Accounts, two-factor authentication and the database connection come from the
 - [Usage](docs/usage.md): set up, deploying and examples
 - [Architecture](docs/architecture.md): how it works
 - [Contracts](docs/contracts.md): every request, field and limit
+- [Telemetry](docs/telemetry.md): what is recorded about its use

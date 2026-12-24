@@ -3,7 +3,7 @@ from typing import Annotated
 
 from deepgram.core.api_error import ApiError
 from deepgram.errors import BadRequestError
-from fastapi import APIRouter, File, Form, HTTPException
+from fastapi import APIRouter, BackgroundTasks, File, Form, HTTPException
 from mre_auth.database import connect_to_database
 
 from app.authentication import UserAccountId
@@ -31,6 +31,7 @@ router = APIRouter()
 def transcribe_audio(
     account_id: UserAccountId,
     audio: Annotated[bytes, File()],
+    background_tasks: BackgroundTasks,
     vocabulary: Annotated[Vocabulary, Form()] = [],
 ) -> Transcription:
     limits = usage.read_daily_limits()
@@ -57,12 +58,16 @@ def transcribe_audio(
         "account": str(account_id),
         "seconds": transcript.seconds,
     }
-    record_metric("audio.transcribed", tags)
+    background_tasks.add_task(record_metric, "audio.transcribed", tags)
     return Transcription(transcript=transcript.text)
 
 
 @router.post("/v1/correct")
-def correct(request: CorrectRequest, account_id: UserAccountId) -> CorrectedText:
+def correct(
+    request: CorrectRequest,
+    account_id: UserAccountId,
+    background_tasks: BackgroundTasks,
+) -> CorrectedText:
     spoken_transcripts = [transcript for transcript in request.transcripts if transcript]
 
     if not spoken_transcripts:
@@ -107,5 +112,5 @@ def correct(request: CorrectRequest, account_id: UserAccountId) -> CorrectedText
         "account": str(account_id),
         "characters": characters,
     }
-    record_metric("transcripts.corrected", tags)
+    background_tasks.add_task(record_metric, "transcripts.corrected", tags)
     return CorrectedText(text=text)

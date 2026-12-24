@@ -35,9 +35,8 @@ with any it needs for passkeys and the authenticator app.
 The two `DAILY_` settings are the daily limits for each user, in minutes of
 audio and characters that the LLM reads. They reset at midnight UTC.
 
-With both `TELEMETRY_` settings, each request records its use in telemetry, as
-`audio.transcribed` with the `seconds`, and `transcripts.corrected` with the
-`characters`. Both have the user's `account` as a tag.
+With both `TELEMETRY_` settings, the service records its use, as listed in
+[telemetry](telemetry.md).
 
 `LLM_EFFORT` is `low`, `medium`, `high`, `xhigh` or `max`. A lower effort
 returns the text sooner.

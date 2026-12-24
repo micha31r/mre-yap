@@ -5,6 +5,9 @@ logger = logging.getLogger(__name__)
 
 TagValue = str | int | float
 
+# Telemetry deletes the items after this.
+LIFESPAN_DAYS = 90
+
 
 def record_metric(name: str, tags: dict[str, TagValue]) -> None:
     """
@@ -20,6 +23,7 @@ def record_metric(name: str, tags: dict[str, TagValue]) -> None:
     item = {
         "name": name,
         "tags": tags,
+        "lifespan": LIFESPAN_DAYS,
     }
     headers = {"Authorization": f"Bearer {service_key}"}
 
