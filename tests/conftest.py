@@ -15,7 +15,7 @@ from app.main import app
 
 
 SERVICE_FOLDER = Path(__file__).parent.parent
-AUTH_SCHEMA = files("mre_auth").joinpath("schema.sql")
+AUTH_SCHEMA = files("mre_auth.tables").joinpath("schema.sql")
 SERVICE_SCHEMA = SERVICE_FOLDER / "database" / "schema.sql"
 
 

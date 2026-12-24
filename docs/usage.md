@@ -16,7 +16,7 @@ tables first, from the copy it installs:
 ```bash
 uv run python -c "
 from importlib.resources import files
-print(files('mre_auth').joinpath('schema.sql').read_text())
+print(files('mre_auth.tables').joinpath('schema.sql').read_text())
 " | psql "$DATABASE_URL"
 ```
 
