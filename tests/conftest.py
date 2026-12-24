@@ -38,7 +38,10 @@ class TranscriptionClient:
             "password": "a long password",
         }
         self.send("POST", "/v1/signup", json=credentials)
-        confirmation = {"token": self.sent_emails[-1].split("\n\n")[1]}
+        confirmation = {
+            "email": email,
+            "code": self.sent_emails[-1].split("\n\n")[1],
+        }
         self.send("POST", "/v1/email/confirm", json=confirmation)
         response = self.send("POST", "/v1/login", json=credentials)
         return response.json()["session_token"]
