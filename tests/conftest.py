@@ -53,11 +53,15 @@ class TranscriptionClient:
         form = {"vocabulary": list(vocabulary)}
         return self.send("POST", "/v1/transcribe", service_key, files=files, data=form)
 
-    def correct(self, service_key, transcripts, context=None):
+    def correct(self, service_key, transcripts, context=None, instructions=None):
         body = {
             "transcripts": transcripts,
             "context": context or {},
         }
+
+        if instructions is not None:
+            body["instructions"] = instructions
+
         return self.send("POST", "/v1/correct", service_key, json=body)
 
 
@@ -69,6 +73,7 @@ class FakeDeepgram:
 
     def __init__(self):
         self.transcript = "um let's meet Jon at three"
+        self.seconds = 30.0
         self.error = None
         self.request = None
 
@@ -80,7 +85,7 @@ class FakeDeepgram:
 
         alternative = {"transcript": self.transcript}
         response = {
-            "metadata": {},
+            "metadata": {"duration": self.seconds},
             "results": {"channels": [{"alternatives": [alternative]}]},
         }
         return construct_type(type_=ListenV1Response, object_=response)
@@ -124,6 +129,8 @@ def client(monkeypatch):
         sent_emails.append(text)
 
     monkeypatch.setenv("APP_NAME", "Transcription")
+    monkeypatch.delenv("DAILY_AUDIO_MINUTES", raising=False)
+    monkeypatch.delenv("DAILY_CORRECTION_CHARACTERS", raising=False)
     emails.set_email_sender(collect_email)
 
     database_url = make_conninfo(

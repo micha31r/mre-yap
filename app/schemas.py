@@ -12,6 +12,7 @@ LONGEST_TRANSCRIPTS_CHARACTERS = 50_000
 # The LLM is paid by the length of what it reads.
 ContextText = Annotated[str, Field(max_length=20_000)]
 VocabularyTerm = Annotated[str, Field(min_length=1, max_length=100)]
+Instructions = Annotated[str, Field(max_length=5_000)]
 Vocabulary = Annotated[list[VocabularyTerm], Field(max_length=500)]
 
 
@@ -52,6 +53,9 @@ class CorrectRequest(BaseModel):
     transcripts: list[str]
     context: Context = Context()
 
+    # Replaces the account's saved instructions for this request.
+    instructions: Instructions | None = None
+
     @field_validator("transcripts")
     @classmethod
     def check_total_length(cls, transcripts: list[str]) -> list[str]:
@@ -67,3 +71,14 @@ class CorrectRequest(BaseModel):
 
 class CorrectedText(BaseModel):
     text: str
+
+
+class CorrectionInstructions(BaseModel):
+    instructions: Instructions
+
+
+class Usage(BaseModel):
+    audio_minutes: float
+    audio_minutes_limit: int
+    corrected_characters: int
+    corrected_characters_limit: int

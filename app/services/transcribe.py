@@ -1,3 +1,5 @@
+from dataclasses import dataclass
+
 from deepgram import DeepgramClient
 from deepgram.types import ListenV1Response
 
@@ -7,27 +9,36 @@ from deepgram.types import ListenV1Response
 VOCABULARY_LIMIT_BYTES = 500
 
 
-def transcribe(audio: bytes, vocabulary: list[str]) -> str:
-    """
-    Return the words in the audio, or empty text if nobody speaks in it.
-    """
+@dataclass
+class Transcript:
+    # Empty if nobody speaks in the audio.
+    text: str
+
+    # How long Deepgram found the audio to be, which the daily limit counts.
+    seconds: float
+
+
+def transcribe(audio: bytes, vocabulary: list[str]) -> Transcript:
     response = DeepgramClient().listen.v1.media.transcribe_file(
         request=audio,
         model="nova-3",
         language="multi",
         smart_format=True,
         keyterm=_select_first_terms(vocabulary),
+        # Keeps the audio out of Deepgram's model training.
+        mip_opt_out=True,
     )
 
     # The other response type is only for requests with a callback address.
     assert isinstance(response, ListenV1Response)
 
     alternatives = response.results.channels[0].alternatives
+    text = ""
 
-    if not alternatives:
-        return ""
+    if alternatives:
+        text = alternatives[0].transcript or ""
 
-    return alternatives[0].transcript or ""
+    return Transcript(text=text, seconds=response.metadata.duration)
 
 
 def _select_first_terms(vocabulary: list[str]) -> list[str]:

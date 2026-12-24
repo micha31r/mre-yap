@@ -22,17 +22,22 @@ print(files('mre_auth').joinpath('schema.sql').read_text())
 
 Then set these environment variables:
 
-| Environment variable | Value                                         |
-| -------------------- | --------------------------------------------- |
-| `DATABASE_URL`       | The Postgres URL, the pooled one on Vercel    |
-| `DEEPGRAM_API_KEY`   | A key from the Deepgram console               |
-| `ANTHROPIC_API_KEY`  | A key from the Claude Console                 |
-| `LLM_MODEL`          | A Claude model, `claude-sonnet-5` if left out |
-| `LLM_EFFORT`         | How much it thinks, `medium` if left out      |
+| Environment variable          | Value                                        |
+| ----------------------------- | -------------------------------------------- |
+| `DATABASE_URL`                | The Postgres URL, the pooled one on Vercel   |
+| `DEEPGRAM_API_KEY`            | A key from the Deepgram console              |
+| `ANTHROPIC_API_KEY`           | A key from the Claude Console                |
+| `LLM_MODEL`                   | A Claude model, `claude-sonnet-5` by default |
+| `LLM_EFFORT`                  | How much it thinks, `medium` by default      |
+| `DAILY_AUDIO_MINUTES`         | Per account, `60` by default                 |
+| `DAILY_CORRECTION_CHARACTERS` | Per account, `100000` by default             |
 
 Signing up sends a confirmation email, so the service also needs the email
 settings that the [auth library](../../auth/docs/usage.md#settings) lists, along
 with any it needs for passkeys and the authenticator app.
+
+The two `DAILY_` settings are the daily limits for each account, in minutes of
+audio and characters of transcripts. They reset at midnight UTC.
 
 `LLM_EFFORT` is `low`, `medium`, `high`, `xhigh` or `max`. A lower effort
 returns the text sooner.
@@ -119,9 +124,25 @@ the cursor. Send whatever the app has, because every field is optional.
 | Send the text nearest to the cursor          | It matters the most          |
 | Add a space around the result where needed   | It comes back without one    |
 
+## Changing how the text is written
+
+Add your own instructions to the LLM's, such as a spelling or a format. Save
+them once for every request:
+
+```bash
+curl -X PUT localhost:8000/v1/instructions \
+  -H "Authorization: Bearer $SESSION_TOKEN" \
+  --json '{"instructions": "Use British spelling. Never use bullet points."}'
+```
+
+Or send `instructions` with a `/v1/correct` request, which replaces the saved
+ones for that request. Changing the saved instructions takes effect at once,
+without changing the app.
+
 ## When a request fails
 
-Send it again after a `502`. If `/v1/correct` keeps failing, show the
+Send it again after a `502`. A `429` means the account reached a daily limit,
+which `GET /v1/usage` shows. If `/v1/correct` keeps failing, show the
 transcripts as they are, so nothing that was said is lost.
 
 ## Running the tests

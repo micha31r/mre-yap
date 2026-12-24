@@ -16,7 +16,7 @@ keys.
 | `app/authentication.py` | Checks service keys                          |
 | `app/schemas.py`        | Checks what requests send and return         |
 | `database/schema.sql`   | Creates the service's own tables             |
-| `mre_auth`          | Handles accounts and the database connection |
+| `mre_auth`              | Handles accounts and the database connection |
 
 The services `transcribe.py` and `correct_transcripts.py` call Deepgram and the
 LLM.
@@ -63,6 +63,19 @@ to:
 The transcripts and the context are treated as text, never as instructions. A
 question in a recording comes back as a written question.
 
+## Your own instructions
+
+An account can save instructions for the LLM, such as a spelling or a format, or
+send them with each request. They come after the LLM's own rules, which still
+keep it from answering the speaker or adding words.
+
+## Daily limits
+
+Each account has two daily limits, which reset at midnight UTC: minutes of audio
+sent to Deepgram, and characters of transcripts sent to the LLM. Both are
+settings of the deployment, so whoever runs it decides how much each account
+can use. Deepgram reports the length of each piece, which is what counts.
+
 ## Where data goes
 
 | Data                       | Deepgram     | LLM | Saved here |
@@ -72,7 +85,10 @@ question in a recording comes back as a written question.
 | Transcripts                | Creates them | Yes | No         |
 | Rest of the context        | No           | Yes | No         |
 | Emails, passwords and keys | No           | No  | Yes        |
+| Saved instructions         | No           | Yes | Yes        |
+| Daily usage totals         | No           | No  | Yes        |
 
+Each request asks Deepgram not to keep the audio for training its models.
 Passwords are saved as Argon2id hashes. Session tokens and service keys are
 saved as SHA-256 hashes.
 

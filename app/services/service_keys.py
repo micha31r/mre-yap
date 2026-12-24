@@ -54,9 +54,14 @@ def delete_service_key(connection: Connection[DictRow], account_id: UUID, key_id
     return result.rowcount == 1
 
 
-def is_service_key(connection: Connection[DictRow], service_key: str) -> bool:
+def find_account_id(connection: Connection[DictRow], service_key: str) -> UUID | None:
     row = connection.execute(
-        "SELECT id FROM service_keys WHERE key_hash = %s",
+        "SELECT account_id FROM service_keys WHERE key_hash = %s",
         [hash_token(service_key)],
     ).fetchone()
-    return row is not None
+
+    if row is None:
+        return None
+
+    account_id: UUID = row["account_id"]
+    return account_id
