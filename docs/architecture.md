@@ -21,8 +21,8 @@ keys.
 The services `transcribe.py` and `correct_transcripts.py` call Deepgram and the
 LLM.
 
-The [shared library](../../shared/README.md) is the same in every service, while
-each service has its own accounts and database.
+The [shared library](../../shared/docs/architecture.md) is the same in every
+service, while each service has its own accounts and database.
 
 See [usage](usage.md) for set up and examples, and [contracts](contracts.md) for
 every request.
