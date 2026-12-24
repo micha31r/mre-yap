@@ -131,6 +131,7 @@ def client(monkeypatch):
         sent_emails.append(text)
 
     monkeypatch.setenv("APP_NAME", "Transcription")
+    monkeypatch.delenv("SIGN_UP", raising=False)
     monkeypatch.delenv("DAILY_AUDIO_MINUTES", raising=False)
     monkeypatch.delenv("DAILY_CORRECTION_CHARACTERS", raising=False)
     monkeypatch.delenv("TELEMETRY_URL", raising=False)

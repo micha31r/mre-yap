@@ -6,7 +6,12 @@ from httpx2 import Request
 
 from app.schemas import Context
 from app.services import metrics
-from app.services.correct_transcripts import correct_transcripts
+from app.services.correct_transcripts import BUILT_IN_INSTRUCTIONS, correct_transcripts
+from app.services.instructions import BUNDLED_INSTRUCTIONS
+
+
+def read_corrected_characters(client, session_token):
+    return client.send("GET", "/v1/usage", session_token).json()["corrected_characters"]
 
 
 def read_llm_input(llm):
@@ -119,11 +124,28 @@ def test_the_daily_audio_limit_stops_transcribing(client, session_token, deepgra
     assert "midnight UTC" in response.json()["detail"]
 
 
-def test_the_daily_correction_limit_stops_correcting(client, session_token, llm, monkeypatch):
-    monkeypatch.setenv("DAILY_CORRECTION_CHARACTERS", "10")
+def test_the_daily_correction_limit_counts_everything_the_llm_reads(
+    client,
+    session_token,
+    llm,
+    monkeypatch,
+):
+    monkeypatch.setenv("DAILY_CORRECTION_CHARACTERS", "40")
+    client.send("PUT", "/v1/instructions", session_token, json={"instructions": "x"})
+
+    # "hello" is 5 characters, the empty context is 2 and the instructions 1.
     assert client.correct(session_token, ["hello"]).status_code == 200
-    assert client.correct(session_token, ["hello", "!"]).status_code == 429
-    assert client.correct(session_token, ["hello"]).status_code == 200
+    assert read_corrected_characters(client, session_token) == 8
+
+    # A large context counts too, so it cannot get around the limit.
+    response = client.correct(session_token, ["hi"], {"screen_text": "x" * 40})
+    assert response.status_code == 429
+    assert read_corrected_characters(client, session_token) == 8
+
+    # A correction that fails gives back what it reserved.
+    llm.error = APIConnectionError(request=Request("POST", "https://example.com"))
+    assert client.correct(session_token, ["hello"]).status_code == 502
+    assert read_corrected_characters(client, session_token) == 8
 
 
 def test_usage_is_shown_for_today(client, session_token, deepgram, llm):
@@ -134,7 +156,7 @@ def test_usage_is_shown_for_today(client, session_token, deepgram, llm):
     expected_usage = {
         "audio_minutes": 1.5,
         "audio_minutes_limit": 60,
-        "corrected_characters": 5,
+        "corrected_characters": 5 + 2 + len(BUNDLED_INSTRUCTIONS),
         "corrected_characters_limit": 100000,
     }
     assert client.send("GET", "/v1/usage", session_token).json() == expected_usage
@@ -154,8 +176,10 @@ def test_the_admin_sets_the_default_and_users_can_replace_it(client, llm):
     alice_token = client.log_in_as_new_account("alice@example.com")
     bob_token = client.log_in_as_new_account("bob@example.com")
 
+    # Until an admin saves a default, the bundled one is used.
     client.correct(alice_token, ["hello"])
-    built_in_instructions = llm.request["system"]
+    built_in_instructions = BUILT_IN_INSTRUCTIONS.strip()
+    assert llm.request["system"] == f"{built_in_instructions}\n\n{BUNDLED_INSTRUCTIONS}".strip()
 
     default = {"instructions": "The admin's default."}
     path = "/v1/admin/instructions"
@@ -164,7 +188,12 @@ def test_the_admin_sets_the_default_and_users_can_replace_it(client, llm):
     assert client.send("GET", "/v1/admin/instructions", admin_token).json() == default
 
     own = {"instructions": "Alice's own."}
-    assert client.send("PUT", "/v1/instructions", alice_token, json=own).json() == own
+    expected = {
+        "instructions": "Alice's own.",
+        "default_instructions": "The admin's default.",
+    }
+    assert client.send("PUT", "/v1/instructions", alice_token, json=own).json() == expected
+    assert client.send("GET", "/v1/instructions", alice_token).json() == expected
 
     # Alice's own instructions replace the default, while Bob gets the default.
     client.correct(alice_token, ["hello"])
@@ -201,7 +230,8 @@ def test_usage_is_recorded_in_telemetry(client, session_token, deepgram, llm, mo
     assert headers == {"Authorization": "Bearer telemetry key"}
     assert body["items"][0]["name"] == "audio.transcribed"
     assert body["items"][0]["tags"]["seconds"] == 30.0
-    assert sent_requests[1][1]["items"][0]["tags"]["characters"] == 5
+    correction_tags = sent_requests[1][1]["items"][0]["tags"]
+    assert correction_tags["characters"] == 5 + 2 + len(BUNDLED_INSTRUCTIONS)
 
 
 def test_a_telemetry_failure_does_not_fail_the_request(

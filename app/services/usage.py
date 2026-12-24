@@ -64,6 +64,41 @@ def add_audio_seconds(connection: Connection[DictRow], account_id: UUID, seconds
     )
 
 
+def reserve_corrected_characters(
+    connection: Connection[DictRow],
+    account_id: UUID,
+    characters: int,
+    limit: int,
+) -> bool:
+    """
+    Add the characters to today's usage and return True, or change nothing and
+    return False if they would go over the limit. One statement does both, so
+    requests sent at the same time cannot all slip under the limit.
+    """
+
+    if characters > limit:
+        return False
+
+    row = connection.execute(
+        f"""
+        INSERT INTO daily_usage (account_id, day, corrected_characters)
+        VALUES (%s, {TODAY}, %s)
+        ON CONFLICT (account_id, day)
+        DO UPDATE SET
+            corrected_characters = daily_usage.corrected_characters
+                + excluded.corrected_characters
+        WHERE daily_usage.corrected_characters + excluded.corrected_characters <= %s
+        RETURNING corrected_characters
+        """,
+        [
+            account_id,
+            characters,
+            limit,
+        ],
+    ).fetchone()
+    return row is not None
+
+
 def add_corrected_characters(
     connection: Connection[DictRow],
     account_id: UUID,

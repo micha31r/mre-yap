@@ -64,14 +64,25 @@ def correct(request: CorrectRequest, account_id: UserAccountId) -> CorrectedText
     if not spoken_transcripts:
         return CorrectedText(text="")
 
-    characters = sum(len(transcript) for transcript in spoken_transcripts)
     limits = usage.read_daily_limits()
 
     with connect_to_database() as connection:
-        todays_usage = usage.find_todays_usage(connection, account_id)
         chosen_instructions = instructions.choose_instructions(connection, account_id)
 
-    if todays_usage.corrected_characters + characters > limits.correction_characters:
+        # Counts everything the LLM reads, so a large context cannot get around
+        # the limit.
+        transcript_characters = sum(len(transcript) for transcript in spoken_transcripts)
+        context_characters = len(request.context.model_dump_json(exclude_defaults=True))
+        characters = transcript_characters + context_characters + len(chosen_instructions)
+
+        is_reserved = usage.reserve_corrected_characters(
+            connection,
+            account_id,
+            characters,
+            limits.correction_characters,
+        )
+
+    if not is_reserved:
         message = "The daily limit of corrections is reached. It resets at midnight UTC."
         raise HTTPException(429, message)
 
@@ -79,10 +90,12 @@ def correct(request: CorrectRequest, account_id: UserAccountId) -> CorrectedText
         text = correct_transcripts(spoken_transcripts, request.context, chosen_instructions)
     except CorrectionError:
         logger.exception("The LLM failed.")
-        raise HTTPException(502, "The transcripts could not be corrected. Try again.")
 
-    with connect_to_database() as connection:
-        usage.add_corrected_characters(connection, account_id, characters)
+        # Gives back what was reserved, since nothing was corrected.
+        with connect_to_database() as connection:
+            usage.add_corrected_characters(connection, account_id, -characters)
+
+        raise HTTPException(502, "The transcripts could not be corrected. Try again.")
 
     tags: dict[str, TagValue] = {
         "account": str(account_id),

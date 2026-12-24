@@ -9,11 +9,12 @@ transcription/
 │   ├── authentication.py   # checks session tokens
 │   ├── schemas.py          # what requests send and return
 │   ├── routes/             # one file for each group of requests
-│   └── services/           # the work behind each request
+│   ├── services/           # the work behind each request
+│   └── default_instructions.txt  # the prompt until an admin saves one
 ├── database/schema.sql
 ├── docs/
 ├── tests/
-└── default_instructions.txt  # a prompt for admins to start from
+└── web/                    # a web app to try the API
 ```
 
 Accounts, two-factor authentication and the database connection come from the

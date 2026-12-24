@@ -39,7 +39,7 @@ settings that the [auth library](../../auth/docs/usage.md#settings) lists, along
 with any it needs for passkeys and the authenticator app.
 
 The two `DAILY_` settings are the daily limits for each user, in minutes of
-audio and characters of transcripts. They reset at midnight UTC.
+audio and characters that the LLM reads. They reset at midnight UTC.
 
 With both `TELEMETRY_` settings, each request records its use in telemetry, as
 `audio.transcribed` with the `seconds`, and `transcripts.corrected` with the
@@ -140,7 +140,8 @@ user can replace it with their own.
 | A user's own | That user     | `PUT /v1/instructions`       |
 
 A user's own instructions replace the default completely, for every request
-they make. Saving empty text goes back to the default.
+they make. Saving empty text goes back to the default. Users can read the
+default through `GET /v1/instructions`, so they can start from a copy.
 
 Make yourself an admin directly in the database, such as in Neon's SQL editor:
 
@@ -148,11 +149,12 @@ Make yourself an admin directly in the database, such as in Neon's SQL editor:
 UPDATE accounts SET is_admin = true WHERE email = 'you@example.com';
 ```
 
-`default_instructions.txt` is a detailed prompt to start from. Log in, then
-upload it:
+Until an admin saves their own, the service uses
+`app/default_instructions.txt`. To change them, edit a copy of that file, log
+in, then upload it:
 
 ```bash
-jq -Rs '{instructions: .}' default_instructions.txt | curl -X PUT \
+jq -Rs '{instructions: .}' my_instructions.txt | curl -X PUT \
   localhost:8000/v1/admin/instructions \
   -H "Authorization: Bearer $SESSION_TOKEN" --json @-
 ```

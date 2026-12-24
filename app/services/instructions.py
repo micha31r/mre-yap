@@ -1,7 +1,12 @@
+from pathlib import Path
 from uuid import UUID
 
 from psycopg import Connection
 from psycopg.rows import DictRow
+
+
+# Used until an admin saves default instructions of their own.
+BUNDLED_INSTRUCTIONS = (Path(__file__).parent.parent / "default_instructions.txt").read_text()
 
 
 def find_instructions(connection: Connection[DictRow], account_id: UUID) -> str:
@@ -51,12 +56,13 @@ def save_instructions(
 
 def find_default_instructions(connection: Connection[DictRow]) -> str:
     """
-    Return the admin's default instructions, or empty text if there are none.
+    Return the admin's default instructions, or the bundled ones until an admin
+    saves their own.
     """
     row = connection.execute("SELECT instructions FROM default_instructions").fetchone()
 
     if row is None:
-        return ""
+        return BUNDLED_INSTRUCTIONS
 
     instructions: str = row["instructions"]
     return instructions

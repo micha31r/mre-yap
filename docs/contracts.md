@@ -5,14 +5,15 @@
 Signing up, logging in and every other account request come from the auth
 library, which lists them in [its contracts](../../auth/docs/contracts.md).
 
-Users send their session token as `Authorization: Bearer <token>`. Admins are
-the users that the developer marked with `is_admin` in the database.
+Users send their session token as `Authorization: Bearer <token>`, or a
+browser sends the `session` cookie that logging in sets. Admins are the users
+that the developer marked with `is_admin` in the database.
 
 | Request                      | Who      | What it does                     |
 | ---------------------------- | -------- | -------------------------------- |
 | `POST /v1/transcribe`        | A user   | Transcribes one piece            |
 | `POST /v1/correct`           | A user   | Joins and corrects transcripts   |
-| `GET /v1/instructions`       | A user   | Returns their own instructions   |
+| `GET /v1/instructions`       | A user   | Their own and the default        |
 | `PUT /v1/instructions`       | A user   | Saves or clears them             |
 | `GET /v1/usage`              | A user   | Their usage and limits today     |
 | `GET /v1/admin/instructions` | An admin | Returns the default instructions |
@@ -26,8 +27,8 @@ Bodies are JSON, except for `/v1/transcribe`, which takes a form.
 | ---------------------------- | ------------------------ | -------------- |
 | `POST /v1/transcribe`        | `audio`, `vocabulary`    | `transcript`   |
 | `POST /v1/correct`           | `transcripts`, `context` | `text`         |
-| `GET /v1/instructions`       | Nothing                  | `instructions` |
-| `PUT /v1/instructions`       | `instructions`           | `instructions` |
+| `GET /v1/instructions`       | Nothing                  | Both           |
+| `PUT /v1/instructions`       | `instructions`           | Both           |
 | `GET /v1/usage`              | Nothing                  | The usage      |
 | `GET /v1/admin/instructions` | Nothing                  | `instructions` |
 | `PUT /v1/admin/instructions` | `instructions`           | `instructions` |
@@ -72,6 +73,10 @@ Every field is optional. Each text holds up to 20,000 characters.
 
 Each holds up to 10,000 characters. Saving empty text clears them.
 
+`/v1/instructions` returns both the user's own `instructions` and the
+`default_instructions`, so a user can start their own from a copy of the
+default. Only an admin can change the default.
+
 ## Usage
 
 Usage is counted for each user, for the current day in UTC, and resets at
@@ -81,11 +86,15 @@ midnight UTC.
 | ---------------------------- | ----------------------------------------- |
 | `audio_minutes`              | Minutes of audio transcribed today        |
 | `audio_minutes_limit`        | The daily limit                           |
-| `corrected_characters`       | Characters of transcripts corrected today |
+| `corrected_characters`       | Characters the LLM read today             |
 | `corrected_characters_limit` | The daily limit                           |
 
 `/v1/transcribe` returns `429` once the audio limit is reached, and
 `/v1/correct` returns `429` when a request would go over the correction limit.
+A correction counts the transcripts, the context and the instructions, since
+the LLM reads all of them.
+A piece's length is only known once Deepgram has heard it, so the last piece of
+the day can take the audio past its limit.
 
 ## Vocabulary
 

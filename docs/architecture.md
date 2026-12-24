@@ -78,15 +78,17 @@ question in a recording comes back as a written question.
  The LLM's prompt
 ```
 
-The built-in instruction is short and only says what to do with the
-transcripts. The admin's default is the real prompt, and
-`default_instructions.txt` is one to start from. A user's own instructions
-replace the default completely, for every request they make.
+The built-in instruction is short and only says what to do with the transcripts.
+The admin's default is the real prompt, and `app/default_instructions.txt` is
+used until an admin saves their own. A user's own instructions replace the
+default completely, for every request they make.
 
 ## Daily limits
 
 Each user has two daily limits, which reset at midnight UTC: minutes of audio
-sent to Deepgram, and characters of transcripts sent to the LLM. Both are
+sent to Deepgram, and characters sent to the LLM, counting the transcripts,
+context and instructions. A correction reserves its characters before calling
+the LLM, so requests sent at once cannot pass the limit together. Both are
 settings of the deployment, so whoever runs it decides how much each user can
 use. Deepgram reports the length of each piece, which is what counts.
 

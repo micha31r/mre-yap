@@ -57,6 +57,14 @@ class CorrectionInstructions(BaseModel):
     instructions: Instructions
 
 
+class UserInstructions(BaseModel):
+    instructions: str
+
+    # The admin's default, which applies while the user's own are empty. Users see
+    # it so that they can start their own from a copy.
+    default_instructions: str
+
+
 class Usage(BaseModel):
     audio_minutes: float
     audio_minutes_limit: int
