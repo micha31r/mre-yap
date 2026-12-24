@@ -18,7 +18,7 @@ instructions and daily usage.
 | `app/services/`         | Does the work behind each request            |
 | `app/authentication.py` | Checks session tokens                        |
 | `app/schemas.py`        | Checks what requests send and return         |
-| `database/schema.sql`   | Creates the service's own tables             |
+| `database/`             | Creates the service's own tables             |
 | `mre_auth`              | Handles accounts and the database connection |
 
 The services `transcribe.py` and `correct_transcripts.py` call Deepgram and the

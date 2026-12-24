@@ -11,7 +11,7 @@ transcription/
 │   ├── routes/             # one file for each group of requests
 │   ├── services/           # the work behind each request
 │   └── default_instructions.txt  # the prompt until an admin saves one
-├── database/schema.sql
+├── database/               # creates the tables, in order
 ├── docs/
 ├── tests/
 └── web/                    # a web app to try the API

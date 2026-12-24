@@ -15,8 +15,8 @@ from app.main import app
 
 
 SERVICE_FOLDER = Path(__file__).parent.parent
-AUTH_SCHEMA = files("mre_auth.tables").joinpath("schema.sql")
-SERVICE_SCHEMA = SERVICE_FOLDER / "database" / "schema.sql"
+AUTH_TABLES = sorted(files("mre_auth.tables").iterdir(), key=lambda file: file.name)
+SERVICE_TABLES = sorted((SERVICE_FOLDER / "database").iterdir())
 
 
 class TranscriptionClient:
@@ -147,8 +147,10 @@ def client(monkeypatch):
     with psycopg.connect(database_url, autocommit=True) as connection:
         connection.execute("DROP SCHEMA IF EXISTS transcription_test CASCADE")
         connection.execute("CREATE SCHEMA transcription_test")
-        connection.execute(AUTH_SCHEMA.read_bytes())
-        connection.execute(SERVICE_SCHEMA.read_bytes())
+
+        for file in [*AUTH_TABLES, *SERVICE_TABLES]:
+            connection.execute(file.read_bytes())
+
         yield TranscriptionClient(sent_emails)
         connection.execute("DROP SCHEMA transcription_test CASCADE")
 
