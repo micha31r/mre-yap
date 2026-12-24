@@ -1,7 +1,7 @@
-from auth_library.errors import report_bad_input
-from auth_library.routes import router as auth_router
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
+from mre_auth.errors import report_bad_input
+from mre_auth.routes import router as auth_router
 
 from app.routes import service_keys, transcription
 

@@ -1,6 +1,6 @@
-from auth_library.authentication import BearerToken
-from auth_library.database import connect_to_database
 from fastapi import HTTPException
+from mre_auth.authentication import BearerToken
+from mre_auth.database import connect_to_database
 
 from app.services import service_keys
 

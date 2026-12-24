@@ -1,7 +1,7 @@
 from typing import Annotated
 from uuid import UUID
 
-from auth_library.schemas import Name
+from mre_auth.schemas import Name
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 

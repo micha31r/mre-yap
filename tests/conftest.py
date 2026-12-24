@@ -4,18 +4,18 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from anthropic.resources.messages import Messages
-from auth_library import emails
 from deepgram.core.unchecked_base_model import construct_type
 from deepgram.listen.v1.media.client import MediaClient
 from deepgram.types import ListenV1Response
 from fastapi.testclient import TestClient
+from mre_auth import emails
 from psycopg.conninfo import make_conninfo
 
 from app.main import app
 
 
 SERVICE_FOLDER = Path(__file__).parent.parent
-AUTH_SCHEMA = files("auth_library").joinpath("schema.sql")
+AUTH_SCHEMA = files("mre_auth").joinpath("schema.sql")
 SERVICE_SCHEMA = SERVICE_FOLDER / "database" / "schema.sql"
 
 

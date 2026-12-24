@@ -16,7 +16,7 @@ keys.
 | `app/authentication.py` | Checks service keys                          |
 | `app/schemas.py`        | Checks what requests send and return         |
 | `database/schema.sql`   | Creates the service's own tables             |
-| `auth_library`          | Handles accounts and the database connection |
+| `mre_auth`          | Handles accounts and the database connection |
 
 The services `transcribe.py` and `correct_transcripts.py` call Deepgram and the
 LLM.

@@ -8,10 +8,10 @@ dependencies = [
     "deepgram-sdk>=7",
     "fastapi>=0.121",
     "httpx",
+    "mre-auth",
     "psycopg[binary]>=3.2",
     "pydantic>=2.12",
     "python-multipart",
-    "auth-library",
 ]
 
 [dependency-groups]
@@ -24,10 +24,9 @@ development = [
 [tool.pytest.ini_options]
 pythonpath = ["."]
 
-# Vercel installs with uv, which reads this path. The repo is private, so Vercel
-# cannot install the library from its Git URL.
+# Vercel installs with uv, which takes the library from its folder here.
 [tool.uv.sources]
-auth-library = {path = "../auth"}
+mre-auth = {path = "../auth"}
 
 [tool.vercel]
 entrypoint = "app.main:app"

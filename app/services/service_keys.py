@@ -1,6 +1,6 @@
 from uuid import UUID, uuid4
 
-from auth_library.tokens import create_token, hash_token
+from mre_auth.tokens import create_token, hash_token
 from psycopg import Connection
 from psycopg.rows import DictRow
 
