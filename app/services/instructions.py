@@ -47,3 +47,41 @@ def save_instructions(
             instructions,
         ],
     )
+
+
+def find_default_instructions(connection: Connection[DictRow]) -> str:
+    """
+    Return the admin's default instructions, or empty text if there are none.
+    """
+    row = connection.execute("SELECT instructions FROM default_instructions").fetchone()
+
+    if row is None:
+        return ""
+
+    instructions: str = row["instructions"]
+    return instructions
+
+
+def save_default_instructions(connection: Connection[DictRow], instructions: str) -> None:
+    connection.execute(
+        """
+        INSERT INTO default_instructions (instructions)
+        VALUES (%s)
+        ON CONFLICT (id) DO UPDATE SET instructions = excluded.instructions
+        """,
+        [instructions],
+    )
+
+
+def choose_instructions(connection: Connection[DictRow], account_id: UUID) -> str:
+    """
+    Return the user's own instructions if they saved some, and the admin's default
+    ones otherwise.
+    """
+    own_instructions = find_instructions(connection, account_id)
+
+    if own_instructions:
+        return own_instructions
+
+    return find_default_instructions(connection)
+

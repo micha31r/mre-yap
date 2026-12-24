@@ -12,25 +12,8 @@ LONGEST_TRANSCRIPTS_CHARACTERS = 50_000
 # The LLM is paid by the length of what it reads.
 ContextText = Annotated[str, Field(max_length=20_000)]
 VocabularyTerm = Annotated[str, Field(min_length=1, max_length=100)]
-Instructions = Annotated[str, Field(max_length=5_000)]
+Instructions = Annotated[str, Field(max_length=10_000)]
 Vocabulary = Annotated[list[VocabularyTerm], Field(max_length=500)]
-
-
-class GenerateServiceKeyRequest(BaseModel):
-    name: Name
-
-
-class ServiceKey(BaseModel):
-    id: UUID
-    name: str
-
-
-class GeneratedServiceKey(ServiceKey):
-    service_key: str
-
-
-class ServiceKeyList(BaseModel):
-    keys: list[ServiceKey]
 
 
 class Context(BaseModel):
@@ -52,9 +35,6 @@ class Transcription(BaseModel):
 class CorrectRequest(BaseModel):
     transcripts: list[str]
     context: Context = Context()
-
-    # Replaces the account's saved instructions for this request.
-    instructions: Instructions | None = None
 
     @field_validator("transcripts")
     @classmethod

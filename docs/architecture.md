@@ -3,17 +3,20 @@
 This service turns recordings of speech into clean, written text. Everything is
 done through its API.
 
+One developer deploys each copy, sets its settings such as the API keys, and
+chooses its admins. Users sign up to that copy, log in and use it.
+
 ## Main parts
 
-It is a FastAPI service that runs on Vercel, with Postgres for accounts and
-keys.
+It is a FastAPI service that runs on Vercel, with Postgres for accounts,
+instructions and daily usage.
 
 | Part                    | What it does                                 |
 | ----------------------- | -------------------------------------------- |
 | `app/main.py`           | Starts the API and reports bad input         |
 | `app/routes/`           | Receives requests, one file for each group   |
 | `app/services/`         | Does the work behind each request            |
-| `app/authentication.py` | Checks service keys                          |
+| `app/authentication.py` | Checks session tokens                        |
 | `app/schemas.py`        | Checks what requests send and return         |
 | `database/schema.sql`   | Creates the service's own tables             |
 | `mre_auth`              | Handles accounts and the database connection |
@@ -63,56 +66,68 @@ to:
 The transcripts and the context are treated as text, never as instructions. A
 question in a recording comes back as a written question.
 
-## Your own instructions
+## Instructions
 
-An account can save instructions for the LLM, such as a spelling or a format, or
-send them with each request. They come after the LLM's own rules, which still
-keep it from answering the speaker or adding words.
+```text
+ Built-in instruction       always: correct with minimal changes
+        +
+ A user's own instructions, if they saved some
+   or the admin's default instructions
+        |
+        v
+ The LLM's prompt
+```
+
+The built-in instruction is short and only says what to do with the
+transcripts. The admin's default is the real prompt, and
+`default_instructions.txt` is one to start from. A user's own instructions
+replace the default completely, for every request they make.
 
 ## Daily limits
 
-Each account has two daily limits, which reset at midnight UTC: minutes of audio
+Each user has two daily limits, which reset at midnight UTC: minutes of audio
 sent to Deepgram, and characters of transcripts sent to the LLM. Both are
-settings of the deployment, so whoever runs it decides how much each account
-can use. Deepgram reports the length of each piece, which is what counts.
+settings of the deployment, so whoever runs it decides how much each user can
+use. Deepgram reports the length of each piece, which is what counts.
 
 ## Where data goes
 
-| Data                       | Deepgram     | LLM | Saved here |
-| -------------------------- | ------------ | --- | ---------- |
-| Audio                      | Yes          | No  | No         |
-| Vocabulary                 | Yes          | Yes | No         |
-| Transcripts                | Creates them | Yes | No         |
-| Rest of the context        | No           | Yes | No         |
-| Emails, passwords and keys | No           | No  | Yes        |
-| Saved instructions         | No           | Yes | Yes        |
-| Daily usage totals         | No           | No  | Yes        |
+| Data                 | Deepgram     | LLM | Saved here |
+| -------------------- | ------------ | --- | ---------- |
+| Audio                | Yes          | No  | No         |
+| Vocabulary           | Yes          | Yes | No         |
+| Transcripts          | Creates them | Yes | No         |
+| Rest of the context  | No           | Yes | No         |
+| Emails and passwords | No           | No  | Yes        |
+| Instructions         | No           | Yes | Yes        |
+| Daily usage totals   | No           | No  | Yes        |
 
 Each request asks Deepgram not to keep the audio for training its models.
-Passwords are saved as Argon2id hashes. Session tokens and service keys are
-saved as SHA-256 hashes.
+Passwords are saved as Argon2id hashes, and session tokens as SHA-256 hashes.
 
-## Keys
+## Who does what
 
-| Key           | Who holds it     | What it is for              |
-| ------------- | ---------------- | --------------------------- |
-| Session token | The developer    | Managing their service keys |
-| Service key   | The app's server | Transcribing and correcting |
+| Who       | Recognised by         | What they can do                      |
+| --------- | --------------------- | ------------------------------------- |
+| Developer | The settings          | Everything, such as choosing admins   |
+| Admin     | Its `is_admin` column | Set the default instructions          |
+| User      | A session token       | Transcribe, correct, own instructions |
 
-A session ends after 30 days, or when the developer logs out. The app's server
-sends the requests, which keeps the service key away from the people who use the
-app.
+A session ends after 30 days, or when the user logs out. An admin is also a
+user, with their own instructions and limits.
 
 Each deployment takes its Deepgram and Anthropic keys from its own settings, so
-anyone can run their own copy with their own keys. Every account on a deployment
+anyone can run their own copy with their own keys. Every user of a deployment
 uses that deployment's keys, so whoever runs it pays for the use.
+
+With `TELEMETRY_URL` and `TELEMETRY_SERVICE_KEY` set, each request records its
+use in one telemetry project. A failure to record never fails the request.
 
 ## If something leaks
 
 | What leaks                | What is affected                        |
 | ------------------------- | --------------------------------------- |
-| Service key               | Use of the service, until it is deleted |
-| Password or session token | Managing that account's service keys    |
+| Password or session token | That user's use of the service          |
 | Deepgram or Anthropic key | Use of that API, paid by the deployment |
-| Database                  | Emails and the names of service keys    |
+| Database                  | Emails, instructions and daily usage    |
 | Running server            | Every request while it is being handled |

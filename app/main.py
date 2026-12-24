@@ -3,7 +3,7 @@ from fastapi.exceptions import RequestValidationError
 from mre_auth.errors import report_bad_input
 from mre_auth.routes import router as auth_router
 
-from app.routes import account_settings, service_keys, transcription
+from app.routes import account_settings, transcription
 
 
 app = FastAPI(title="Transcription")
@@ -11,6 +11,5 @@ app = FastAPI(title="Transcription")
 app.exception_handler(RequestValidationError)(report_bad_input)
 
 app.include_router(auth_router)
-app.include_router(service_keys.router)
 app.include_router(transcription.router)
 app.include_router(account_settings.router)

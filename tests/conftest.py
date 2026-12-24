@@ -43,26 +43,25 @@ class TranscriptionClient:
         response = self.send("POST", "/v1/login", json=credentials)
         return response.json()["session_token"]
 
-    def generate_key(self, session_token):
-        response = self.send("POST", "/v1/keys/generate", session_token, json={"name": "Website"})
-        assert response.status_code == 201
-        return response.json()
-
-    def transcribe(self, service_key, vocabulary=()):
+    def transcribe(self, session_token, vocabulary=()):
         files = {"audio": b"recording"}
         form = {"vocabulary": list(vocabulary)}
-        return self.send("POST", "/v1/transcribe", service_key, files=files, data=form)
+        return self.send("POST", "/v1/transcribe", session_token, files=files, data=form)
 
-    def correct(self, service_key, transcripts, context=None, instructions=None):
+    def make_admin(self, email):
+        """
+        Mark the account as an admin, the way a developer does in the database.
+        """
+
+        with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True) as connection:
+            connection.execute("UPDATE accounts SET is_admin = true WHERE email = %s", [email])
+
+    def correct(self, session_token, transcripts, context=None):
         body = {
             "transcripts": transcripts,
             "context": context or {},
         }
-
-        if instructions is not None:
-            body["instructions"] = instructions
-
-        return self.send("POST", "/v1/correct", service_key, json=body)
+        return self.send("POST", "/v1/correct", session_token, json=body)
 
 
 class FakeDeepgram:
@@ -131,6 +130,8 @@ def client(monkeypatch):
     monkeypatch.setenv("APP_NAME", "Transcription")
     monkeypatch.delenv("DAILY_AUDIO_MINUTES", raising=False)
     monkeypatch.delenv("DAILY_CORRECTION_CHARACTERS", raising=False)
+    monkeypatch.delenv("TELEMETRY_URL", raising=False)
+    monkeypatch.delenv("TELEMETRY_SERVICE_KEY", raising=False)
     emails.set_email_sender(collect_email)
 
     database_url = make_conninfo(
@@ -151,9 +152,8 @@ def client(monkeypatch):
 
 
 @pytest.fixture
-def service_key(client):
-    session_token = client.log_in_as_new_account("jason@example.com")
-    return client.generate_key(session_token)["service_key"]
+def session_token(client):
+    return client.log_in_as_new_account("jason@example.com")
 
 
 @pytest.fixture

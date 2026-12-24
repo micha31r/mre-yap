@@ -1,0 +1,35 @@
+import httpx, logging, os
+
+
+logger = logging.getLogger(__name__)
+
+TagValue = str | int | float
+
+
+def record_metric(name: str, tags: dict[str, TagValue]) -> None:
+    """
+    Add an item to the telemetry service, if TELEMETRY_URL and
+    TELEMETRY_SERVICE_KEY are set. A failure is logged and never fails the request.
+    """
+    url = os.environ.get("TELEMETRY_URL")
+    service_key = os.environ.get("TELEMETRY_SERVICE_KEY")
+
+    if not url or not service_key:
+        return
+
+    item = {
+        "name": name,
+        "tags": tags,
+    }
+    headers = {"Authorization": f"Bearer {service_key}"}
+
+    try:
+        response = httpx.post(
+            f"{url.rstrip('/')}/v1/items",
+            json={"items": [item]},
+            headers=headers,
+            timeout=5,
+        )
+        response.raise_for_status()
+    except httpx.HTTPError as error:
+        logger.warning("The metric %s was not recorded: %s", name, error)

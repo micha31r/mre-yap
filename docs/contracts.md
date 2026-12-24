@@ -5,45 +5,35 @@
 Signing up, logging in and every other account request come from the auth
 library, which lists them in [its contracts](../../auth/docs/contracts.md).
 
-Send the key as `Authorization: Bearer <key>`. It is a session token or a
-service key.
+Users send their session token as `Authorization: Bearer <token>`. Admins are
+the users that the developer marked with `is_admin` in the database.
 
-| Request                  | Key     | What it does                       |
-| ------------------------ | ------- | ---------------------------------- |
-| `POST /v1/keys/generate` | Session | Generates a service key            |
-| `GET /v1/keys`           | Session | Lists your service keys            |
-| `DELETE /v1/keys/<id>`   | Session | Deletes a service key              |
-| `POST /v1/transcribe`    | Service | Transcribes one piece              |
-| `POST /v1/correct`       | Service | Joins and corrects the transcripts |
-| `GET /v1/instructions`   | Session | Returns your saved instructions    |
-| `PUT /v1/instructions`   | Session | Saves or clears your instructions  |
-| `GET /v1/usage`          | Session | Returns today's usage and limits   |
+| Request                      | Who      | What it does                     |
+| ---------------------------- | -------- | -------------------------------- |
+| `POST /v1/transcribe`        | A user   | Transcribes one piece            |
+| `POST /v1/correct`           | A user   | Joins and corrects transcripts   |
+| `GET /v1/instructions`       | A user   | Returns their own instructions   |
+| `PUT /v1/instructions`       | A user   | Saves or clears them             |
+| `GET /v1/usage`              | A user   | Their usage and limits today     |
+| `GET /v1/admin/instructions` | An admin | Returns the default instructions |
+| `PUT /v1/admin/instructions` | An admin | Saves the default instructions   |
 
 ## What they send and return
 
 Bodies are JSON, except for `/v1/transcribe`, which takes a form.
 
-| Request                  | Sends                    | Returns         |
-| ------------------------ | ------------------------ | --------------- |
-| `POST /v1/keys/generate` | `name`                   | The service key |
-| `GET /v1/keys`           | Nothing                  | `keys`          |
-| `DELETE /v1/keys/<id>`   | Nothing                  | Nothing         |
-| `POST /v1/transcribe`    | `audio`, `vocabulary`    | `transcript`    |
-| `POST /v1/correct`       | `transcripts`, `context` | `text`          |
-| `GET /v1/instructions`   | Nothing                  | `instructions`  |
-| `PUT /v1/instructions`   | `instructions`           | `instructions`  |
-| `GET /v1/usage`          | Nothing                  | The usage       |
+| Request                      | Sends                    | Returns        |
+| ---------------------------- | ------------------------ | -------------- |
+| `POST /v1/transcribe`        | `audio`, `vocabulary`    | `transcript`   |
+| `POST /v1/correct`           | `transcripts`, `context` | `text`         |
+| `GET /v1/instructions`       | Nothing                  | `instructions` |
+| `PUT /v1/instructions`       | `instructions`           | `instructions` |
+| `GET /v1/usage`              | Nothing                  | The usage      |
+| `GET /v1/admin/instructions` | Nothing                  | `instructions` |
+| `PUT /v1/admin/instructions` | `instructions`           | `instructions` |
 
-A successful request returns `200`, or `201` if it created something, or `204`
-if it returns nothing. `transcript` and `text` are empty if nobody speaks.
-
-## Service key
-
-| Field         | Type | Rule                                |
-| ------------- | ---- | ----------------------------------- |
-| `id`          | UUID | Set by the service                  |
-| `name`        | text | Required                            |
-| `service_key` | text | Returned once, when it is generated |
+A successful request returns `200`. `transcript` and `text` are empty if nobody
+speaks.
 
 ## Transcribe
 
@@ -54,11 +44,10 @@ if it returns nothing. `transcript` and `text` are empty if nobody speaks.
 
 ## Correct
 
-| Field          | Type    | Rule                                       |
-| -------------- | ------- | ------------------------------------------ |
-| `transcripts`  | texts   | In order, up to 50,000 characters in total |
-| `context`      | context | Optional                                   |
-| `instructions` | text    | Optional, replaces the saved ones          |
+| Field         | Type    | Rule                                       |
+| ------------- | ------- | ------------------------------------------ |
+| `transcripts` | texts   | In order, up to 50,000 characters in total |
+| `context`     | context | Optional                                   |
 
 ## Context
 
@@ -75,14 +64,18 @@ Every field is optional. Each text holds up to 20,000 characters.
 
 ## Instructions
 
-Instructions are added to the LLM's own, and hold up to 5,000 characters. They
-can change the style, such as the spelling or formatting, but the LLM still
-writes down what was said instead of answering it. Saving empty text clears
-them.
+| Instructions | Who sets them | When they are used                   |
+| ------------ | ------------- | ------------------------------------ |
+| Built-in     | The service   | Always: correct with minimal changes |
+| Default      | An admin      | For every user without their own     |
+| A user's own | That user     | Instead of the default, always       |
+
+Each holds up to 10,000 characters. Saving empty text clears them.
 
 ## Usage
 
-Usage counts the current day in UTC, and resets at midnight UTC.
+Usage is counted for each user, for the current day in UTC, and resets at
+midnight UTC.
 
 | Field                        | What it holds                             |
 | ---------------------------- | ----------------------------------------- |
@@ -106,11 +99,10 @@ Usage counts the current day in UTC, and resets at midnight UTC.
 
 | Status | When it is returned                                   |
 | ------ | ----------------------------------------------------- |
-| `401`  | The key is wrong, or a session ended                  |
-| `404`  | You have no service key with this ID                  |
-| `409`  | The email already has an account                      |
+| `401`  | The session token is wrong, or the session ended      |
+| `403`  | Only an admin can make this request                   |
 | `422`  | The audio cannot be read, or a rule above is broken   |
-| `429`  | The account reached a daily limit                     |
+| `429`  | The user reached a daily limit                        |
 | `502`  | Deepgram or the LLM failed, so send the request again |
 
 Each of these has a `detail` that says what is wrong.

@@ -1,5 +1,5 @@
 from fastapi import APIRouter
-from mre_auth.authentication import LoggedInAccountId
+from mre_auth.authentication import AdminAccountId, LoggedInAccountId
 from mre_auth.database import DatabaseConnection
 
 from app.schemas import CorrectionInstructions, Usage
@@ -38,3 +38,23 @@ def save_instructions(
 ) -> CorrectionInstructions:
     instructions.save_instructions(connection, account_id, request.instructions)
     return request
+
+
+@router.get("/v1/admin/instructions")
+def get_default_instructions(
+    account_id: AdminAccountId,
+    connection: DatabaseConnection,
+) -> CorrectionInstructions:
+    default_instructions = instructions.find_default_instructions(connection)
+    return CorrectionInstructions(instructions=default_instructions)
+
+
+@router.put("/v1/admin/instructions")
+def save_default_instructions(
+    request: CorrectionInstructions,
+    account_id: AdminAccountId,
+    connection: DatabaseConnection,
+) -> CorrectionInstructions:
+    instructions.save_default_instructions(connection, request.instructions)
+    return request
+

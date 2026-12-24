@@ -1,10 +1,11 @@
-import json, pytest
+import httpx, json, pytest
 from anthropic import APIConnectionError
 from deepgram.core.api_error import ApiError
 from deepgram.errors import BadRequestError
 from httpx2 import Request
 
 from app.schemas import Context
+from app.services import metrics
 from app.services.correct_transcripts import correct_transcripts
 
 
@@ -12,8 +13,8 @@ def read_llm_input(llm):
     return json.loads(llm.request["messages"][0]["content"])
 
 
-def test_audio_is_transcribed_with_the_vocabulary(client, service_key, deepgram):
-    response = client.transcribe(service_key, ["John", "Nguyễn"])
+def test_audio_is_transcribed_with_the_vocabulary(client, session_token, deepgram):
+    response = client.transcribe(session_token, ["John", "Nguyễn"])
 
     assert response.status_code == 200
     assert response.json() == {"transcript": "um let's meet Jon at three"}
@@ -22,7 +23,7 @@ def test_audio_is_transcribed_with_the_vocabulary(client, service_key, deepgram)
     assert deepgram.request["mip_opt_out"] is True
 
 
-def test_transcripts_are_corrected_together_with_the_context(client, service_key, llm):
+def test_transcripts_are_corrected_together_with_the_context(client, session_token, llm):
     transcripts = [
         "um let's meet Jon",
         "",
@@ -36,7 +37,7 @@ def test_transcripts_are_corrected_together_with_the_context(client, service_key
         "screen_text": "John: are you free on Friday? 明日",
         "vocabulary": ["John"],
     }
-    response = client.correct(service_key, transcripts, context)
+    response = client.correct(session_token, transcripts, context)
 
     assert response.status_code == 200
     assert response.json() == {"text": "Let's meet John at three."}
@@ -49,28 +50,28 @@ def test_transcripts_are_corrected_together_with_the_context(client, service_key
 
 
 def test_half_an_emoji_is_replaced(llm):
-    correct_transcripts(["hello \ud83d"], Context(), app_instructions="")
+    correct_transcripts(["hello \ud83d"], Context(), instructions="")
     assert read_llm_input(llm)["transcripts"] == ["hello ?"]
 
 
-def test_model_and_effort_come_from_the_settings(client, service_key, llm, monkeypatch):
-    client.correct(service_key, ["hello"])
+def test_model_and_effort_come_from_the_settings(client, session_token, llm, monkeypatch):
+    client.correct(session_token, ["hello"])
     assert llm.request["model"] == "claude-sonnet-5"
     assert llm.request["output_config"] == {"effort": "medium"}
 
     monkeypatch.setenv("LLM_MODEL", "another-model")
     monkeypatch.setenv("LLM_EFFORT", "low")
-    client.correct(service_key, ["hello"])
+    client.correct(session_token, ["hello"])
     assert llm.request["model"] == "another-model"
     assert llm.request["output_config"] == {"effort": "low"}
 
 
-def test_llm_errors_are_reported(client, service_key, llm):
+def test_llm_errors_are_reported(client, session_token, llm):
     llm.stop_reason = "max_tokens"
-    assert client.correct(service_key, ["hello"]).status_code == 502
+    assert client.correct(session_token, ["hello"]).status_code == 502
 
     llm.error = APIConnectionError(request=Request("POST", "https://example.com"))
-    assert client.correct(service_key, ["hello"]).status_code == 502
+    assert client.correct(session_token, ["hello"]).status_code == 502
 
 
 @pytest.mark.parametrize(
@@ -80,85 +81,55 @@ def test_llm_errors_are_reported(client, service_key, llm):
         (ApiError(status_code=500), 502),
     ],
 )
-def test_deepgram_errors_are_reported(client, service_key, deepgram, error, expected_status):
+def test_deepgram_errors_are_reported(client, session_token, deepgram, error, expected_status):
     deepgram.error = error
-    assert client.transcribe(service_key).status_code == expected_status
+    assert client.transcribe(session_token).status_code == expected_status
 
 
-def test_silence_returns_empty_text(client, service_key, deepgram, llm):
+def test_silence_returns_empty_text(client, session_token, deepgram, llm):
     deepgram.transcript = ""
-    assert client.transcribe(service_key).json() == {"transcript": ""}
-    assert client.correct(service_key, ["", ""]).json() == {"text": ""}
+    assert client.transcribe(session_token).json() == {"transcript": ""}
+    assert client.correct(session_token, ["", ""]).json() == {"text": ""}
     assert llm.request is None
 
 
-def test_long_vocabulary_stays_within_the_deepgram_limit(client, service_key, deepgram):
-    client.transcribe(service_key, ["abcdefghij"] * 60)
+def test_long_vocabulary_stays_within_the_deepgram_limit(client, session_token, deepgram):
+    client.transcribe(session_token, ["abcdefghij"] * 60)
     assert len(deepgram.request["keyterm"]) == 50
 
 
-def test_bad_input_is_refused_without_repeating_it(client, service_key, llm):
-    response = client.correct(service_key, ["hello"], {"screen": "private words"})
+def test_bad_input_is_refused_without_repeating_it(client, session_token, llm):
+    response = client.correct(session_token, ["hello"], {"screen": "private words"})
     assert response.status_code == 422
     assert "private words" not in response.text
 
     half_an_hour = "x" * 25_000
-    assert client.correct(service_key, [half_an_hour, half_an_hour]).status_code == 200
-    assert client.correct(service_key, [half_an_hour, half_an_hour, "x"]).status_code == 422
+    assert client.correct(session_token, [half_an_hour, half_an_hour]).status_code == 200
+    assert client.correct(session_token, [half_an_hour, half_an_hour, "x"]).status_code == 422
 
 
-def test_an_account_reaches_only_its_own_keys(client, deepgram, llm):
-    alice_token = client.log_in_as_new_account("alice@example.com")
-    bob_token = client.log_in_as_new_account("bob@example.com")
-    alice_key = client.generate_key(alice_token)
-    alice_path = f"/v1/keys/{alice_key['id']}"
-
-    assert client.send("GET", "/v1/keys", bob_token).json() == {"keys": []}
-    assert client.send("DELETE", alice_path, bob_token).status_code == 404
-    assert client.transcribe(alice_key["service_key"]).status_code == 200
-
-    # Each kind of key works only for its own requests.
-    assert client.transcribe(alice_token).status_code == 401
-    assert client.correct(alice_token, ["hello"]).status_code == 401
-    assert client.send("GET", "/v1/keys", alice_key["service_key"]).status_code == 401
-
-    expected_key = {
-        "id": alice_key["id"],
-        "name": "Website",
-    }
-    assert client.send("GET", "/v1/keys", alice_token).json() == {"keys": [expected_key]}
-    assert client.send("DELETE", alice_path, alice_token).status_code == 204
-    assert client.transcribe(alice_key["service_key"]).status_code == 401
-    assert client.correct(alice_key["service_key"], ["hello"]).status_code == 401
-
-    client.send("POST", "/v1/logout", alice_token)
-    assert client.send("GET", "/v1/keys", alice_token).status_code == 401
-
-
-def test_the_daily_audio_limit_stops_transcribing(client, service_key, deepgram, monkeypatch):
+def test_the_daily_audio_limit_stops_transcribing(client, session_token, deepgram, monkeypatch):
     monkeypatch.setenv("DAILY_AUDIO_MINUTES", "1")
     deepgram.seconds = 45.0
-    assert client.transcribe(service_key).status_code == 200
-    assert client.transcribe(service_key).status_code == 200
+    assert client.transcribe(session_token).status_code == 200
+    assert client.transcribe(session_token).status_code == 200
 
-    response = client.transcribe(service_key)
+    response = client.transcribe(session_token)
     assert response.status_code == 429
     assert "midnight UTC" in response.json()["detail"]
 
 
-def test_the_daily_correction_limit_stops_correcting(client, service_key, llm, monkeypatch):
+def test_the_daily_correction_limit_stops_correcting(client, session_token, llm, monkeypatch):
     monkeypatch.setenv("DAILY_CORRECTION_CHARACTERS", "10")
-    assert client.correct(service_key, ["hello"]).status_code == 200
-    assert client.correct(service_key, ["hello", "!"]).status_code == 429
-    assert client.correct(service_key, ["hello"]).status_code == 200
+    assert client.correct(session_token, ["hello"]).status_code == 200
+    assert client.correct(session_token, ["hello", "!"]).status_code == 429
+    assert client.correct(session_token, ["hello"]).status_code == 200
 
 
-def test_usage_is_shown_for_today(client, deepgram, llm):
-    session_token = client.log_in_as_new_account("alice@example.com")
-    service_key = client.generate_key(session_token)["service_key"]
+def test_usage_is_shown_for_today(client, session_token, deepgram, llm):
     deepgram.seconds = 90.0
-    client.transcribe(service_key)
-    client.correct(service_key, ["hello"])
+    client.transcribe(session_token)
+    client.correct(session_token, ["hello"])
 
     expected_usage = {
         "audio_minutes": 1.5,
@@ -169,43 +140,81 @@ def test_usage_is_shown_for_today(client, deepgram, llm):
     assert client.send("GET", "/v1/usage", session_token).json() == expected_usage
 
 
-def test_saved_instructions_are_added_to_every_correction(client, llm):
-    session_token = client.log_in_as_new_account("alice@example.com")
-    service_key = client.generate_key(session_token)["service_key"]
-    client.correct(service_key, ["hello"])
-    built_in_prompt = llm.request["system"]
+def test_users_reach_only_their_own_session(client, session_token, deepgram, llm):
+    assert client.transcribe("wrong token").status_code == 401
+    assert client.correct("wrong token", ["hello"]).status_code == 401
 
-    body = {"instructions": "Use British spelling."}
-    assert client.send("PUT", "/v1/instructions", session_token, json=body).json() == body
-    assert client.send("GET", "/v1/instructions", session_token).json() == body
-
-    client.correct(service_key, ["hello"])
-    assert llm.request["system"].startswith(built_in_prompt)
-    assert llm.request["system"].endswith("Use British spelling.")
-
-    # Instructions sent with a request replace the saved ones for that request.
-    client.correct(service_key, ["hello"], instructions="Write in lowercase.")
-    assert llm.request["system"].endswith("Write in lowercase.")
-    assert "British" not in llm.request["system"]
-
-    client.send("PUT", "/v1/instructions", session_token, json={"instructions": ""})
-    client.correct(service_key, ["hello"])
-    assert llm.request["system"] == built_in_prompt
+    client.send("POST", "/v1/logout", session_token)
+    assert client.transcribe(session_token).status_code == 401
 
 
-def test_instructions_belong_to_one_account(client, llm):
+def test_the_admin_sets_the_default_and_users_can_replace_it(client, llm):
+    admin_token = client.log_in_as_new_account("admin@example.com")
+    client.make_admin("admin@example.com")
     alice_token = client.log_in_as_new_account("alice@example.com")
     bob_token = client.log_in_as_new_account("bob@example.com")
-    bob_key = client.generate_key(bob_token)["service_key"]
-    body = {"instructions": "Alice's own rules."}
-    client.send("PUT", "/v1/instructions", alice_token, json=body)
 
-    client.correct(bob_key, ["hello"])
-    assert "Alice" not in llm.request["system"]
+    client.correct(alice_token, ["hello"])
+    built_in_instructions = llm.request["system"]
 
-    # A service key cannot change instructions, only a session can.
-    assert client.send("PUT", "/v1/instructions", bob_key, json=body).status_code == 401
+    default = {"instructions": "The admin's default."}
+    path = "/v1/admin/instructions"
+    assert client.send("PUT", path, alice_token, json=default).status_code == 403
+    assert client.send("PUT", path, admin_token, json=default).json() == default
+    assert client.send("GET", "/v1/admin/instructions", admin_token).json() == default
 
-    too_long = {"instructions": "x" * 5001}
+    own = {"instructions": "Alice's own."}
+    assert client.send("PUT", "/v1/instructions", alice_token, json=own).json() == own
+
+    # Alice's own instructions replace the default, while Bob gets the default.
+    client.correct(alice_token, ["hello"])
+    assert llm.request["system"] == f"{built_in_instructions}\n\nAlice's own."
+    client.correct(bob_token, ["hello"])
+    assert llm.request["system"] == f"{built_in_instructions}\n\nThe admin's default."
+
+    client.send("PUT", "/v1/instructions", alice_token, json={"instructions": ""})
+    client.correct(alice_token, ["hello"])
+    assert llm.request["system"].endswith("The admin's default.")
+
+    too_long = {"instructions": "x" * 10_001}
     assert client.send("PUT", "/v1/instructions", alice_token, json=too_long).status_code == 422
+
+
+def test_usage_is_recorded_in_telemetry(client, session_token, deepgram, llm, monkeypatch):
+    sent_requests = []
+
+    def send_to_telemetry(url, json, headers, timeout):
+        sent_requests.append((url, json, headers))
+        return httpx.Response(201, request=httpx.Request("POST", url))
+
+    monkeypatch.setattr(metrics.httpx, "post", send_to_telemetry)
+    client.transcribe(session_token)
+    assert sent_requests == []
+
+    monkeypatch.setenv("TELEMETRY_URL", "https://telemetry.example.com/")
+    monkeypatch.setenv("TELEMETRY_SERVICE_KEY", "telemetry key")
+    client.transcribe(session_token)
+    client.correct(session_token, ["hello"])
+
+    url, body, headers = sent_requests[0]
+    assert url == "https://telemetry.example.com/v1/items"
+    assert headers == {"Authorization": "Bearer telemetry key"}
+    assert body["items"][0]["name"] == "audio.transcribed"
+    assert body["items"][0]["tags"]["seconds"] == 30.0
+    assert sent_requests[1][1]["items"][0]["tags"]["characters"] == 5
+
+
+def test_a_telemetry_failure_does_not_fail_the_request(
+    client,
+    session_token,
+    deepgram,
+    monkeypatch,
+):
+    def fail(url, json, headers, timeout):
+        raise httpx.ConnectError("Telemetry is down.")
+
+    monkeypatch.setattr(metrics.httpx, "post", fail)
+    monkeypatch.setenv("TELEMETRY_URL", "https://telemetry.example.com")
+    monkeypatch.setenv("TELEMETRY_SERVICE_KEY", "telemetry key")
+    assert client.transcribe(session_token).status_code == 200
 

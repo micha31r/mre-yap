@@ -6,9 +6,10 @@ from deepgram.errors import BadRequestError
 from fastapi import APIRouter, File, Form, HTTPException
 from mre_auth.database import connect_to_database
 
-from app.authentication import ServiceKeyAccountId
+from app.authentication import UserAccountId
 from app.schemas import CorrectedText, CorrectRequest, Transcription, Vocabulary
 from app.services import instructions, usage
+from app.services.metrics import TagValue, record_metric
 from app.services.correct_transcripts import CorrectionError, correct_transcripts
 from app.services.transcribe import transcribe
 
@@ -24,7 +25,7 @@ router = APIRouter()
 
 @router.post("/v1/transcribe")
 def transcribe_audio(
-    account_id: ServiceKeyAccountId,
+    account_id: UserAccountId,
     audio: Annotated[bytes, File()],
     vocabulary: Annotated[Vocabulary, Form()] = [],
 ) -> Transcription:
@@ -48,11 +49,16 @@ def transcribe_audio(
     with connect_to_database() as connection:
         usage.add_audio_seconds(connection, account_id, transcript.seconds)
 
+    tags: dict[str, TagValue] = {
+        "account": str(account_id),
+        "seconds": transcript.seconds,
+    }
+    record_metric("audio.transcribed", tags)
     return Transcription(transcript=transcript.text)
 
 
 @router.post("/v1/correct")
-def correct(request: CorrectRequest, account_id: ServiceKeyAccountId) -> CorrectedText:
+def correct(request: CorrectRequest, account_id: UserAccountId) -> CorrectedText:
     spoken_transcripts = [transcript for transcript in request.transcripts if transcript]
 
     if not spoken_transcripts:
@@ -63,19 +69,14 @@ def correct(request: CorrectRequest, account_id: ServiceKeyAccountId) -> Correct
 
     with connect_to_database() as connection:
         todays_usage = usage.find_todays_usage(connection, account_id)
-        saved_instructions = instructions.find_instructions(connection, account_id)
+        chosen_instructions = instructions.choose_instructions(connection, account_id)
 
     if todays_usage.corrected_characters + characters > limits.correction_characters:
         message = "The daily limit of corrections is reached. It resets at midnight UTC."
         raise HTTPException(429, message)
 
-    app_instructions = saved_instructions
-
-    if request.instructions is not None:
-        app_instructions = request.instructions
-
     try:
-        text = correct_transcripts(spoken_transcripts, request.context, app_instructions)
+        text = correct_transcripts(spoken_transcripts, request.context, chosen_instructions)
     except CorrectionError:
         logger.exception("The LLM failed.")
         raise HTTPException(502, "The transcripts could not be corrected. Try again.")
@@ -83,4 +84,9 @@ def correct(request: CorrectRequest, account_id: ServiceKeyAccountId) -> Correct
     with connect_to_database() as connection:
         usage.add_corrected_characters(connection, account_id, characters)
 
+    tags: dict[str, TagValue] = {
+        "account": str(account_id),
+        "characters": characters,
+    }
+    record_metric("transcripts.corrected", tags)
     return CorrectedText(text=text)
