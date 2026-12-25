@@ -12,21 +12,21 @@ It uses React, HeroUI v3, and the sidebar and auth screens from
 
 ```text
 src/
-├── main.tsx               # the home page or the app, and /connect
-├── home_page.tsx          # what visitors see
-├── app.tsx                # the sections, and today's usage
-├── transcribe_page.tsx    # recording, below the latest texts
-├── recent_texts.tsx       # the latest texts, which only this browser keeps
-├── context_card.tsx       # the context that stands in for an app
-├── piece_recorder.ts      # records in overlapping five-minute pieces
-├── correct_in_batches.ts  # corrects about 15 minutes of speech per request
-├── instructions_page.tsx  # the user's own instructions, or the default
-├── admin_page.tsx         # the default instructions
-├── instructions_card.tsx  # shows instructions, and edits them
-├── markdown_editor.tsx    # the editor, which loads when it is needed
-├── usage_page.tsx         # today's usage, as a page and a ring in the sidebar
-├── download_banner.tsx    # the notice about the Mac app
-└── transcription_api.ts   # the requests to the service
+├── main.tsx                 # the home page or the app, and /connect
+├── home_page.tsx            # what visitors see
+├── app.tsx                  # the sections, and today's usage
+├── transcribe_page.tsx      # recording, below the latest texts
+├── recent_texts.tsx         # the latest texts, which only this browser keeps
+├── context_card.tsx         # the context that stands in for an app
+├── piece_recorder.ts        # records in overlapping five-minute pieces
+├── correct_in_batches.ts    # corrects about 15 minutes of speech per request
+├── instructions_page.tsx    # the user's own instructions, or the default
+├── admin_page.tsx           # the default instructions
+├── instructions_editor.tsx  # shows instructions, and edits them
+├── markdown_editor.tsx      # the editor, which loads when it is needed
+├── usage_page.tsx           # today's usage, as a page and a sidebar ring
+├── download_banner.tsx      # the notice about the Mac app
+└── transcription_api.ts     # the requests to the service
 ```
 
 The Yap apps open `/connect` to log in.

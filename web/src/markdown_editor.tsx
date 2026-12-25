@@ -51,6 +51,8 @@ export default function MarkdownEditor({ label, value, onChange }: MarkdownEdito
   return (
     <CodeMirror
       autoFocus
+      className="min-h-0 grow"
+      height="100%"
       theme="none"
       value={value}
       extensions={[...extensions, EditorView.contentAttributes.of({ "aria-label": label })]}

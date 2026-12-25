@@ -1,8 +1,8 @@
-import { Spinner, toast } from "@heroui/react";
-import { ErrorAlert, PageHeader, useAction } from "@mre/auth-web";
+import { toast } from "@heroui/react";
+import { ErrorAlert, useAction } from "@mre/auth-web";
 import { useEffect, useState } from "react";
 
-import { InstructionsCard } from "./instructions_card";
+import { InstructionsEditor } from "./instructions_editor";
 import { loadDefaultInstructions, saveDefaultInstructions } from "./transcription_api";
 
 
@@ -18,19 +18,17 @@ export function AdminPage() {
     return <ErrorAlert error={loading.error} />;
   }
 
-  if (saved === null) {
-    return <Spinner color="current" className="mx-auto" />;
-  }
-
   async function save(instructions: string) {
     setSaved((await saveDefaultInstructions(instructions)).instructions);
     toast.success("Saved.");
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader title="Default instructions" description="Used by everyone without their own." />
-      <InstructionsCard label="Default instructions" instructions={saved} onSave={save} />
-    </div>
+    <InstructionsEditor
+      title="Default instructions"
+      description="Used by everyone without their own."
+      instructions={saved}
+      onSave={save}
+    />
   );
 }

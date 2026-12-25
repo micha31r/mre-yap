@@ -346,7 +346,7 @@ export function TranscribePage({ isDebugMode, onUsageChanged }: TranscribePagePr
         <ErrorAlert error={correctionError} />
         <ErrorAlert error={recordingError} />
       </div>
-      <div className="sticky bottom-0 -mx-1 -mb-8 bg-linear-to-t from-background from-60% px-1 pt-6 pb-4 max-md:bottom-14 md:-mb-12">
+      <div className="sticky bottom-0 -mx-1 -mb-8 bg-linear-to-t from-background from-60% px-1 pt-6 pb-4 max-md:bottom-14">
         <Toolbar
           isAttached
           aria-label="Recording"

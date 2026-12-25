@@ -1,4 +1,4 @@
-import { Card, ProgressBar, ProgressCircle, Spinner } from "@heroui/react";
+import { Card, ProgressBar, ProgressCircle, Skeleton } from "@heroui/react";
 import { ErrorAlert, PageHeader } from "@mre/auth-web";
 
 import type { Usage } from "./transcription_api";
@@ -96,7 +96,18 @@ export function UsagePage({ usage, error }: UsagePageProps) {
     <div className="flex flex-col gap-6">
       <PageHeader title="Usage today" description={describeReset()} />
       <ErrorAlert error={error} />
-      {usage === null && error === null ? <Spinner color="current" className="self-center" /> : null}
+      {usage === null && error === null ? (
+        <Card>
+          <Card.Content className="gap-6">
+            {["audio", "text"].map((meter) => (
+              <div key={meter} className="flex flex-col gap-3">
+                <Skeleton className="h-4 w-1/3 rounded-full" />
+                <Skeleton className="h-2 rounded-full" />
+              </div>
+            ))}
+          </Card.Content>
+        </Card>
+      ) : null}
       {usage === null ? null : (
         <Card>
           <Card.Content className="gap-6">
