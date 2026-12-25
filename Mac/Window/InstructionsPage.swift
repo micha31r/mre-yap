@@ -7,21 +7,21 @@ struct InstructionsPage: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            HStack(alignment: .top) {
-                PageHeader(
-                    title: "Instructions",
-                    description: "Help Yap correct mistakes and improve dictation accuracy."
-                )
-                Spacer()
-                InstructionsButtons(editor: editor)
-                    .fixedSize()
-            }
             InstructionsCard(editor: editor)
-            PageHeader(title: "Names and terms", description: "One on each line.")
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Names and terms")
+                    .font(.headline)
+                    .accessibilityAddTraits(.isHeader)
+                Text("One on each line.")
+                    .foregroundStyle(Color.faded)
+            }
             VocabularyCard(preferences: preferences)
                 .frame(height: 96)
         }
         .pageColumn()
+        .topBar(title: "Edit instructions") {
+            InstructionsButtons(editor: editor)
+        }
         .task {
             await editor.load()
         }

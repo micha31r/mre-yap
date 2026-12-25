@@ -35,21 +35,10 @@ struct SettingsPage: View {
                             .settingPage("Names and terms")
                         }
                         Toggle("Use nearby text", isOn: $preferences.usesNearbyText)
+                            .tint(.brand)
                     } footer: {
                         Text("The keyboard sends the text around the cursor.")
                             .foregroundStyle(Color.faded)
-                    }
-
-                    if let usage = model.accountStatus.usage {
-                        Section {
-                            UsageMeters(usage: usage)
-                                .padding(.vertical, 8)
-                        } header: {
-                            Text("Usage today")
-                        } footer: {
-                            Text(Usage.describeReset())
-                                .foregroundStyle(Color.faded)
-                        }
                     }
 
                     Section {
@@ -73,13 +62,21 @@ struct SettingsPage: View {
             .navigationTitle("Settings")
             .toolbarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Close", systemImage: "xmark") {
-                        dismiss()
-                    }
-                    .tint(.ink)
+                CloseButton {
+                    dismiss()
                 }
             }
+        }
+    }
+}
+
+
+struct CloseButton: ToolbarContent {
+    let close: () -> Void
+
+    var body: some ToolbarContent {
+        ToolbarItem(placement: .topBarTrailing) {
+            Button("Close", systemImage: "xmark", action: close)
         }
     }
 }

@@ -34,6 +34,27 @@ struct UsageMeters: View {
 }
 
 
+/// How much of today's limit is used, for whichever limit is closer.
+struct UsageRing: View {
+    let usage: Usage?
+
+    var body: some View {
+        let share = usage?.meters.map(\.share).max() ?? 0
+
+        Circle()
+            .stroke(Color.ink.opacity(0.18), lineWidth: 2.5)
+            .overlay {
+                Circle()
+                    .trim(to: share)
+                    .stroke(Color.brand, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+            }
+            .padding(1.25)
+            .accessibilityHidden(true)
+    }
+}
+
+
 nonisolated extension Usage {
     struct Meter {
         let title: String

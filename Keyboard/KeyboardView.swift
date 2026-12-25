@@ -49,11 +49,13 @@ struct KeyboardView: View {
                 TalkButton(action: model.talk)
             case .listening:
                 HStack {
-                    CircleButton(title: "Cancel", icon: "xmark", action: model.cancel)
-                    LevelBars(levels: model.levels, height: 40)
-                        .foregroundStyle(Color.brand)
+                    Button("Cancel", action: model.cancel)
+                        .buttonStyle(.pill(.quiet))
+                    LevelBars(levels: model.levels, height: 28)
+                        .foregroundStyle(Color.faded)
                         .frame(maxWidth: .infinity)
-                    CircleButton(title: "Done", icon: "checkmark", isMain: true, action: model.finish)
+                    Button("Stop", systemImage: "stop.fill", action: model.finish)
+                        .buttonStyle(.pill(.stop))
                 }
                 .padding(.horizontal, 12)
             case .working:
@@ -98,7 +100,9 @@ private struct TalkButton: View {
     let action: () -> Void
 
     var body: some View {
-        CircleButton(title: "Talk", icon: "mic.fill", isMain: true, size: 88, action: action)
+        Button("Start recording", systemImage: "mic", action: action)
+            .buttonStyle(.pill(.brand))
+            .controlSize(.large)
     }
 }
 

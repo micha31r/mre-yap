@@ -12,9 +12,6 @@ struct TranscribePage: View {
             ScrollViewReader { scroller in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {
-                        PageHeader(title: "Transcribe")
-                            .padding(.bottom, 8)
-
                         if texts.isEmpty {
                             Text("Your texts appear here and stay on this Mac.")
                                 .foregroundStyle(Color.faded)
@@ -45,6 +42,7 @@ struct TranscribePage: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             RecordingBar(model: model)
         }
+        .topBar(title: "Transcribe")
     }
 }
 

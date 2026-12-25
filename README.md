@@ -57,15 +57,16 @@ two permissions:
 
 ### On an iPhone
 
-Tap the button in the app, or use the Yap keyboard in any other app. The last
-100 texts stay on the phone until you log out.
+Record in the app, or use the Yap keyboard in any other app. The last 100 texts
+stay on the phone until you clear them or log out. Swipe one to delete, share or
+copy it.
 
 iOS gives a keyboard no microphone, so the app records for it:
 
 ```text
- Talk on the keyboard  -->  Yap opens and records  -->  Swipe back
-                                                            |
- Text in the text box  <--  Done on the keyboard  <---------+
+ Start on the keyboard  -->  Yap opens and records  -->  Swipe back
+                                                             |
+ Text in the text box   <--  Stop on the keyboard  <---------+
 ```
 
 Yap then keeps the microphone open for 5 minutes, so the next dictation starts

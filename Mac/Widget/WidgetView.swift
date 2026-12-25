@@ -11,8 +11,8 @@ struct WidgetView: View {
     var body: some View {
         content
             .foregroundStyle(Color.ink)
-            .background(Color.page.opacity(0.96), in: shape)
-            .overlay(shape.strokeBorder(.white.opacity(0.2)))
+            .background(Color.page.shadow(.inner(color: .white.opacity(0.14), radius: 1, y: 1.5)), in: shape)
+            .overlay(shape.strokeBorder(Color.line))
             .contentShape(shape)
             .onHover { isHovered = $0 }
             .padding(4)
@@ -20,7 +20,7 @@ struct WidgetView: View {
     }
 
     private var shape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: 16, style: .continuous)
+        RoundedRectangle(cornerRadius: 16, style: .circular)
     }
 
     @ViewBuilder
@@ -31,7 +31,6 @@ struct WidgetView: View {
         case .listening:
             Button(action: controller.finish) {
                 LevelBars(levels: controller.levels)
-                    .foregroundStyle(Color.brand)
                     .frame(width: 96, height: 32)
                     .contentShape(.rect)
             }
@@ -39,11 +38,8 @@ struct WidgetView: View {
             .help("Finish")
             .accessibilityLabel("Listening. Finish")
         case .working:
-            Orb(isMoving: true)
-                .frame(width: 20)
-                .frame(width: 72, height: 32)
-                .accessibilityHidden(false)
-                .accessibilityLabel("Transcribing")
+            WaitingDots()
+                .frame(width: 96, height: 32)
         case .text(let text, let note):
             TextCard(text: text, note: note, dismiss: controller.dismiss)
         case .failed(let message, let remedy):
@@ -78,6 +74,27 @@ private struct IdleView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Open Yap")
+    }
+}
+
+
+private struct WaitingDots: View {
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
+    @State private var isFaded = false
+
+    var body: some View {
+        HStack(spacing: 4) {
+            // SwiftUI can draw an animation outside the main thread.
+            ForEach(LevelBars.emptyLevels.indices, id: \.self) { @Sendable [isFaded] index in
+                Circle()
+                    .frame(width: 2)
+                    .opacity(isFaded ? 0.25 : 1)
+                    .animation(.easeInOut(duration: 0.5).repeatForever().delay(Double(index) * 0.06), value: isFaded)
+            }
+        }
+        .onAppear { isFaded = !reducesMotion }
+        .accessibilityElement()
+        .accessibilityLabel("Transcribing")
     }
 }
 

@@ -57,24 +57,22 @@ struct MainView: View {
 /// A page as one narrow column.
 struct PageColumn<Content: View>: View {
     let title: String
-    var description: String?
     @ViewBuilder let content: Content
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                PageHeader(title: title, description: description)
                 content
             }
             .pageColumn()
         }
+        .topBar(title: title)
     }
 }
 
 
 extension View {
-    // From the top, the title is level with the logo in the sidebar.
-    func pageColumn(topPadding: CGFloat = 32, bottomPadding: CGFloat = 32) -> some View {
+    func pageColumn(topPadding: CGFloat = 24, bottomPadding: CGFloat = 32) -> some View {
         self
             .frame(maxWidth: 672, alignment: .leading)
             .padding(.horizontal, 32)
@@ -82,24 +80,29 @@ extension View {
             .padding(.bottom, bottomPadding)
             .frame(maxWidth: .infinity)
     }
-}
 
-
-struct PageHeader: View {
-    let title: String
-    var description: String?
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(title)
-                .font(.title2.weight(.semibold))
-                .frame(minHeight: 32)
-                .accessibilityAddTraits(.isHeader)
-
-            if let description {
-                Text(description)
-                    .foregroundStyle(Color.faded)
+    /// Puts the page's title and buttons above it, on a level with the window's own buttons.
+    func topBar(title: String, @ViewBuilder buttons: () -> some View = { EmptyView() }) -> some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 8) {
+                Text(title)
+                    .font(.title3.weight(.medium))
+                    .lineLimit(1)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer()
+                buttons()
+                    .fixedSize()
             }
+            .padding(.horizontal, 16)
+            .frame(height: topBarHeight)
+            Color.line
+                .frame(height: 1)
+            self
+                .clipped()
         }
     }
 }
+
+
+/// The window's own buttons are in the middle of this height.
+let topBarHeight: CGFloat = 52

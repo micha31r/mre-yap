@@ -60,7 +60,7 @@ struct InstructionsButtons: View {
                 .keyboardShortcut("s")
                 .disabled(!editor.canSave)
             } else {
-                Button("Reset to default") {
+                Button("Reset") {
                     isResetting = true
                 }
                 .buttonStyle(.pill(.danger))

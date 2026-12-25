@@ -13,44 +13,73 @@ struct LoginView: View {
     @State private var serverText = ""
 
     var body: some View {
-        VStack(spacing: 24) {
-            Orb(isMoving: true)
-                .frame(width: 88)
-                .contentShape(.rect)
-                .contextMenu {
-                    Button("Change server…") {
-                        serverText = session.server.absoluteString
-                        isChoosingServer = true
-                    }
-                    .disabled(isLoggingIn)
+        content
+            .alert("Server", isPresented: $isChoosingServer) {
+                TextField("Address", text: $serverText)
+                Button("Save") {
+                    changeServer(to: Preferences.readServer(serverText))
                 }
+                Button("Use the default") {
+                    changeServer(to: Preferences.defaultServer)
+                }
+                Button("Cancel", role: .cancel) {
+                }
+            }
+    }
+
+    #if os(macOS)
+    private var content: some View {
+        VStack(spacing: 24) {
+            logo
+                .frame(width: 88)
             Text("Log in to Yap")
                 .font(.title.weight(.semibold))
-            Button {
-                Task { await logIn() }
-            } label: {
-                Text("Log in")
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.pill(.brand))
-            .keyboardShortcut(.defaultAction)
-            .disabled(isLoggingIn)
+            logInButton
+                .keyboardShortcut(.defaultAction)
             ErrorText(message: errorMessage)
         }
         .frame(maxWidth: 240)
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .alert("Server", isPresented: $isChoosingServer) {
-            TextField("Address", text: $serverText)
-            Button("Save") {
-                changeServer(to: Preferences.readServer(serverText))
-            }
-            Button("Use the default") {
-                changeServer(to: Preferences.defaultServer)
-            }
-            Button("Cancel", role: .cancel) {
-            }
+    }
+    #else
+    private var content: some View {
+        VStack(alignment: .leading, spacing: 24) {
+            logo
+                .frame(width: 160)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            Text("You talk.\nYap types.")
+                .font(.system(size: 48, weight: .semibold))
+                .tracking(-1.5)
+            ErrorText(message: errorMessage)
+            logInButton
+                .controlSize(.large)
         }
+        .padding(24)
+    }
+    #endif
+
+    private var logo: some View {
+        Orb(isMoving: true)
+            .contentShape(.rect)
+            .contextMenu {
+                Button("Change server…") {
+                    serverText = session.server.absoluteString
+                    isChoosingServer = true
+                }
+                .disabled(isLoggingIn)
+            }
+    }
+
+    private var logInButton: some View {
+        Button {
+            Task { await logIn() }
+        } label: {
+            Text("Log in")
+                .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.pill(.ink))
+        .disabled(isLoggingIn)
     }
 
     private func changeServer(to server: URL?) {

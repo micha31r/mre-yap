@@ -7,12 +7,13 @@ struct HomePage: View {
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("hidesKeyboardInvitation") private var hidesKeyboardInvitation = false
     @State private var isShowingSettings = false
+    @State private var isShowingUsage = false
     @State private var isShowingKeyboard = false
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                LazyVStack(spacing: 12) {
+            List {
+                Group {
                     ErrorText(message: model.accountStatus.errorMessage)
 
                     if !hidesKeyboardInvitation && !KeyboardLink().hasKeyboard {
@@ -30,24 +31,35 @@ struct HomePage: View {
                         }
                     }
                 }
-                .padding(16)
-                .animation(.snappy, value: model.recentTexts.texts)
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
+                .listRowSeparator(.hidden)
             }
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            .animation(.snappy, value: model.recentTexts.texts)
             .overlay {
                 if model.recentTexts.texts.isEmpty {
                     VStack(spacing: 24) {
                         Orb(isMoving: true)
                             .frame(width: 96)
-                        Text(model.dictation.phase == .idle ? "Tap to talk" : " ")
-                            .font(.title2.weight(.semibold))
+                        Text("Your texts appear here and stay on this iPhone.")
+                            .foregroundStyle(Color.faded)
+                            .multilineTextAlignment(.center)
+                            .frame(maxWidth: 240)
                     }
                 }
             }
             .background(Color.page)
             .safeAreaInset(edge: .bottom) {
-                TalkBar(dictation: model.dictation)
+                TalkBar(dictation: model.dictation, recentTexts: model.recentTexts)
             }
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Settings", systemImage: "person") {
+                        isShowingSettings = true
+                    }
+                }
                 ToolbarItem(placement: .principal) {
                     HStack(spacing: 8) {
                         Orb()
@@ -57,10 +69,13 @@ struct HomePage: View {
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Settings", systemImage: "person") {
-                        isShowingSettings = true
+                    Button {
+                        isShowingUsage = true
+                    } label: {
+                        UsageRing(usage: model.accountStatus.usage)
+                            .frame(width: 22, height: 22)
                     }
-                    .tint(.ink)
+                    .accessibilityLabel("Usage")
                 }
             }
             .toolbarTitleDisplayMode(.inline)
@@ -68,9 +83,17 @@ struct HomePage: View {
         .sheet(isPresented: $isShowingSettings) {
             SettingsPage(model: model)
         }
+        .sheet(isPresented: $isShowingUsage) {
+            UsagePage(accountStatus: model.accountStatus)
+        }
         .sheet(isPresented: $isShowingKeyboard) {
             NavigationStack {
                 KeyboardPage()
+                    .toolbar {
+                        CloseButton {
+                            isShowingKeyboard = false
+                        }
+                    }
             }
         }
         .fullScreenCover(isPresented: .constant(isReturningToKeyboard)) {
@@ -81,6 +104,7 @@ struct HomePage: View {
             // trying the keyboard in that sheet.
             if isReturningToKeyboard && scenePhase != .active {
                 isShowingSettings = false
+                isShowingUsage = false
                 isShowingKeyboard = false
             }
         }
@@ -130,19 +154,19 @@ private nonisolated struct TextCard: View {
                     .font(.footnote)
                     .foregroundStyle(Color.faded)
                 Spacer(minLength: 0)
-                Menu {
-                    ShareLink(item: text.text)
-                    Button("Delete", systemImage: "trash", role: .destructive, action: delete)
-                } label: {
-                    Image(systemName: "ellipsis")
-                        .frame(width: 44, height: 44)
-                        .contentShape(.rect)
-                }
-                .foregroundStyle(Color.faded)
-                .accessibilityLabel("More")
                 CopyButton(text: text.text)
             }
         }
         .card()
+        .swipeActions(allowsFullSwipe: false) {
+            Button("Delete", systemImage: "trash", role: .destructive, action: delete)
+                .tint(.red)
+            ShareLink(item: text.text)
+                .tint(.blue)
+            Button("Copy", systemImage: "square.on.square") {
+                UIPasteboard.general.string = text.text
+            }
+            .tint(.gray)
+        }
     }
 }

@@ -55,7 +55,7 @@ private struct MainView: View {
         }
         .foregroundStyle(Color.ink)
         .background(Color.page)
-        .tint(.brand)
+        .tint(.ink)
         .onOpenURL { url in
             if url == KeyboardLink.dictationURL {
                 model.dictation.start(forKeyboard: true)

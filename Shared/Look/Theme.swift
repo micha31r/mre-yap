@@ -41,38 +41,44 @@ nonisolated extension Color {
 struct PillButtonStyle: ButtonStyle {
     enum Look {
         case brand
+        case ink
         case plain
         case quiet
         case danger
         case stop
     }
 
-    #if os(macOS)
-    private static let height: CGFloat = 32
-    #else
-    private static let height: CGFloat = 44
-    #endif
-
     let look: Look
 
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.controlSize) private var controlSize
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .fontWeight(.medium)
             .lineLimit(1)
-            .padding(.horizontal, Self.height * 0.44)
-            .frame(height: Self.height)
+            .padding(.horizontal, height * 0.44)
+            .frame(height: height)
             .foregroundStyle(foreground)
             .background(background, in: .capsule)
             .contentShape(.capsule)
             .opacity(isEnabled ? (configuration.isPressed ? 0.75 : 1) : 0.4)
     }
 
+    private var height: CGFloat {
+        #if os(macOS)
+        32
+        #else
+        controlSize == .large ? 56 : 44
+        #endif
+    }
+
     private var foreground: Color {
         switch look {
         case .brand:
             .onBrand
+        case .ink:
+            .page
         case .plain:
             .ink
         case .quiet:
@@ -88,6 +94,8 @@ struct PillButtonStyle: ButtonStyle {
         switch look {
         case .brand:
             .brand
+        case .ink:
+            .ink
         case .plain:
             .fill
         case .quiet:

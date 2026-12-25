@@ -9,11 +9,11 @@ struct LevelBars: View {
     var height: CGFloat = 20
 
     var body: some View {
-        HStack(spacing: height * 0.15) {
+        HStack(spacing: height * 0.2) {
             // SwiftUI can draw an animation outside the main thread.
             ForEach(levels.indices, id: \.self) { @Sendable [levels, height] index in
                 Capsule()
-                    .frame(width: height * 0.15, height: height * (0.15 + 0.85 * CGFloat(levels[index])))
+                    .frame(width: height * 0.1, height: height * (0.1 + 0.9 * CGFloat(levels[index])))
             }
         }
         .frame(height: height)

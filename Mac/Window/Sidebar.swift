@@ -24,8 +24,10 @@ struct Sidebar: View {
                     isCollapsed.toggle()
                 }
             }
-            .padding(.leading, isCollapsed ? 0 : 10)
-            .padding(.bottom, 12)
+            // Beside the window's buttons, or below them when the sidebar is as narrow as they are.
+            .padding(.leading, isCollapsed ? 0 : 84)
+            .frame(height: topBarHeight)
+            .padding(.top, isCollapsed ? topBarHeight - 8 : 0)
 
             SidebarButton(title: "Transcribe", isCollapsed: isCollapsed, isOpen: model.page == .transcribe) {
                 Image(systemName: "mic")
@@ -49,10 +51,8 @@ struct Sidebar: View {
             .help(usageSummary)
             AccountMenu(model: model, isCollapsed: isCollapsed)
         }
-        // The window's buttons are above, and the collapsed sidebar is as wide as they are.
-        .padding(.top, 30)
         .padding([.horizontal, .bottom], 8)
-        .frame(width: isCollapsed ? 78 : 224)
+        .frame(width: isCollapsed ? 98 : 224)
         .background(Glass())
         .overlay(alignment: .trailing) {
             Color.line
@@ -164,26 +164,5 @@ private struct AccountMenu: View {
 
     private var email: String {
         model.accountStatus.account?.email ?? "Account"
-    }
-}
-
-
-/// Shows whichever limit is closer.
-private struct UsageRing: View {
-    let usage: Usage?
-
-    var body: some View {
-        let share = usage?.meters.map(\.share).max() ?? 0
-
-        Circle()
-            .stroke(Color.ink.opacity(0.18), lineWidth: 2.5)
-            .overlay {
-                Circle()
-                    .trim(to: share)
-                    .stroke(Color.brand, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-            }
-            .padding(1.25)
-            .accessibilityHidden(true)
     }
 }
