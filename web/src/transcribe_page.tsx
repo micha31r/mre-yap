@@ -1,13 +1,12 @@
 import {
   ArrowRotateRight,
   ArrowUpFromLine,
-  Check,
-  Copy,
   Microphone,
   StopFill,
+  TrashBin,
 } from "@gravity-ui/icons";
-import { Button, Card, Chip, EmptyState, Spinner } from "@heroui/react";
-import { ErrorAlert, PageHeader } from "@mre/auth-web";
+import { Button, Card, Chip, EmptyState, Spinner, Toolbar } from "@heroui/react";
+import { ErrorAlert, FormDialog, PageHeader, usePageHash } from "@mre/auth-web";
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
 
@@ -15,6 +14,7 @@ import { ContextCard, EMPTY_CONTEXT_FORM, buildContext, readVocabulary } from ".
 import { correctInBatches } from "./correct_in_batches";
 import { startPieceRecorder } from "./piece_recorder";
 import type { PieceListener, PieceRecorder } from "./piece_recorder";
+import { RecentTextCard, useRecentTexts } from "./recent_texts";
 import { transcribeAudio } from "./transcription_api";
 
 
@@ -56,6 +56,8 @@ type TranscribePageProps = {
 };
 
 export function TranscribePage({ isDebugMode, onUsageChanged }: TranscribePageProps) {
+  const pageHash = usePageHash();
+  const { recentTexts, addRecentText, clearRecentTexts } = useRecentTexts();
   const [debugContextForm, setDebugContextForm] = useState(EMPTY_CONTEXT_FORM);
   const [pieces, setPieces] = useState<Piece[]>([]);
   const [recordingStatus, setRecordingStatus] = useState<RecordingStatus>("idle");
@@ -63,11 +65,11 @@ export function TranscribePage({ isDebugMode, onUsageChanged }: TranscribePagePr
   const [isWaitingToCorrect, setIsWaitingToCorrect] = useState(false);
   const [isCorrecting, setIsCorrecting] = useState(false);
   const [correctionProgress, setCorrectionProgress] = useState("");
-  const [correctedText, setCorrectedText] = useState<string | null>(null);
   const [correctionError, setCorrectionError] = useState<unknown>(null);
   const recorderRef = useRef<PieceRecorder | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const isUnmountedRef = useRef(false);
+  const pageRef = useRef<HTMLDivElement>(null);
 
   const contextForm = isDebugMode ? debugContextForm : EMPTY_CONTEXT_FORM;
 
@@ -96,6 +98,8 @@ export function TranscribePage({ isDebugMode, onUsageChanged }: TranscribePagePr
   const isBusy = recordingStatus !== "idle" || isTranscribing || isCorrecting;
   const canCorrect = hasTranscribedPiece && isEveryPieceSettled;
   const canCorrectAgain = canCorrect && !isBusy;
+  const shownPieces = isDebugMode ? pieces : pieces.filter((piece) => piece.status === "failed");
+  const newestText = recentTexts.at(-1);
 
   useEffect(() => {
     if (!isWaitingToCorrect || !isEveryPieceSettled) {
@@ -108,6 +112,11 @@ export function TranscribePage({ isDebugMode, onUsageChanged }: TranscribePagePr
       correctPieces();
     }
   }, [isWaitingToCorrect, isEveryPieceSettled]);
+
+  // Shows the newest text, like a chat. This does nothing while another section is open.
+  useEffect(() => {
+    pageRef.current?.scrollIntoView({ block: "end" });
+  }, [pageHash, newestText?.id, shownPieces.length, correctionError, recordingError]);
 
   // Leaving now would lose the recording or the text that is still on its way.
   useEffect(() => {
@@ -189,7 +198,12 @@ export function TranscribePage({ isDebugMode, onUsageChanged }: TranscribePagePr
 
     try {
       const text = await correctInBatches(transcripts, context, showCorrectionProgress);
-      setCorrectedText(text);
+
+      if (text === "") {
+        setRecordingError(new Error("No speech was heard."));
+      } else {
+        addRecentText(text);
+      }
     } catch (error) {
       setCorrectionError(error);
     } finally {
@@ -202,7 +216,6 @@ export function TranscribePage({ isDebugMode, onUsageChanged }: TranscribePagePr
     setPieces([]);
     setRecordingError(null);
     setIsWaitingToCorrect(false);
-    setCorrectedText(null);
     setCorrectionError(null);
   }
 
@@ -283,8 +296,6 @@ export function TranscribePage({ isDebugMode, onUsageChanged }: TranscribePagePr
     transcribePiece(0, file);
   }
 
-  const isEmpty = correctedText === null && correctionError === null && !isBusy;
-  const shownPieces = isDebugMode ? pieces : pieces.filter((piece) => piece.status === "failed");
   let progress: string | null = null;
 
   if (isTranscribing) {
@@ -296,28 +307,102 @@ export function TranscribePage({ isDebugMode, onUsageChanged }: TranscribePagePr
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader title="Transcribe" />
-      <Card>
-        <Card.Content className="min-h-56 gap-4">
-          {isEmpty ? (
-            <EmptyState className="m-auto text-center">Your text appears here.</EmptyState>
-          ) : null}
-          {correctedText === null ? null : (
-            <p className="text-pretty whitespace-pre-wrap">
-              {correctedText === "" ? "No speech heard." : correctedText}
-            </p>
-          )}
-          {progress === null ? null : (
-            <div className="flex items-center gap-2 text-sm text-muted">
-              <Spinner size="sm" />
+    <div ref={pageRef} className="flex grow scroll-mb-24 flex-col">
+      <div className="flex grow flex-col gap-6">
+        <PageHeader title="Transcribe" />
+        {isDebugMode ? (
+          <ContextCard contextForm={debugContextForm} onChange={setDebugContextForm} />
+        ) : null}
+        {recentTexts.length === 0 ? (
+          <EmptyState className="m-auto text-center">
+            Your texts appear here and stay in this browser.
+          </EmptyState>
+        ) : (
+          <ul aria-label="History" className="flex flex-col gap-3">
+            {recentTexts.map((recentText) => (
+              <li key={recentText.id}>
+                <RecentTextCard recentText={recentText} />
+              </li>
+            ))}
+          </ul>
+        )}
+        {shownPieces.length === 0 ? null : (
+          <Card>
+            <Card.Header>
+              <Card.Title>{isDebugMode ? "Before the correction" : "Not transcribed"}</Card.Title>
+            </Card.Header>
+            <Card.Content className="gap-4">
+              {shownPieces.map((piece) => (
+                <PieceRow
+                  key={piece.number}
+                  piece={piece}
+                  onRetry={transcribePiece}
+                  onDiscard={discardPiece}
+                />
+              ))}
+            </Card.Content>
+          </Card>
+        )}
+        <ErrorAlert error={correctionError} />
+        <ErrorAlert error={recordingError} />
+      </div>
+      <div className="sticky bottom-0 -mx-1 -mb-8 bg-linear-to-t from-background from-60% px-1 pt-6 pb-4 max-md:bottom-14 md:-mb-12">
+        <Toolbar
+          isAttached
+          aria-label="Recording"
+          className="flex w-full justify-between p-2"
+        >
+          {progress === null ? (
+            <div className="flex flex-wrap gap-2">
+              <FormDialog
+                trigger={
+                  <Button
+                    className="text-muted"
+                    isDisabled={recentTexts.length === 0}
+                    variant="ghost"
+                  >
+                    <TrashBin />
+                    Clear history
+                  </Button>
+                }
+                title="Clear history?"
+                description="Your texts will be deleted from this browser."
+                submitLabel="Clear"
+                submitVariant="danger"
+                onSubmit={async () => clearRecentTexts()}
+              />
+              {isDebugMode ? (
+                <>
+                  <Button
+                    variant="tertiary"
+                    isDisabled={isBusy}
+                    onPress={() => fileInputRef.current?.click()}
+                  >
+                    <ArrowUpFromLine />
+                    Upload audio
+                  </Button>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="audio/*"
+                    hidden
+                    onChange={transcribeChosenFile}
+                  />
+                </>
+              ) : null}
+              {isDebugMode || correctionError !== null ? (
+                <Button variant="tertiary" isDisabled={!canCorrectAgain} onPress={correctPieces}>
+                  <ArrowRotateRight />
+                  Correct again
+                </Button>
+              ) : null}
+            </div>
+          ) : (
+            <div className="flex items-center gap-2 ps-2 text-sm">
+              <Spinner color="current" size="sm" />
               {progress}
             </div>
           )}
-          <ErrorAlert error={correctionError} />
-          <ErrorAlert error={recordingError} />
-        </Card.Content>
-        <Card.Footer className="flex-wrap gap-2">
           {recordingStatus === "recording" ? (
             <Button aria-label="Stop" variant="danger" onPress={stopRecording}>
               <StopFill />
@@ -334,52 +419,8 @@ export function TranscribePage({ isDebugMode, onUsageChanged }: TranscribePagePr
               Start recording
             </Button>
           )}
-          {isDebugMode ? (
-            <>
-              <Button
-                variant="tertiary"
-                isDisabled={isBusy}
-                onPress={() => fileInputRef.current?.click()}
-              >
-                <ArrowUpFromLine />
-                Upload audio
-              </Button>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="audio/*"
-                hidden
-                onChange={transcribeChosenFile}
-              />
-              <Button variant="tertiary" isDisabled={!canCorrectAgain} onPress={correctPieces}>
-                <ArrowRotateRight />
-                Correct again
-              </Button>
-            </>
-          ) : null}
-          <CopyButton key={correctedText} text={correctedText ?? ""} />
-        </Card.Footer>
-      </Card>
-      {shownPieces.length === 0 ? null : (
-        <Card>
-          <Card.Header>
-            <Card.Title>{isDebugMode ? "Before the correction" : "Not transcribed"}</Card.Title>
-          </Card.Header>
-          <Card.Content className="gap-4">
-            {shownPieces.map((piece) => (
-              <PieceRow
-                key={piece.number}
-                piece={piece}
-                onRetry={transcribePiece}
-                onDiscard={discardPiece}
-              />
-            ))}
-          </Card.Content>
-        </Card>
-      )}
-      {isDebugMode ? (
-        <ContextCard contextForm={debugContextForm} onChange={setDebugContextForm} />
-      ) : null}
+        </Toolbar>
+      </div>
     </div>
   );
 }
@@ -442,26 +483,5 @@ function PieceRow({ piece, onRetry, onDiscard }: PieceRowProps) {
         </div>
       ) : null}
     </div>
-  );
-}
-
-function CopyButton({ text }: { text: string }) {
-  const [isCopied, setIsCopied] = useState(false);
-
-  async function copyText() {
-    await navigator.clipboard.writeText(text);
-    setIsCopied(true);
-  }
-
-  return (
-    <Button
-      className="ms-auto"
-      variant="tertiary"
-      isDisabled={text === ""}
-      onPress={copyText}
-    >
-      {isCopied ? <Check /> : <Copy />}
-      {isCopied ? "Copied" : "Copy"}
-    </Button>
   );
 }

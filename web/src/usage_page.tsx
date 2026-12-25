@@ -96,7 +96,7 @@ export function UsagePage({ usage, error }: UsagePageProps) {
     <div className="flex flex-col gap-6">
       <PageHeader title="Usage today" description={describeReset()} />
       <ErrorAlert error={error} />
-      {usage === null && error === null ? <Spinner className="self-center" /> : null}
+      {usage === null && error === null ? <Spinner color="current" className="self-center" /> : null}
       {usage === null ? null : (
         <Card>
           <Card.Content className="gap-6">

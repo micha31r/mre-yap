@@ -20,7 +20,7 @@ export function InstructionsPage() {
   }
 
   if (saved === null) {
-    return <Spinner className="mx-auto" />;
+    return <Spinner color="current" className="mx-auto" />;
   }
 
   const defaultInstructions = saved.default_instructions;

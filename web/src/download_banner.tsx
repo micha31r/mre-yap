@@ -1,3 +1,4 @@
+import { Xmark } from "@gravity-ui/icons";
 import { Button, buttonVariants } from "@heroui/react";
 import { useStoredValue } from "@mre/auth-web";
 
@@ -24,18 +25,31 @@ export function DownloadBanner() {
   return (
     <aside
       aria-label="Download"
-      className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-b border-separator bg-surface px-4 py-2 text-sm"
+      className="sticky top-0 z-10 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-separator bg-surface px-4 py-2 text-sm"
     >
+      <img alt="" className="size-9 drop-shadow-sm" src="/app_icon.png" />
       <span className="font-medium">Dictate into any app with Yap for Mac.</span>
-      <div className="flex gap-1">
-        <a className={buttonVariants({ size: "sm", variant: "tertiary" })} href={DOWNLOAD_URL}>
-          Download
-        </a>
-        <Button size="sm" variant="ghost" onPress={() => hideFor(REMIND_AFTER_DAYS)}>
+      <a className={buttonVariants({ size: "sm", variant: "tertiary" })} href={DOWNLOAD_URL}>
+        Download
+      </a>
+      <div className="ms-auto flex gap-1">
+        <Button
+          className="text-muted"
+          size="sm"
+          variant="ghost"
+          onPress={() => hideFor(REMIND_AFTER_DAYS)}
+        >
           Remind me later
         </Button>
-        <Button size="sm" variant="ghost" onPress={() => hideFor(HIDDEN_DAYS)}>
-          Hide
+        <Button
+          isIconOnly
+          aria-label="Hide"
+          className="text-muted"
+          size="sm"
+          variant="ghost"
+          onPress={() => hideFor(HIDDEN_DAYS)}
+        >
+          <Xmark />
         </Button>
       </div>
     </aside>

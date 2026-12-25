@@ -15,7 +15,8 @@ src/
 ├── main.tsx               # the home page or the app, and /connect
 ├── home_page.tsx          # what visitors see
 ├── app.tsx                # the sections, and today's usage
-├── transcribe_page.tsx    # recording, and the text before and after correction
+├── transcribe_page.tsx    # recording, below the latest texts
+├── recent_texts.tsx       # the latest texts, which only this browser keeps
 ├── context_card.tsx       # the context that stands in for an app
 ├── piece_recorder.ts      # records in overlapping five-minute pieces
 ├── correct_in_batches.ts  # corrects about 15 minutes of speech per request
@@ -28,7 +29,7 @@ src/
 └── transcription_api.ts   # the requests to the service
 ```
 
-The Yap app for the Mac opens `/connect` to log in.
+The Yap apps open `/connect` to log in.
 
 ## Run it locally
 

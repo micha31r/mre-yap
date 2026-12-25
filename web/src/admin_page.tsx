@@ -19,7 +19,7 @@ export function AdminPage() {
   }
 
   if (saved === null) {
-    return <Spinner className="mx-auto" />;
+    return <Spinner color="current" className="mx-auto" />;
   }
 
   async function save(instructions: string) {

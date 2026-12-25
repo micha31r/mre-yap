@@ -66,7 +66,7 @@ export function InstructionsCard({
             )}
           </ScrollShadow>
         ) : (
-          <Suspense fallback={<Spinner className="m-auto my-28" />}>
+          <Suspense fallback={<Spinner color="current" className="m-auto my-28" />}>
             <ScrollShadow className={CARD_HEIGHT}>
               <MarkdownEditor label={label} value={draft} onChange={setDraft} />
             </ScrollShadow>
