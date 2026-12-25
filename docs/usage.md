@@ -16,24 +16,21 @@ that already has some of them.
 
 Then set these environment variables:
 
-| Environment variable          | Value                                        |
-| ----------------------------- | -------------------------------------------- |
-| `DATABASE_URL`                | The Postgres URL, the pooled one on Vercel   |
-| `DEEPGRAM_API_KEY`            | A key from the Deepgram console              |
-| `ANTHROPIC_API_KEY`           | A key from the Claude Console                |
-| `LLM_MODEL`                   | Claude model, `claude-haiku-5-5` by default  |
-| `LLM_EFFORT`                  | How much it thinks, `medium` by default      |
-| `DAILY_AUDIO_MINUTES`         | Per user, `300` by default                   |
-| `DAILY_CORRECTION_CHARACTERS` | Per user, `4000000` by default               |
-| `TELEMETRY_URL`               | The telemetry service, optional              |
-| `TELEMETRY_SERVICE_KEY`       | A key for one telemetry project, optional    |
+| Environment variable          | Value                                       |
+| ----------------------------- | ------------------------------------------- |
+| `DATABASE_URL`                | The Postgres URL, the pooled one on Vercel  |
+| `DEEPGRAM_API_KEY`            | A key from the Deepgram console             |
+| `ANTHROPIC_API_KEY`           | A key from the Claude Console               |
+| `LLM_MODEL`                   | Claude model, `claude-haiku-5-5` by default |
+| `LLM_EFFORT`                  | How much it thinks, `medium` by default     |
+| `DAILY_AUDIO_MINUTES`         | For each user, `300` by default             |
+| `DAILY_CORRECTION_CHARACTERS` | For each user, `4000000` by default         |
+| `TELEMETRY_URL`               | The telemetry service, optional             |
+| `TELEMETRY_SERVICE_KEY`       | A key for one telemetry project, optional   |
 
 Signing up sends a confirmation email, so the service also needs the email
 settings that the [auth library](../../auth/docs/usage.md#settings) lists, along
 with any it needs for passkeys and the authenticator app.
-
-The two `DAILY_` settings are the daily limits for each user, in minutes of
-audio and characters that the LLM reads. They reset at midnight UTC.
 
 With both `TELEMETRY_` settings, the service records its use, as listed in
 [telemetry](telemetry.md).
@@ -123,18 +120,9 @@ the cursor. Send whatever the app has, because every field is optional.
 
 ## Changing how the text is written
 
-The LLM always gets a short built-in instruction to correct the transcripts with
-minimal changes. The admin adds the real prompt, which every user gets, and each
-user can replace it with their own.
-
-| Instructions | Who sets them | Request                      |
-| ------------ | ------------- | ---------------------------- |
-| The default  | An admin      | `PUT /v1/admin/instructions` |
-| A user's own | That user     | `PUT /v1/instructions`       |
-
-A user's own instructions replace the default completely, for every request
-they make. Saving empty text goes back to the default. Users can read the
-default through `GET /v1/instructions`, so they can start from a copy.
+An admin sets the default [instructions](architecture.md#instructions) for every
+user, and each user can replace them with their own through
+`PUT /v1/instructions`.
 
 Make yourself an admin directly in the database, such as in Neon's SQL editor:
 

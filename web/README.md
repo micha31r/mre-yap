@@ -19,7 +19,6 @@ src/
 ├── instructions_page.tsx  # the user's own instructions
 ├── usage_page.tsx         # today's usage against the limits
 ├── admin_page.tsx         # the default instructions
-├── request_alerts.tsx     # error and success messages
 └── transcription_api.ts   # the requests to the service
 ```
 

@@ -6,20 +6,8 @@ done through its API.
 One developer deploys each copy, sets its settings such as the API keys, and
 chooses its admins. Users sign up to that copy, log in and use it.
 
-## Main parts
-
 It is a FastAPI service that runs on Vercel, with Postgres for accounts,
 instructions and daily usage.
-
-| Part                    | What it does                                 |
-| ----------------------- | -------------------------------------------- |
-| `app/main.py`           | Starts the API and reports bad input         |
-| `app/routes/`           | Receives requests, one file for each group   |
-| `app/services/`         | Does the work behind each request            |
-| `app/authentication.py` | Checks session tokens                        |
-| `app/schemas.py`        | Checks what requests send and return         |
-| `database/`             | Creates the service's own tables             |
-| `mre_auth`              | Handles accounts and the database connection |
 
 The services `transcribe.py` and `correct_transcripts.py` call Deepgram and the
 LLM.

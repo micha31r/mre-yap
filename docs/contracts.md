@@ -5,8 +5,8 @@
 Signing up, logging in and every other account request come from the auth
 library, which lists them in [its contracts](../../auth/docs/contracts.md).
 
-Users send their session token as `Authorization: Bearer <token>`, or a
-browser sends the `session` cookie that logging in sets. Admins are the users
+Users send their session token as `Authorization: Bearer <token>`, or a browser
+sends the `__Host-session` cookie that logging in sets. Admins are the users
 that the developer marked with `is_admin` in the database.
 
 | Request                      | Who      | What it does                     |
