@@ -24,7 +24,7 @@ async function openMicrophone(): Promise<MediaStream> {
   const canRecord = navigator.mediaDevices?.getUserMedia !== undefined;
 
   if (!canRecord || typeof MediaRecorder === "undefined") {
-    throw new Error("This browser cannot record audio. Upload an audio file instead.");
+    throw new Error("This browser cannot record audio. Try another one.");
   }
 
   try {

@@ -83,9 +83,7 @@ export function ContextCard({ contextForm, onChange }: ContextCardProps) {
     <Card>
       <Card.Header>
         <Card.Title>Context</Card.Title>
-        <Card.Description>
-          Stands in for the app you are typing in. Every field is optional.
-        </Card.Description>
+        <Card.Description>Optional details about where you are typing.</Card.Description>
       </Card.Header>
       <Card.Content className="gap-4">
         <ContextField
@@ -99,7 +97,7 @@ export function ContextCard({ contextForm, onChange }: ContextCardProps) {
           value={contextForm.vocabulary}
           onChange={(value) => changeField("vocabulary", value)}
           isMultiline
-          description="One name or unusual term per line, the most important first."
+          description="One name or term per line, most important first."
         />
         <Disclosure>
           <Disclosure.Heading>
@@ -121,7 +119,7 @@ export function ContextCard({ contextForm, onChange }: ContextCardProps) {
                 value={contextForm.selected_text}
                 onChange={(value) => changeField("selected_text", value)}
                 isMultiline
-                description="The text that the result will replace."
+                description="The result replaces it."
               />
               <ContextField
                 label="Text after the cursor"
@@ -134,7 +132,7 @@ export function ContextCard({ contextForm, onChange }: ContextCardProps) {
                 value={contextForm.screen_text}
                 onChange={(value) => changeField("screen_text", value)}
                 isMultiline
-                description="Other text on screen, such as a chat."
+                description="Such as a chat."
               />
             </Disclosure.Body>
           </Disclosure.Content>

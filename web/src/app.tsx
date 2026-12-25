@@ -1,21 +1,44 @@
-import { ChartColumn, Microphone, PencilToLine, Shield } from "@gravity-ui/icons";
-import { AppShell, useAuth } from "@mre/auth-web";
+import { Microphone, PencilToLine, Shield } from "@gravity-ui/icons";
+import { AppShell, useAction, useAuth } from "@mre/auth-web";
 import type { AppSection } from "@mre/auth-web";
+import { useEffect, useState } from "react";
 
 import { AdminPage } from "./admin_page";
+import { DebugSettings, useDebugMode } from "./debug_mode";
+import { DownloadBanner } from "./download_banner";
 import { InstructionsPage } from "./instructions_page";
 import { TranscribePage } from "./transcribe_page";
-import { UsagePage } from "./usage_page";
+import { loadUsage } from "./transcription_api";
+import type { Usage } from "./transcription_api";
+import { UsageDonut, UsagePage, UsageTooltip } from "./usage_page";
 
 
 export function App() {
   const { account } = useAuth();
+  const isDebugMode = useDebugMode();
+  const [usage, setUsage] = useState<Usage | null>(null);
+  const loadingUsage = useAction();
+
+  function refreshUsage() {
+    loadingUsage.run(async () => setUsage(await loadUsage()));
+  }
+
+  // The Mac app adds to the usage while this page is in the background.
+  useEffect(() => {
+    refreshUsage();
+    window.addEventListener("focus", refreshUsage);
+
+    return () => {
+      window.removeEventListener("focus", refreshUsage);
+    };
+  }, []);
+
   const sections: AppSection[] = [
     {
       id: "transcribe",
       label: "Transcribe",
       icon: <Microphone />,
-      content: <TranscribePage />,
+      content: <TranscribePage isDebugMode={isDebugMode} onUsageChanged={refreshUsage} />,
 
       // A recording and its transcripts survive visits to other sections.
       staysMounted: true,
@@ -25,12 +48,6 @@ export function App() {
       label: "Instructions",
       icon: <PencilToLine />,
       content: <InstructionsPage />,
-    },
-    {
-      id: "usage",
-      label: "Usage",
-      icon: <ChartColumn />,
-      content: <UsagePage />,
     },
   ];
 
@@ -43,5 +60,14 @@ export function App() {
     });
   }
 
-  return <AppShell sections={sections} />;
+  sections.push({
+    id: "usage",
+    label: "Usage",
+    icon: <UsageDonut usage={usage} />,
+    tooltip: <UsageTooltip usage={usage} />,
+    content: <UsagePage usage={usage} error={loadingUsage.error} />,
+    isAtBottom: true,
+  });
+
+  return <AppShell sections={sections} settings={<DebugSettings />} banner={<DownloadBanner />} />;
 }

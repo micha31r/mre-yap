@@ -1,24 +1,31 @@
-# Transcription web
+# Yap on the web
 
-A small web page for trying the transcription service in a browser. People
-sign up and log in, record speech or upload a file, and get clean text back.
-They can also save their own instructions for the LLM and see their daily
-usage. Admins edit the default instructions on an extra tab.
+The website of Yap. Visitors see a home page. People who log in record speech
+and get clean text back, write their own instructions for the LLM in Markdown,
+and see their daily usage. Admins edit the default instructions.
 
-It uses React, HeroUI v3 with its default look, and the auth screens from
+Debug mode, a switch in the settings, adds the tools for testing: uploading an
+audio file, and the context that an app would send.
+
+It uses React, HeroUI v3, and the sidebar and auth screens from
 [`auth/web`](../../auth/web/README.md).
 
 ```text
 src/
-├── main.tsx               # the login screens around the app, and /connect
-├── app.tsx                # the sections
+├── main.tsx               # the home page or the app, and /connect
+├── home_page.tsx          # what visitors see
+├── app.tsx                # the sections, and today's usage
 ├── transcribe_page.tsx    # recording, and the text before and after correction
 ├── context_card.tsx       # the context that stands in for an app
 ├── piece_recorder.ts      # records in overlapping five-minute pieces
 ├── correct_in_batches.ts  # corrects about 15 minutes of speech per request
-├── instructions_page.tsx  # the user's own instructions
-├── usage_page.tsx         # today's usage against the limits
+├── instructions_page.tsx  # the user's own instructions, or the default
 ├── admin_page.tsx         # the default instructions
+├── instructions_card.tsx  # shows instructions, and edits them
+├── markdown_editor.tsx    # the editor, which loads when it is needed
+├── usage_page.tsx         # today's usage, as a page and a ring in the sidebar
+├── debug_mode.tsx         # the switch in the settings
+├── download_banner.tsx    # the notice about the Mac app
 └── transcription_api.ts   # the requests to the service
 ```
 

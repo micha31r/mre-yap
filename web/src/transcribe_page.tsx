@@ -7,7 +7,7 @@ import {
   StopFill,
 } from "@gravity-ui/icons";
 import { Button, Card, Chip, EmptyState, Spinner } from "@heroui/react";
-import { ErrorAlert, Logo, PageHeader } from "@mre/auth-web";
+import { ErrorAlert, PageHeader } from "@mre/auth-web";
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
 
@@ -49,8 +49,14 @@ const STATUS_COLORS = {
   discarded: "default",
 } as const;
 
-export function TranscribePage() {
-  const [contextForm, setContextForm] = useState(EMPTY_CONTEXT_FORM);
+type TranscribePageProps = {
+  // Shows the tools for testing: audio files, context and what was transcribed.
+  isDebugMode: boolean;
+  onUsageChanged: () => void;
+};
+
+export function TranscribePage({ isDebugMode, onUsageChanged }: TranscribePageProps) {
+  const [debugContextForm, setDebugContextForm] = useState(EMPTY_CONTEXT_FORM);
   const [pieces, setPieces] = useState<Piece[]>([]);
   const [recordingStatus, setRecordingStatus] = useState<RecordingStatus>("idle");
   const [recordingError, setRecordingError] = useState<unknown>(null);
@@ -62,6 +68,8 @@ export function TranscribePage() {
   const recorderRef = useRef<PieceRecorder | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const isUnmountedRef = useRef(false);
+
+  const contextForm = isDebugMode ? debugContextForm : EMPTY_CONTEXT_FORM;
 
   // Pieces finish while the person may still be editing the vocabulary.
   const latestContextForm = useRef(contextForm);
@@ -186,6 +194,7 @@ export function TranscribePage() {
       setCorrectionError(error);
     } finally {
       setIsCorrecting(false);
+      onUsageChanged();
     }
   }
 
@@ -257,9 +266,7 @@ export function TranscribePage() {
     clearResults();
 
     if (file.size > MOST_UPLOAD_BYTES) {
-      const message =
-        "This file is over 4 MB, the most that one upload can be. Record in this page " +
-        "instead, which sends a long recording in pieces.";
+      const message = "This file is over 4 MB. Choose a smaller one, or record it here.";
       setRecordingError(new Error(message));
       return;
     }
@@ -276,101 +283,131 @@ export function TranscribePage() {
     transcribePiece(0, file);
   }
 
+  const isEmpty = correctedText === null && correctionError === null && !isBusy;
+  const shownPieces = isDebugMode ? pieces : pieces.filter((piece) => piece.status === "failed");
+  let progress: string | null = null;
+
+  if (isTranscribing) {
+    progress = "Transcribing";
+  }
+
+  if (isCorrecting) {
+    progress = correctionProgress;
+  }
+
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Transcribe" description="Speak, and get clean text back." />
-      <div className="grid items-start gap-4 lg:grid-cols-3">
-        <div className="flex flex-col gap-4 lg:col-span-2">
-          <Card>
-            <Card.Content className="items-center gap-5 py-6 text-center">
-              <Logo className="size-16" isLoading={recordingStatus === "recording"} />
-              <div className="flex flex-wrap justify-center gap-2">
-                {recordingStatus === "recording" ? (
-                  <Button variant="danger" onPress={stopRecording}>
-                    <StopFill />
-                    Stop
-                  </Button>
-                ) : (
-                  <Button
-                                        isDisabled={isBusy && recordingStatus !== "starting"}
-                    isPending={recordingStatus === "starting"}
-                    onPress={startRecording}
-                  >
-                    <Microphone />
-                    Start recording
-                  </Button>
-                )}
-                <Button
-                                    variant="tertiary"
-                  isDisabled={isBusy}
-                  onPress={() => fileInputRef.current?.click()}
-                >
-                  <ArrowUpFromLine />
-                  Upload an audio file
-                </Button>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="audio/*"
-                  hidden
-                  onChange={transcribeChosenFile}
-                />
-              </div>
-              <p className="text-sm text-muted">
-                {recordingStatus === "recording"
-                  ? "Recording. Press Stop when you are done."
-                  : "A long recording is sent in five-minute pieces while you speak."}
-              </p>
-              <ErrorAlert error={recordingError} />
-            </Card.Content>
-          </Card>
-          <TextCard
-            isCorrecting={isCorrecting}
-            correctionProgress={correctionProgress}
-            correctedText={correctedText}
-            correctionError={correctionError}
-            canCorrectAgain={canCorrectAgain}
-            onCorrectAgain={correctPieces}
-          />
-          <PiecesCard pieces={pieces} onRetry={transcribePiece} onDiscard={discardPiece} />
-        </div>
-        <ContextCard contextForm={contextForm} onChange={setContextForm} />
-      </div>
+      <PageHeader title="Transcribe" />
+      <Card>
+        <Card.Content className="min-h-56 gap-4">
+          {isEmpty ? (
+            <EmptyState className="m-auto text-center">Your text appears here.</EmptyState>
+          ) : null}
+          {correctedText === null ? null : (
+            <p className="text-pretty whitespace-pre-wrap">
+              {correctedText === "" ? "No speech heard." : correctedText}
+            </p>
+          )}
+          {progress === null ? null : (
+            <div className="flex items-center gap-2 text-sm text-muted">
+              <Spinner size="sm" />
+              {progress}
+            </div>
+          )}
+          <ErrorAlert error={correctionError} />
+          <ErrorAlert error={recordingError} />
+        </Card.Content>
+        <Card.Footer className="flex-wrap gap-2">
+          {recordingStatus === "recording" ? (
+            <Button aria-label="Stop" variant="danger" onPress={stopRecording}>
+              <StopFill />
+              Stop
+              <RecordingTime />
+            </Button>
+          ) : (
+            <Button
+              isDisabled={isBusy && recordingStatus !== "starting"}
+              isPending={recordingStatus === "starting"}
+              onPress={startRecording}
+            >
+              <Microphone />
+              Start recording
+            </Button>
+          )}
+          {isDebugMode ? (
+            <>
+              <Button
+                variant="tertiary"
+                isDisabled={isBusy}
+                onPress={() => fileInputRef.current?.click()}
+              >
+                <ArrowUpFromLine />
+                Upload audio
+              </Button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="audio/*"
+                hidden
+                onChange={transcribeChosenFile}
+              />
+              <Button variant="tertiary" isDisabled={!canCorrectAgain} onPress={correctPieces}>
+                <ArrowRotateRight />
+                Correct again
+              </Button>
+            </>
+          ) : null}
+          <CopyButton key={correctedText} text={correctedText ?? ""} />
+        </Card.Footer>
+      </Card>
+      {shownPieces.length === 0 ? null : (
+        <Card>
+          <Card.Header>
+            <Card.Title>{isDebugMode ? "Before the correction" : "Not transcribed"}</Card.Title>
+          </Card.Header>
+          <Card.Content className="gap-4">
+            {shownPieces.map((piece) => (
+              <PieceRow
+                key={piece.number}
+                piece={piece}
+                onRetry={transcribePiece}
+                onDiscard={discardPiece}
+              />
+            ))}
+          </Card.Content>
+        </Card>
+      )}
+      {isDebugMode ? (
+        <ContextCard contextForm={debugContextForm} onChange={setDebugContextForm} />
+      ) : null}
     </div>
   );
 }
 
-type PieceActions = {
-  onRetry: (pieceNumber: number, audio: Blob) => void;
-  onDiscard: (pieceNumber: number) => void;
-};
+function RecordingTime() {
+  const [seconds, setSeconds] = useState(0);
 
-type PiecesCardProps = PieceActions & {
-  pieces: Piece[];
-};
+  useEffect(() => {
+    const startedAt = Date.now();
+    const timer = setInterval(() => {
+      setSeconds(Math.floor((Date.now() - startedAt) / 1000));
+    }, 250);
 
-function PiecesCard({ pieces, onRetry, onDiscard }: PiecesCardProps) {
-  if (pieces.length === 0) {
-    return null;
-  }
+    return () => clearInterval(timer);
+  }, []);
 
+  const minutes = Math.floor(seconds / 60);
   return (
-    <Card>
-      <Card.Header>
-        <Card.Title>Before the correction</Card.Title>
-        <Card.Description>What Deepgram heard in each piece, in order.</Card.Description>
-      </Card.Header>
-      <Card.Content className="gap-4">
-        {pieces.map((piece) => (
-          <PieceRow key={piece.number} piece={piece} onRetry={onRetry} onDiscard={onDiscard} />
-        ))}
-      </Card.Content>
-    </Card>
+    <span className="tabular-nums">
+      {minutes}:{String(seconds % 60).padStart(2, "0")}
+    </span>
   );
 }
 
-type PieceRowProps = PieceActions & {
+type PieceRowProps = {
   piece: Piece;
+  onRetry: (pieceNumber: number, audio: Blob) => void;
+  onDiscard: (pieceNumber: number) => void;
 };
 
 function PieceRow({ piece, onRetry, onDiscard }: PieceRowProps) {
@@ -379,7 +416,7 @@ function PieceRow({ piece, onRetry, onDiscard }: PieceRowProps) {
   let transcriptText = piece.transcript;
 
   if (piece.status === "transcribed" && piece.transcript === "") {
-    transcriptText = "Nobody spoke in this piece.";
+    transcriptText = "No speech heard.";
   }
 
   return (
@@ -408,67 +445,6 @@ function PieceRow({ piece, onRetry, onDiscard }: PieceRowProps) {
   );
 }
 
-type TextCardProps = {
-  isCorrecting: boolean;
-  correctionProgress: string;
-  correctedText: string | null;
-  correctionError: unknown;
-  canCorrectAgain: boolean;
-  onCorrectAgain: () => void;
-};
-
-function TextCard({
-  isCorrecting,
-  correctionProgress,
-  correctedText,
-  correctionError,
-  canCorrectAgain,
-  onCorrectAgain,
-}: TextCardProps) {
-  const isEmpty = !isCorrecting && correctedText === null && correctionError === null;
-  let shownText = correctedText;
-
-  if (correctedText === "") {
-    shownText = "Nobody spoke, so the text is empty.";
-  }
-
-  return (
-    <Card>
-      <Card.Header className="flex-row flex-wrap items-center justify-between gap-2">
-        <Card.Title>Text</Card.Title>
-        <div className="flex gap-2">
-          <Button
-            size="sm"
-            variant="tertiary"
-            isDisabled={!canCorrectAgain}
-            onPress={onCorrectAgain}
-          >
-            <ArrowRotateRight />
-            Correct again
-          </Button>
-          <CopyButton key={correctedText} text={correctedText ?? ""} />
-        </div>
-      </Card.Header>
-      <Card.Content className="gap-4">
-        {isEmpty ? (
-          <EmptyState className="py-10 text-center">
-            Your text appears here. Change the context or your instructions, then correct it
-            again to compare.
-          </EmptyState>
-        ) : null}
-        {isCorrecting ? (
-          <div className="flex items-center gap-2 text-sm text-muted">
-            <Spinner size="sm" />
-            {correctionProgress}
-          </div>
-        ) : null}
-        {shownText === null ? null : <p className="whitespace-pre-wrap">{shownText}</p>}
-        <ErrorAlert error={correctionError} />
-      </Card.Content>
-    </Card>
-  );
-}
-
 function CopyButton({ text }: { text: string }) {
   const [isCopied, setIsCopied] = useState(false);
 
@@ -478,7 +454,12 @@ function CopyButton({ text }: { text: string }) {
   }
 
   return (
-    <Button size="sm" variant="tertiary" isDisabled={text === ""} onPress={copyText}>
+    <Button
+      className="ms-auto"
+      variant="tertiary"
+      isDisabled={text === ""}
+      onPress={copyText}
+    >
       {isCopied ? <Check /> : <Copy />}
       {isCopied ? "Copied" : "Copy"}
     </Button>
