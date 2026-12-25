@@ -18,7 +18,6 @@ const SMALL_HEADINGS = {
 
 type InstructionsEditorProps = {
   title: string;
-  description: string;
 
   // Null while they load.
   instructions: string | null;
@@ -33,7 +32,6 @@ type InstructionsEditorProps = {
  */
 export function InstructionsEditor({
   title,
-  description,
   instructions,
   onSave,
   children,
@@ -55,11 +53,12 @@ export function InstructionsEditor({
 
   return (
     <div className="flex grow flex-col gap-6">
-      <PageHeader title={title} description={description}>
+      <PageHeader title={title}>
         {draft === null ? (
-          <div className="flex gap-2">
+          <>
             {children}
             <Button
+              size="sm"
               variant="tertiary"
               isDisabled={instructions === null}
               onPress={() => setDraft(instructions)}
@@ -67,16 +66,16 @@ export function InstructionsEditor({
               <Pencil />
               Edit
             </Button>
-          </div>
+          </>
         ) : (
-          <div className="flex gap-2">
-            <Button variant="tertiary" isDisabled={saving.isPending} onPress={cancel}>
+          <>
+            <Button size="sm" variant="tertiary" isDisabled={saving.isPending} onPress={cancel}>
               Cancel
             </Button>
-            <Button isPending={saving.isPending} onPress={saveDraft}>
+            <Button size="sm" isPending={saving.isPending} onPress={saveDraft}>
               Save
             </Button>
-          </div>
+          </>
         )}
       </PageHeader>
       <ErrorAlert error={saving.error} />

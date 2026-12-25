@@ -37,15 +37,14 @@ export function InstructionsPage() {
 
   return (
     <InstructionsEditor
-      title="Instructions"
-      description="Help Yap correct mistakes and improve dictation accuracy."
+      title="Edit instructions"
       instructions={instructions}
       onSave={save}
     >
       <FormDialog
         trigger={
-          <Button variant="danger-soft" isDisabled={isDefault}>
-            Reset to default
+          <Button size="sm" variant="danger-soft" isDisabled={isDefault}>
+            Reset
           </Button>
         }
         title="Reset to default?"

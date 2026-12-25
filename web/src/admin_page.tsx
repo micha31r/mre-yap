@@ -25,8 +25,7 @@ export function AdminPage() {
 
   return (
     <InstructionsEditor
-      title="Default instructions"
-      description="Used by everyone without their own."
+      title="Edit default instructions"
       instructions={saved}
       onSave={save}
     />

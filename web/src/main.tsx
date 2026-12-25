@@ -1,9 +1,8 @@
-import { AppLogin, AuthProvider, RequireAuth, openLogIn } from "@mre/auth-web";
+import { AppLogin, AuthProvider, RequireAuth } from "@mre/auth-web";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 import { App } from "./app";
-import { DOWNLOAD_URL } from "./download_banner";
 import { HomePage } from "./home_page";
 import { deleteRecentTexts } from "./recent_texts";
 import "./index.css";
@@ -19,7 +18,7 @@ createRoot(document.getElementById("root")!).render(
           <AppLogin appName="Yap" callbackUrl="mreyap://login" />
         </RequireAuth>
       ) : (
-        <RequireAuth home={<HomePage downloadUrl={DOWNLOAD_URL} onLogIn={openLogIn} />}>
+        <RequireAuth home={<HomePage />}>
           <App />
         </RequireAuth>
       )}

@@ -25,7 +25,7 @@ export function DownloadBanner() {
   return (
     <aside
       aria-label="Download"
-      className="sticky top-0 z-10 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-separator bg-surface px-4 py-2 text-sm"
+      className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-2 border-b border-separator bg-surface px-4 text-sm max-md:py-2"
     >
       <img alt="" className="size-9 drop-shadow-sm" src="/app_icon.png" />
       <span className="font-medium">Dictate into any app with Yap for Mac.</span>

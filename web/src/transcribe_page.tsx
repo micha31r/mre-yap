@@ -114,8 +114,13 @@ export function TranscribePage({ isDebugMode, onUsageChanged }: TranscribePagePr
   }, [isWaitingToCorrect, isEveryPieceSettled]);
 
   // Shows the newest text, like a chat. This does nothing while another section is open.
+  // It waits until the section is shown.
   useEffect(() => {
-    pageRef.current?.scrollIntoView({ block: "end" });
+    const frame = requestAnimationFrame(() => {
+      pageRef.current?.scrollIntoView({ block: "end" });
+    });
+
+    return () => cancelAnimationFrame(frame);
   }, [pageHash, newestText?.id, shownPieces.length, correctionError, recordingError]);
 
   // Leaving now would lose the recording or the text that is still on its way.
