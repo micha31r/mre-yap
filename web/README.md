@@ -47,10 +47,12 @@ Create a Vercel project from this repo with these settings:
 | Root directory                           | `transcription/web` |
 | Framework                                | Vite                |
 | Include files outside the root directory | On                  |
+| `BACKEND_URL` environment variable       | The service         |
 
 The build installs the auth screens from `../../auth/web`, which is why it
-needs files outside the root directory. `vercel.json` forwards `/v1` to the
-transcription service and sends every other path to `index.html`.
+needs files outside the root directory. `BACKEND_URL` is an address such as
+`https://transcription-api.example.com`. `vercel.ts` forwards `/v1` to it and
+sends every other path to `index.html`.
 
 ## Passkeys
 
