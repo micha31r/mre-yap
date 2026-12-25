@@ -1,15 +1,15 @@
 import httpx, logging, os
+from collections.abc import Mapping
+from uuid import UUID
 
 
 logger = logging.getLogger(__name__)
-
-TagValue = str | int | float
 
 # Telemetry deletes the items after this.
 LIFESPAN_DAYS = 90
 
 
-def record_metric(name: str, tags: dict[str, TagValue]) -> None:
+def record_metric(name: str, account_id: UUID, tags: Mapping[str, float]) -> None:
     """
     Add an item to the telemetry service, if TELEMETRY_URL and
     TELEMETRY_SERVICE_KEY are set. A failure is logged and never fails the request.
@@ -22,7 +22,8 @@ def record_metric(name: str, tags: dict[str, TagValue]) -> None:
 
     item = {
         "name": name,
-        "tags": tags,
+        "visitor": str(account_id),
+        "tags": {"account": str(account_id), **tags},
         "lifespan": LIFESPAN_DAYS,
     }
     headers = {"Authorization": f"Bearer {service_key}"}

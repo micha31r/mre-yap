@@ -9,7 +9,7 @@ from mre_auth.database import connect_to_database
 from app.authentication import UserAccountId
 from app.schemas import CorrectedText, CorrectRequest, Transcription, Vocabulary
 from app.services import instructions, usage
-from app.services.metrics import TagValue, record_metric
+from app.services.metrics import record_metric
 from app.services.correct_transcripts import (
     CorrectionError,
     UnfinishedCorrectionError,
@@ -54,11 +54,8 @@ def transcribe_audio(
     with connect_to_database() as connection:
         usage.add_audio_seconds(connection, account_id, transcript.seconds)
 
-    tags: dict[str, TagValue] = {
-        "account": str(account_id),
-        "seconds": transcript.seconds,
-    }
-    background_tasks.add_task(record_metric, "audio.transcribed", tags)
+    tags = {"seconds": transcript.seconds}
+    background_tasks.add_task(record_metric, "audio.transcribed", account_id, tags)
     return Transcription(transcript=transcript.text)
 
 
@@ -108,9 +105,6 @@ def correct(
         logger.exception("The LLM did not finish.")
         raise HTTPException(422, "The transcripts could not be corrected.")
 
-    tags: dict[str, TagValue] = {
-        "account": str(account_id),
-        "characters": characters,
-    }
-    background_tasks.add_task(record_metric, "transcripts.corrected", tags)
+    tags = {"characters": characters}
+    background_tasks.add_task(record_metric, "transcripts.corrected", account_id, tags)
     return CorrectedText(text=text)

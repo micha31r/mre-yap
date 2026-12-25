@@ -2,13 +2,13 @@
 .glass-stage {
   --step: 4s;
   --gap: 1.9em;
-  --glass: oklch(0.99 0.002 293);
-  --glass-back: oklch(0.95 0.004 293);
+  --glass: oklch(0.99 0.002 332);
+  --glass-back: oklch(0.95 0.004 332);
   --glass-below: oklch(1 0 0 / 0.75);
   --glass-rim: oklch(1 0 0);
-  --glass-side: oklch(0.88 0.012 293);
-  --glass-foot: oklch(0.8 0.02 293);
-  --glass-shadow: oklch(0.3 0.06 293 / 0.16);
+  --glass-side: oklch(0.88 0.012 332);
+  --glass-foot: oklch(0.8 0.02 332);
+  --glass-shadow: oklch(0.3 0.06 332 / 0.16);
 
   position: relative;
   width: 20em;
@@ -19,12 +19,12 @@
 }
 
 .dark .glass-stage {
-  --glass: oklch(0.36 0.008 293);
-  --glass-back: oklch(0.25 0.003 293);
+  --glass: oklch(0.36 0.008 332);
+  --glass-back: oklch(0.25 0.003 332);
   --glass-below: oklch(1 0 0 / 0.07);
   --glass-rim: oklch(1 0 0 / 0.2);
-  --glass-side: oklch(0.44 0.012 293);
-  --glass-foot: oklch(0.6 0.015 293);
+  --glass-side: oklch(0.44 0.012 332);
+  --glass-foot: oklch(0.6 0.015 332);
   --glass-shadow: oklch(0 0 0 / 0.25);
 }
 

@@ -1,10 +1,9 @@
 import { Microphone, PencilToLine, Shield } from "@gravity-ui/icons";
-import { AppShell, useAction, useAuth } from "@mre/auth-web";
+import { AppShell, DebugSettings, useAction, useAuth, useDebugMode } from "@mre/auth-web";
 import type { AppSection } from "@mre/auth-web";
 import { useEffect, useState } from "react";
 
 import { AdminPage } from "./admin_page";
-import { DebugSettings, useDebugMode } from "./debug_mode";
 import { DownloadBanner } from "./download_banner";
 import { InstructionsPage } from "./instructions_page";
 import { TranscribePage } from "./transcribe_page";
@@ -69,5 +68,11 @@ export function App() {
     isAtBottom: true,
   });
 
-  return <AppShell sections={sections} settings={<DebugSettings />} banner={<DownloadBanner />} />;
+  return (
+    <AppShell
+      sections={sections}
+      settings={<DebugSettings description="Upload audio and test with context." />}
+      banner={<DownloadBanner />}
+    />
+  );
 }

@@ -14,8 +14,8 @@ Each request that succeeds adds one item to the
 | `seconds`    | The length of the audio                                |
 | `characters` | How much the LLM read, as counted for the daily limits |
 
-An item also has the time it was added. Audio, transcripts, context,
-instructions and corrected text are never recorded.
+An item also has the time it was added, and its account as the visitor. Audio,
+transcripts, context, instructions and corrected text are never recorded.
 
 Telemetry deletes the items after 90 days, which `LIFESPAN_DAYS` in
 `app/services/metrics.py` sets. Items are sent after the reply, so nobody waits
