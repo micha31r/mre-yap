@@ -6,45 +6,134 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		A10000000000000000000300 /* YapKeyboard.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A10000000000000000000034 /* YapKeyboard.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
-		A10000000000000000000001 /* PBXContainerItemProxy */ = {
+		A10000000000000000000310 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = A10000000000000000000010 /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = A10000000000000000000020;
 			remoteInfo = Yap;
 		};
+		A10000000000000000000311 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A10000000000000000000010 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A10000000000000000000022;
+			remoteInfo = YapPhone;
+		};
+		A10000000000000000000312 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A10000000000000000000010 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A10000000000000000000024;
+			remoteInfo = YapKeyboard;
+		};
 /* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		A10000000000000000000301 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				A10000000000000000000300 /* YapKeyboard.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		A10000000000000000000030 /* Yap.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Yap.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000031 /* YapTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = YapTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		A10000000000000000000032 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		A10000000000000000000033 /* Yap.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Yap.entitlements; sourceTree = "<group>"; };
+		A10000000000000000000032 /* Yap.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Yap.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000033 /* YapPhoneTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = YapPhoneTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000034 /* YapKeyboard.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = YapKeyboard.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000100 /* Mac.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Mac.plist; sourceTree = "<group>"; };
+		A10000000000000000000101 /* Mac.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Mac.entitlements; sourceTree = "<group>"; };
+		A10000000000000000000102 /* Phone.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Phone.plist; sourceTree = "<group>"; };
+		A10000000000000000000103 /* Phone.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Phone.entitlements; sourceTree = "<group>"; };
+		A10000000000000000000104 /* Keyboard.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Keyboard.plist; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		A10000000000000000000040 /* Yap */ = {
+		A10000000000000000000040 /* Shared */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = Yap;
+			path = Shared;
 			sourceTree = "<group>";
 		};
-		A10000000000000000000041 /* YapTests */ = {
+		A10000000000000000000041 /* Mac */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = YapTests;
+			path = Mac;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000042 /* Phone */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Phone;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000043 /* Keyboard */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Keyboard;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000044 /* KeyboardLink */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = KeyboardLink;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000045 /* SharedTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = SharedTests;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000046 /* MacTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = MacTests;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000047 /* PhoneTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = PhoneTests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
-		A10000000000000000000071 /* Frameworks */ = {
+		A10000000000000000000201 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		A10000000000000000000074 /* Frameworks */ = {
+		A10000000000000000000211 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A10000000000000000000221 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A10000000000000000000231 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A10000000000000000000241 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -57,8 +146,14 @@
 		A10000000000000000000050 = {
 			isa = PBXGroup;
 			children = (
-				A10000000000000000000040 /* Yap */,
-				A10000000000000000000041 /* YapTests */,
+				A10000000000000000000040 /* Shared */,
+				A10000000000000000000041 /* Mac */,
+				A10000000000000000000042 /* Phone */,
+				A10000000000000000000043 /* Keyboard */,
+				A10000000000000000000044 /* KeyboardLink */,
+				A10000000000000000000045 /* SharedTests */,
+				A10000000000000000000046 /* MacTests */,
+				A10000000000000000000047 /* PhoneTests */,
 				A10000000000000000000051 /* Config */,
 				A10000000000000000000052 /* Products */,
 			);
@@ -67,8 +162,11 @@
 		A10000000000000000000051 /* Config */ = {
 			isa = PBXGroup;
 			children = (
-				A10000000000000000000032 /* Info.plist */,
-				A10000000000000000000033 /* Yap.entitlements */,
+				A10000000000000000000100 /* Mac.plist */,
+				A10000000000000000000101 /* Mac.entitlements */,
+				A10000000000000000000102 /* Phone.plist */,
+				A10000000000000000000103 /* Phone.entitlements */,
+				A10000000000000000000104 /* Keyboard.plist */,
 			);
 			path = Config;
 			sourceTree = "<group>";
@@ -78,6 +176,9 @@
 			children = (
 				A10000000000000000000030 /* Yap.app */,
 				A10000000000000000000031 /* YapTests.xctest */,
+				A10000000000000000000032 /* Yap.app */,
+				A10000000000000000000033 /* YapPhoneTests.xctest */,
+				A10000000000000000000034 /* YapKeyboard.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -89,16 +190,17 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = A10000000000000000000060 /* Build configuration list for PBXNativeTarget "Yap" */;
 			buildPhases = (
-				A10000000000000000000070 /* Sources */,
-				A10000000000000000000071 /* Frameworks */,
-				A10000000000000000000072 /* Resources */,
+				A10000000000000000000200 /* Sources */,
+				A10000000000000000000201 /* Frameworks */,
+				A10000000000000000000202 /* Resources */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				A10000000000000000000040 /* Yap */,
+				A10000000000000000000040 /* Shared */,
+				A10000000000000000000041 /* Mac */,
 			);
 			name = Yap;
 			productName = Yap;
@@ -109,22 +211,91 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = A10000000000000000000061 /* Build configuration list for PBXNativeTarget "YapTests" */;
 			buildPhases = (
-				A10000000000000000000073 /* Sources */,
-				A10000000000000000000074 /* Frameworks */,
-				A10000000000000000000075 /* Resources */,
+				A10000000000000000000210 /* Sources */,
+				A10000000000000000000211 /* Frameworks */,
+				A10000000000000000000212 /* Resources */,
 			);
 			buildRules = (
 			);
 			dependencies = (
-				A10000000000000000000080 /* PBXTargetDependency */,
+				A10000000000000000000320 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
-				A10000000000000000000041 /* YapTests */,
+				A10000000000000000000045 /* SharedTests */,
+				A10000000000000000000046 /* MacTests */,
 			);
 			name = YapTests;
 			productName = YapTests;
 			productReference = A10000000000000000000031 /* YapTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		A10000000000000000000022 /* YapPhone */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A10000000000000000000062 /* Build configuration list for PBXNativeTarget "YapPhone" */;
+			buildPhases = (
+				A10000000000000000000220 /* Sources */,
+				A10000000000000000000221 /* Frameworks */,
+				A10000000000000000000222 /* Resources */,
+				A10000000000000000000301 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A10000000000000000000322 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				A10000000000000000000040 /* Shared */,
+				A10000000000000000000042 /* Phone */,
+				A10000000000000000000044 /* KeyboardLink */,
+			);
+			name = YapPhone;
+			productName = YapPhone;
+			productReference = A10000000000000000000032 /* Yap.app */;
+			productType = "com.apple.product-type.application";
+		};
+		A10000000000000000000023 /* YapPhoneTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A10000000000000000000063 /* Build configuration list for PBXNativeTarget "YapPhoneTests" */;
+			buildPhases = (
+				A10000000000000000000230 /* Sources */,
+				A10000000000000000000231 /* Frameworks */,
+				A10000000000000000000232 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A10000000000000000000321 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				A10000000000000000000045 /* SharedTests */,
+				A10000000000000000000047 /* PhoneTests */,
+			);
+			name = YapPhoneTests;
+			productName = YapPhoneTests;
+			productReference = A10000000000000000000033 /* YapPhoneTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		A10000000000000000000024 /* YapKeyboard */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A10000000000000000000064 /* Build configuration list for PBXNativeTarget "YapKeyboard" */;
+			buildPhases = (
+				A10000000000000000000240 /* Sources */,
+				A10000000000000000000241 /* Frameworks */,
+				A10000000000000000000242 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				A10000000000000000000040 /* Shared */,
+				A10000000000000000000043 /* Keyboard */,
+				A10000000000000000000044 /* KeyboardLink */,
+			);
+			name = YapKeyboard;
+			productName = YapKeyboard;
+			productReference = A10000000000000000000034 /* YapKeyboard.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -139,9 +310,12 @@
 					A10000000000000000000021 = {
 						TestTargetID = A10000000000000000000020;
 					};
+					A10000000000000000000023 = {
+						TestTargetID = A10000000000000000000022;
+					};
 				};
 			};
-			buildConfigurationList = A10000000000000000000062 /* Build configuration list for PBXProject "Yap" */;
+			buildConfigurationList = A10000000000000000000065 /* Build configuration list for PBXProject "Yap" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -157,19 +331,43 @@
 			targets = (
 				A10000000000000000000020 /* Yap */,
 				A10000000000000000000021 /* YapTests */,
+				A10000000000000000000022 /* YapPhone */,
+				A10000000000000000000023 /* YapPhoneTests */,
+				A10000000000000000000024 /* YapKeyboard */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
-		A10000000000000000000072 /* Resources */ = {
+		A10000000000000000000202 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		A10000000000000000000075 /* Resources */ = {
+		A10000000000000000000212 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A10000000000000000000222 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A10000000000000000000232 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A10000000000000000000242 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -179,14 +377,35 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
-		A10000000000000000000070 /* Sources */ = {
+		A10000000000000000000200 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		A10000000000000000000073 /* Sources */ = {
+		A10000000000000000000210 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A10000000000000000000220 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A10000000000000000000230 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A10000000000000000000240 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -196,10 +415,20 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
-		A10000000000000000000080 /* PBXTargetDependency */ = {
+		A10000000000000000000320 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = A10000000000000000000020 /* Yap */;
-			targetProxy = A10000000000000000000001 /* PBXContainerItemProxy */;
+			targetProxy = A10000000000000000000310 /* PBXContainerItemProxy */;
+		};
+		A10000000000000000000321 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A10000000000000000000022 /* YapPhone */;
+			targetProxy = A10000000000000000000311 /* PBXContainerItemProxy */;
+		};
+		A10000000000000000000322 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A10000000000000000000024 /* YapKeyboard */;
+			targetProxy = A10000000000000000000312 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -209,13 +438,18 @@
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ENABLE_MODULES = YES;
+				CURRENT_PROJECT_VERSION = 1;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = F79UX4SH99;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 0.1.0;
 				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -230,11 +464,16 @@
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ENABLE_MODULES = YES;
+				CURRENT_PROJECT_VERSION = 1;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = F79UX4SH99;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_COMPILATION_MODE = wholemodule;
@@ -243,71 +482,173 @@
 			};
 			name = Release;
 		};
-		A10000000000000000000092 /* Debug */ = {
+		A10000000000000000000120 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				CODE_SIGN_ENTITLEMENTS = Config/Yap.entitlements;
+				CODE_SIGN_ENTITLEMENTS = Config/Mac.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_HARDENED_RUNTIME = YES;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = Config/Info.plist;
+				INFOPLIST_FILE = Config/Mac.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Yap Debug";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_LSUIElement = YES;
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Yap records your voice while you hold the hotkey.";
-				MARKETING_VERSION = 0.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = to.mre.yap.debug;
-				PRODUCT_NAME = "$(TARGET_NAME)";
 			};
 			name = Debug;
 		};
-		A10000000000000000000093 /* Release */ = {
+		A10000000000000000000121 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				CODE_SIGN_ENTITLEMENTS = Config/Yap.entitlements;
+				CODE_SIGN_ENTITLEMENTS = Config/Mac.entitlements;
 				CODE_SIGN_IDENTITY = "Developer ID Application";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_HARDENED_RUNTIME = YES;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = Config/Info.plist;
+				INFOPLIST_FILE = Config/Mac.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Yap;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_LSUIElement = YES;
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Yap records your voice while you hold the hotkey.";
-				MARKETING_VERSION = 0.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = to.mre.yap;
-				PRODUCT_NAME = "$(TARGET_NAME)";
 			};
 			name = Release;
 		};
-		A10000000000000000000094 /* Debug */ = {
+		A10000000000000000000122 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Manual;
-				GENERATE_INFOPLIST_FILE = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = to.mre.yap.tests;
-				PRODUCT_NAME = "$(TARGET_NAME)";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Yap.app/Contents/MacOS/Yap";
 			};
 			name = Debug;
 		};
-		A10000000000000000000095 /* Release */ = {
+		A10000000000000000000123 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_IDENTITY = "Developer ID Application";
 				CODE_SIGN_STYLE = Manual;
-				GENERATE_INFOPLIST_FILE = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = to.mre.yap.tests;
-				PRODUCT_NAME = "$(TARGET_NAME)";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Yap.app/Contents/MacOS/Yap";
+			};
+			name = Release;
+		};
+		A10000000000000000000124 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Config/Phone.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				INFOPLIST_FILE = Config/Phone.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Yap;
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Yap records your voice while you talk.";
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = to.mre.yap.phone;
+				PRODUCT_NAME = Yap;
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		A10000000000000000000125 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Config/Phone.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				INFOPLIST_FILE = Config/Phone.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Yap;
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Yap records your voice while you talk.";
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = to.mre.yap.phone;
+				PRODUCT_NAME = Yap;
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		A10000000000000000000126 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				PRODUCT_BUNDLE_IDENTIFIER = to.mre.yap.phone.tests;
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Yap.app/Yap";
+			};
+			name = Debug;
+		};
+		A10000000000000000000127 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				PRODUCT_BUNDLE_IDENTIFIER = to.mre.yap.phone.tests;
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Yap.app/Yap";
+			};
+			name = Release;
+		};
+		A10000000000000000000128 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Config/Phone.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				INFOPLIST_FILE = Config/Keyboard.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Yap;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = to.mre.yap.phone.keyboard;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		A10000000000000000000129 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Config/Phone.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				INFOPLIST_FILE = Config/Keyboard.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Yap;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = to.mre.yap.phone.keyboard;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Release;
 		};
@@ -317,8 +658,8 @@
 		A10000000000000000000060 /* Build configuration list for PBXNativeTarget "Yap" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				A10000000000000000000092 /* Debug */,
-				A10000000000000000000093 /* Release */,
+				A10000000000000000000120 /* Debug */,
+				A10000000000000000000121 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
@@ -326,13 +667,40 @@
 		A10000000000000000000061 /* Build configuration list for PBXNativeTarget "YapTests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				A10000000000000000000094 /* Debug */,
-				A10000000000000000000095 /* Release */,
+				A10000000000000000000122 /* Debug */,
+				A10000000000000000000123 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		A10000000000000000000062 /* Build configuration list for PBXProject "Yap" */ = {
+		A10000000000000000000062 /* Build configuration list for PBXNativeTarget "YapPhone" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A10000000000000000000124 /* Debug */,
+				A10000000000000000000125 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A10000000000000000000063 /* Build configuration list for PBXNativeTarget "YapPhoneTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A10000000000000000000126 /* Debug */,
+				A10000000000000000000127 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A10000000000000000000064 /* Build configuration list for PBXNativeTarget "YapKeyboard" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A10000000000000000000128 /* Debug */,
+				A10000000000000000000129 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A10000000000000000000065 /* Build configuration list for PBXProject "Yap" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				A10000000000000000000090 /* Debug */,

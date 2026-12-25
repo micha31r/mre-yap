@@ -1,0 +1,193 @@
+import Foundation
+import os
+import Testing
+@testable import Yap
+
+
+nonisolated final class FakeOpenRecorder: OpenRecorder {
+    private struct State {
+        var continuation: RecorderEvents.Continuation?
+        var isOpen = false
+    }
+
+    private let state = OSAllocatedUnfairLock(initialState: State())
+
+    var isOpen: Bool {
+        state.withLock { $0.isOpen }
+    }
+
+    func start() -> RecorderEvents {
+        let (events, continuation) = RecorderEvents.makeStream()
+        state.withLock { $0 = State(continuation: continuation, isOpen: true) }
+        return events
+    }
+
+    func stop() {
+        let continuation = state.withLock { $0.continuation }
+        continuation?.yield(.piece(Data("audio".utf8)))
+        continuation?.finish()
+    }
+
+    func close() {
+        state.withLock { $0.isOpen = false }
+    }
+}
+
+
+/// The signals between the app and the keyboard reach every link, so these tests run one
+/// after the other.
+@Suite(.serialized)
+struct PhoneDictationTests {
+    private let recorder = FakeOpenRecorder()
+    private let recentTexts = RecentTexts()
+    private let link: KeyboardLink
+
+    init() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        link = KeyboardLink(folder: folder)
+    }
+
+    @Test func aDictationFromTheAppBecomesARecentText() async throws {
+        let dictation = makeDictation(server: makeServer())
+        dictation.start()
+        #expect(dictation.phase == .listening)
+        dictation.finish()
+
+        try await waitUntil { dictation.phase == .idle }
+        #expect(recentTexts.texts.map(\.text) == ["Corrected."])
+        #expect(!recorder.isOpen)
+        #expect(link.readStatus() == nil)
+    }
+
+    @Test func aDictationFromTheKeyboardWaitsForIt() async throws {
+        let server = makeServer()
+        let dictation = makeDictation(server: server)
+        dictation.start(forKeyboard: true)
+        #expect(link.readStatus()?.phase == .listening)
+        link.write(CorrectionContext(textBeforeCursor: "Dear Priya,"))
+        link.send(.finish)
+
+        try await waitUntil { link.readStatus()?.phase == .text("Corrected.") }
+        #expect(recentTexts.texts.map(\.text) == ["Corrected."])
+        #expect(server.requests.last?.body.contains("Dear Priya,") == true)
+
+        // The microphone stays open, so the next one needs no visit to the app.
+        #expect(recorder.isOpen)
+        link.send(.textReceived)
+        try await waitUntil { link.readStatus()?.phase == .ready }
+        link.send(.start)
+        try await waitUntil { dictation.phase == .listening && dictation.isForKeyboard }
+        link.send(.cancel)
+        try await waitUntil { link.readStatus()?.phase == .ready }
+
+        dictation.stopBeingReady()
+        #expect(!recorder.isOpen)
+        #expect(link.readStatus() == nil)
+    }
+
+    @Test func aFailedDictationCanBeTriedAgain() async throws {
+        let isBroken = OSAllocatedUnfairLock(initialState: true)
+        let server = makeServer(transcription: {
+            isBroken.withLock { $0 } ? .init(status: 502, body: #"{"detail": "Broken."}"#) : nil
+        })
+        let dictation = makeDictation(server: server)
+        dictation.start()
+        dictation.finish()
+        try await waitUntil { dictation.phase == .failed("Broken.", .tryAgain) }
+
+        isBroken.withLock { $0 = false }
+        dictation.tryAgain()
+        try await waitUntil { dictation.phase == .idle }
+        #expect(recentTexts.texts.map(\.text) == ["Corrected."])
+    }
+
+    @Test func theKeyboardCanTryAgain() async throws {
+        let isBroken = OSAllocatedUnfairLock(initialState: true)
+        let server = makeServer(transcription: {
+            isBroken.withLock { $0 } ? .init(status: 502, body: #"{"detail": "Broken."}"#) : nil
+        })
+        let dictation = makeDictation(server: server)
+        dictation.start(forKeyboard: true)
+        link.write(CorrectionContext(textBeforeCursor: "Dear Priya,"))
+        link.send(.finish)
+        try await waitUntil { link.readStatus()?.phase == .failed("Broken.", canTryAgain: true) }
+
+        isBroken.withLock { $0 = false }
+        link.send(.tryAgain)
+        try await waitUntil { link.readStatus()?.phase == .text("Corrected.") }
+        #expect(server.requests.last?.body.contains("Dear Priya,") == true)
+        #expect(link.takeContext() == nil)
+    }
+
+    @Test func aTextStaysWhenACallTakesTheMicrophone() async throws {
+        let dictation = makeDictation(server: makeServer())
+        dictation.start(forKeyboard: true)
+        try await waitUntil { recorder.isOpen }
+        recorder.stop()
+        recorder.close()
+
+        try await waitUntil { dictation.readyUntil == nil }
+        #expect(link.readStatus()?.phase == .text("Corrected."))
+    }
+
+    @Test func theKeyboardOpensTheAppWhenTheLoginHasEnded() async throws {
+        let session = makeServer().makeSession()
+        let dictation = makeDictation(session: session)
+        dictation.start(forKeyboard: true)
+        link.send(.finish)
+        try await waitUntil { link.readStatus()?.isText == true }
+
+        await session.logOut()
+        link.send(.start)
+        try await waitUntil { link.readStatus() == nil }
+        #expect(!recorder.isOpen)
+    }
+
+    @Test func cancellingSendsNothingAndClosesTheMicrophone() async throws {
+        let server = makeServer()
+        let dictation = makeDictation(server: server)
+        dictation.start()
+        try await waitUntil { recorder.isOpen }
+        dictation.cancel()
+
+        #expect(dictation.phase == .idle)
+        #expect(!recorder.isOpen)
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(server.countRequests(to: "/v1/transcribe") == 0)
+    }
+
+    @Test func dictatingNeedsTheMicrophone() async throws {
+        let dictation = makeDictation(server: makeServer(), hasMicrophone: false)
+        dictation.start()
+        try await waitUntil { dictation.phase == .failed("Yap needs the microphone.", .openSettings) }
+    }
+
+    private func makeDictation(server: FakeServer, hasMicrophone: Bool = true) -> PhoneDictation {
+        makeDictation(session: server.makeSession(), hasMicrophone: hasMicrophone)
+    }
+
+    private func makeDictation(session: Session, hasMicrophone: Bool = true) -> PhoneDictation {
+        PhoneDictation(
+            session: session,
+            preferences: Preferences(defaults: UserDefaults(suiteName: UUID().uuidString)!),
+            recentTexts: recentTexts,
+            system: .init(recorder: recorder, requestMicrophone: { hasMicrophone }, link: link)
+        )
+    }
+
+    private func makeServer(
+        transcription: @escaping @Sendable () -> FakeServer.Reply? = { nil }
+    ) -> FakeServer {
+        FakeServer { request in
+            switch request.path {
+            case "/v1/transcribe":
+                transcription() ?? .init(body: #"{"transcript": "um raw words"}"#)
+            case "/v1/correct":
+                .init(body: #"{"text": "Corrected."}"#)
+            default:
+                .init()
+            }
+        }
+    }
+}

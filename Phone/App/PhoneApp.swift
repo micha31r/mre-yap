@@ -1,0 +1,77 @@
+import SwiftUI
+
+
+@main
+struct PhoneApp: App {
+    @State private var model = PhoneModel()
+
+    var body: some Scene {
+        WindowGroup {
+            MainView(model: model)
+        }
+    }
+}
+
+
+/// Creates the parts of the app and connects them.
+final class PhoneModel {
+    let preferences: Preferences
+    let session: Session
+    let accountStatus: AccountStatus
+    let instructionsEditor: InstructionsEditor
+    let recentTexts: RecentTexts
+    let dictation: PhoneDictation
+
+    init() {
+        preferences = Preferences()
+        session = Session(server: preferences.server, tokenStore: TokenStore(service: "to.mre.yap"))
+        accountStatus = AccountStatus(session: session)
+        instructionsEditor = InstructionsEditor(session: session)
+        recentTexts = RecentTexts(
+            maximumCount: 100,
+            file: URL.documentsDirectory.appending(path: "texts.json")
+        )
+        dictation = PhoneDictation(session: session, preferences: preferences, recentTexts: recentTexts)
+    }
+
+    func logOut() async {
+        dictation.cancel()
+        dictation.stopBeingReady()
+        recentTexts.deleteAll()
+        await session.logOut()
+    }
+}
+
+
+private struct MainView: View {
+    let model: PhoneModel
+
+    @Environment(\.scenePhase) private var scenePhase
+
+    var body: some View {
+        Group {
+            if model.session.isLoggedIn {
+                HomePage(model: model)
+            } else {
+                LoginView(session: model.session, preferences: model.preferences)
+            }
+        }
+        .foregroundStyle(Color.ink)
+        .background(Color.page)
+        .tint(.brand)
+        .onOpenURL { url in
+            if url == KeyboardLink.dictationURL {
+                model.dictation.start(forKeyboard: true)
+            }
+        }
+        .task(id: model.session.token) {
+            await model.instructionsEditor.load()
+            await model.accountStatus.load()
+        }
+        .onChange(of: scenePhase) {
+            if scenePhase == .active {
+                Task { await model.accountStatus.load() }
+            }
+        }
+    }
+}

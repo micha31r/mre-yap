@@ -1,0 +1,129 @@
+import Observation
+import UIKit
+
+
+/// What the keyboard shows and does. The app records and writes the text, because iOS
+/// gives a keyboard no microphone.
+@Observable
+final class KeyboardModel {
+    private(set) var status: KeyboardLink.Status?
+    private(set) var levels = LevelBars.emptyLevels
+    private(set) var hasFullAccess = false
+    private(set) var needsGlobe = false
+
+    @ObservationIgnored weak var controller: KeyboardController?
+
+    private let link = KeyboardLink()
+
+    // The text box that the person has finished talking in. The text goes straight into it.
+    @ObservationIgnored private var expectingBox: UUID?
+
+    init() {
+        link.observe(.statusChanged) { [weak self] in
+            self?.readStatus()
+        }
+    }
+
+    func appear() {
+        hasFullAccess = controller?.hasFullAccess ?? false
+        needsGlobe = controller?.needsInputModeSwitchKey ?? false
+
+        if hasFullAccess {
+            link.registerKeyboard()
+        }
+
+        readStatus()
+    }
+
+    func disappear() {
+        expectingBox = nil
+    }
+
+    func talk() {
+        readStatus()
+
+        if status == nil {
+            controller?.open(KeyboardLink.dictationURL)
+        } else {
+            link.send(.start)
+        }
+    }
+
+    func finish() {
+        if let controller {
+            link.write(controller.readContext())
+            expectingBox = controller.textDocumentProxy.documentIdentifier
+        }
+
+        link.send(.finish)
+    }
+
+    func cancel() {
+        link.send(.cancel)
+    }
+
+    func tryAgain() {
+        expectingBox = controller?.textDocumentProxy.documentIdentifier
+        link.send(.tryAgain)
+    }
+
+    func insertText() {
+        guard case .text(let text) = status?.phase, let controller else {
+            return
+        }
+
+        let context = controller.readContext()
+        controller.textDocumentProxy.insertText(
+            TextSpacing.addSpaces(to: text, before: context.textBeforeCursor, after: context.textAfterCursor)
+        )
+        dismissText()
+    }
+
+    func dismissText() {
+        expectingBox = nil
+
+        // The app may no longer run, and then cannot remove the text.
+        link.clear()
+        link.send(.textReceived)
+    }
+
+    func type(_ text: String) {
+        controller?.textDocumentProxy.insertText(text)
+    }
+
+    func deleteBackward() {
+        controller?.textDocumentProxy.deleteBackward()
+    }
+
+    func switchKeyboard() {
+        controller?.advanceToNextInputMode()
+    }
+
+    /// iOS can close the app during a dictation, which only shows in the age of its status.
+    func dropOldStatus() {
+        if status?.isCurrent == false {
+            readStatus()
+        }
+    }
+
+    private func readStatus() {
+        status = link.readStatus()
+
+        if status?.isCurrent == false {
+            status = nil
+            link.clear()
+        }
+
+        if status?.phase == .listening {
+            levels = levels.dropFirst() + [status?.level ?? 0]
+        } else {
+            levels = LevelBars.emptyLevels
+        }
+
+        if status?.isText == true,
+           let expectingBox,
+           expectingBox == controller?.textDocumentProxy.documentIdentifier {
+            insertText()
+        }
+    }
+}

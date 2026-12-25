@@ -1,0 +1,181 @@
+import AVFoundation
+
+
+/// A recorder that keeps the microphone open between dictations until `close` is called,
+/// because iOS does not let an app in the background open it.
+nonisolated protocol OpenRecorder: Sendable {
+    var isOpen: Bool { get }
+
+    /// Records until `stop` is called, then ends the stream after the last piece.
+    func start() -> RecorderEvents
+
+    func stop()
+
+    func close()
+}
+
+
+nonisolated final class PhoneRecorder: OpenRecorder, @unchecked Sendable {
+    // Owns everything below.
+    private let queue = DispatchQueue(label: "PhoneRecorder", qos: .userInteractive)
+    private var reader: SampleReader?
+
+    // Nil while the microphone should be closed.
+    private var engine: AVAudioEngine?
+
+    init() {
+        let center = NotificationCenter.default
+
+        // A phone call or another app has taken the microphone.
+        center.addObserver(
+            forName: AVAudioSession.interruptionNotification,
+            object: nil,
+            queue: nil
+        ) { [weak self] notification in
+            let type = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+
+            if type == AVAudioSession.InterruptionType.began.rawValue {
+                self?.stop()
+                self?.close()
+            }
+        }
+
+        // The engine stops when headphones are connected or removed.
+        center.addObserver(
+            forName: .AVAudioEngineConfigurationChange,
+            object: nil,
+            queue: nil
+        ) { [weak self] _ in
+            self?.reopen()
+        }
+    }
+
+    var isOpen: Bool {
+        queue.sync { engine?.isRunning ?? false }
+    }
+
+    func start() -> RecorderEvents {
+        let (events, continuation) = RecorderEvents.makeStream()
+
+        queue.async { [self] in
+            reader = SampleReader(continuation: continuation)
+
+            do {
+                try open()
+            } catch {
+                reader = nil
+                continuation.finish(throwing: error)
+            }
+        }
+
+        return events
+    }
+
+    func stop() {
+        queue.async { [self] in
+            reader?.finish()
+            reader = nil
+        }
+    }
+
+    func close() {
+        queue.async { [self] in
+            engine?.stop()
+            engine = nil
+            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        }
+    }
+
+    private func reopen() {
+        queue.async { [self] in
+            if engine == nil {
+                return
+            }
+
+            do {
+                try open()
+            } catch {
+                reader?.finish()
+                reader = nil
+            }
+        }
+    }
+
+    private func open() throws {
+        if engine?.isRunning == true {
+            return
+        }
+
+        let audioSession = AVAudioSession.sharedInstance()
+        try audioSession.setCategory(
+            .playAndRecord,
+            options: [.mixWithOthers, .defaultToSpeaker, .allowBluetoothA2DP]
+        )
+        try audioSession.setAllowHapticsAndSystemSoundsDuringRecording(true)
+        try audioSession.setActive(true)
+
+        // An engine keeps the sample rate of the microphone that it started with.
+        let engine = AVAudioEngine()
+        let input = engine.inputNode
+        let format = input.outputFormat(forBus: 0)
+
+        guard format.sampleRate > 0, let converter = SampleConverter(from: format) else {
+            throw RecorderError.noMicrophone
+        }
+
+        input.installTap(onBus: 0, bufferSize: 4096, format: format) { [weak self] buffer, _ in
+            self?.add(converter.convert(buffer))
+        }
+        try engine.start()
+        self.engine = engine
+    }
+
+    private func add(_ samples: [Float]) {
+        queue.async { [self] in
+            reader?.add(samples)
+        }
+    }
+}
+
+
+/// Converts the microphone's samples to the ones that pieces are made of.
+private nonisolated final class SampleConverter: @unchecked Sendable {
+    private let converter: AVAudioConverter
+
+    init?(from format: AVAudioFormat) {
+        let pieceFormat = AVAudioFormat(
+            commonFormat: .pcmFormatFloat32,
+            sampleRate: Double(PieceCutter.sampleRate),
+            channels: 1,
+            interleaved: false
+        )
+
+        guard let pieceFormat, let converter = AVAudioConverter(from: format, to: pieceFormat) else {
+            return nil
+        }
+
+        self.converter = converter
+    }
+
+    func convert(_ buffer: AVAudioPCMBuffer) -> [Float] {
+        let ratio = converter.outputFormat.sampleRate / converter.inputFormat.sampleRate
+        let capacity = AVAudioFrameCount(Double(buffer.frameLength) * ratio) + 16
+
+        guard let output = AVAudioPCMBuffer(pcmFormat: converter.outputFormat, frameCapacity: capacity) else {
+            return []
+        }
+
+        var isRead = false
+        converter.convert(to: output, error: nil) { _, status in
+            status.pointee = isRead ? .noDataNow : .haveData
+            isRead = true
+            return buffer
+        }
+
+        guard let channel = output.floatChannelData?[0] else {
+            return []
+        }
+
+        return Array(UnsafeBufferPointer(start: channel, count: Int(output.frameLength)))
+    }
+}

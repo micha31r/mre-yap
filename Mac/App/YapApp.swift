@@ -1,0 +1,58 @@
+import AppKit
+import SwiftUI
+
+
+@main
+struct YapApp: App {
+    @NSApplicationDelegateAdaptor private var appDelegate: AppDelegate
+
+    var body: some Scene {
+        MenuBarExtra("Yap", image: "Logo") {
+            MenuContent(model: appDelegate.model)
+        }
+    }
+}
+
+
+private struct MenuContent: View {
+    let model: AppModel
+
+    var body: some View {
+        Button("Open Yap", action: model.openWindow)
+        Menu("Copy a recent text") {
+            ForEach(model.recentTexts.texts) { text in
+                Button(shorten(text.text)) {
+                    Paster.copy(text.text)
+                }
+            }
+        }
+        .disabled(model.recentTexts.texts.isEmpty)
+        Divider()
+        Button("Quit Yap") {
+            NSApplication.shared.terminate(nil)
+        }
+        .keyboardShortcut("q")
+    }
+
+    private func shorten(_ text: String) -> String {
+        let line = text.replacing(/\s+/, with: " ")
+        return line.count > 50 ? line.prefix(50) + "…" : line
+    }
+}
+
+
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    let model = AppModel()
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        // The tests run inside the app and drive its parts themselves.
+        if NSClassFromString("XCTestCase") == nil {
+            model.start()
+        }
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        model.openWindow()
+        return false
+    }
+}

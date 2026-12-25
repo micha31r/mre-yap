@@ -1,7 +1,7 @@
 # Yap
 
-A Mac app that types what you say. Hold the hotkey to speak, and let go to turn
-it into clean text in the app you are using.
+Type by talking, on a Mac and an iPhone. Yap records what you say and turns it
+into clean text in the app you are using.
 
 It sends the recording to the transcription service in
 [mre-core](https://github.com/micha31r/mre-core), and needs an account there.
@@ -10,13 +10,18 @@ Keychain.
 
 ```text
 mre-yap/
-├── Yap/
-│   ├── App/         # starts the app, preferences and permissions
-│   ├── Dictation/   # hotkey, recording, focus and pasting
-│   ├── Service/     # requests to the service and the session
-│   ├── Widget/      # the floating widget
-│   └── Window/      # the pages of the main window
-├── YapTests/
+├── Shared/          # what both apps use
+│   ├── Account/     # logging in, usage and instructions
+│   ├── Dictation/   # from the recorded audio to the text
+│   ├── Look/        # colors, buttons and the logo
+│   └── Service/     # requests to the service and the session
+├── Mac/             # the hotkey, the widget and the main window
+├── Phone/           # the iPhone app
+├── Keyboard/        # its keyboard
+├── KeyboardLink/    # how the iPhone app and the keyboard talk
+├── SharedTests/     # run with the tests of both apps
+├── MacTests/
+├── PhoneTests/
 ├── Config/          # Info.plist and entitlements
 └── scripts/release.sh
 ```
@@ -24,9 +29,16 @@ mre-yap/
 ## How it works
 
 ```text
- Hold the hotkey  -->  Record  -->  /v1/transcribe  -->  /v1/correct  -->  Text
-                                    for each piece       for all pieces
+ Speak  -->  Record  -->  /v1/transcribe  -->  /v1/correct  -->  Text
+                          for each piece       for all pieces
 ```
+
+When the service cannot correct a recording, the text is what it heard. When it
+cannot transcribe one, Yap keeps the recording and offers to try again.
+
+### On a Mac
+
+Hold the hotkey to speak, and let go to finish.
 
 | Where the focus is     | What happens to the text                   |
 | ---------------------- | ------------------------------------------ |
@@ -35,30 +47,47 @@ mre-yap/
 | The app does not say   | It is pasted and also waits in the widget  |
 | Moved since letting go | It waits in the widget to be copied        |
 
-The last 10 texts stay in the menu bar menu until Yap quits. When the service
-cannot correct a recording, the text is what it heard. When it cannot transcribe
-one, the widget keeps the recording and offers to try again.
-
-Yap needs two permissions:
+The last 10 texts stay in Yap until it quits or you log out. Yap needs two
+permissions:
 
 | Permission    | Why                                                        |
 | ------------- | ---------------------------------------------------------- |
 | Microphone    | To record while the hotkey is held                         |
 | Accessibility | To notice the hotkey, find the text box and paste the text |
 
+### On an iPhone
+
+Tap the button in the app, or use the Yap keyboard in any other app. The last
+100 texts stay on the phone until you log out.
+
+iOS gives a keyboard no microphone, so the app records for it:
+
+```text
+ Talk on the keyboard  -->  Yap opens and records  -->  Swipe back
+                                                            |
+ Text in the text box  <--  Done on the keyboard  <---------+
+```
+
+Yap then keeps the microphone open for 5 minutes, so the next dictation starts
+without opening the app. The keyboard needs Full Access to reach the app.
+
 ## Developing
 
-Open `Yap.xcodeproj` in Xcode 27 or later and run it. The debug build is a
-separate app, "Yap Debug", with its own settings and permissions. The Account
-page can point it at a service that runs on `localhost`.
+Open `Yap.xcodeproj` in Xcode 27 or later, and run the `Yap` scheme for the Mac
+or `YapPhone` for the iPhone. The Mac's debug build is a separate app, "Yap
+Debug", with its own settings and permissions. The address under the login
+button can point the Mac app at a service that runs on `localhost`. Logging in
+on an iPhone needs an https address, because Safari keeps no login without it.
 
 Run the tests:
 
 ```bash
 xcodebuild -project Yap.xcodeproj -scheme Yap test
+xcodebuild -project Yap.xcodeproj -scheme YapPhone \
+  -destination 'platform=iOS Simulator,name=iPhone 17' test
 ```
 
-## Releasing
+## Releasing the Mac app
 
 Save the notarization login once, with an app-specific password from
 [account.apple.com](https://account.apple.com):

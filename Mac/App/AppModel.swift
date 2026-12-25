@@ -1,0 +1,98 @@
+import AppKit
+import SwiftUI
+
+
+/// Creates the parts of the app and connects them.
+final class AppModel {
+    let preferences = Preferences()
+    let permissions = Permissions()
+    let recentTexts = RecentTexts()
+    let session: Session
+    let accountStatus: AccountStatus
+    let instructionsEditor: InstructionsEditor
+    let controller: DictationController
+    let hotkeyMonitor: HotkeyMonitor
+
+    private lazy var mainWindow = MainWindow(model: self)
+
+    init() {
+        let tokenStore = TokenStore(service: Bundle.main.bundleIdentifier ?? "to.mre.yap")
+        session = Session(server: preferences.server, tokenStore: tokenStore)
+        accountStatus = AccountStatus(session: session)
+        instructionsEditor = InstructionsEditor(session: session)
+
+        let controller = DictationController(
+            session: session,
+            preferences: preferences,
+            recentTexts: recentTexts
+        )
+        self.controller = controller
+        hotkeyMonitor = HotkeyMonitor(hotkey: preferences.hotkey) { action in
+            controller.handle(action)
+        }
+    }
+
+    func start() {
+        let widget = WidgetPanel(
+            controller: controller,
+            preferences: preferences,
+            openWindow: { [weak self] in self?.openWindow() }
+        )
+        widget.orderFrontRegardless()
+
+        controller.onPhaseChange = { [hotkeyMonitor] phase in
+            let isDictating = phase == .listening || phase == .working
+            hotkeyMonitor.updateTracker { $0.isEscapeCaptured = isDictating }
+
+            if phase == .listening {
+                widget.moveToActiveScreen()
+            }
+        }
+
+        NotificationCenter.default.addObserver(
+            forName: NSApplication.didChangeScreenParametersNotification,
+            object: nil,
+            queue: .main
+        ) { _ in
+            MainActor.assumeIsolated {
+                widget.moveToActiveScreen()
+            }
+        }
+
+        if !session.isLoggedIn || !permissions.hasAll {
+            openWindow()
+        }
+
+        Task { await followPermissions() }
+    }
+
+    func openWindow() {
+        mainWindow.open()
+    }
+
+    func logOut() async {
+        controller.handle(.cancelled)
+        recentTexts.deleteAll()
+        await session.logOut()
+    }
+
+    func changeHotkey(to hotkey: Hotkey) {
+        preferences.hotkey = hotkey
+        hotkeyMonitor.updateTracker { $0.hotkey = hotkey }
+    }
+
+    // macOS does not tell an app when the person changes its permissions.
+    private func followPermissions() async {
+        while !Task.isCancelled {
+            permissions.refresh()
+
+            if permissions.hasAccessibility {
+                hotkeyMonitor.start()
+            } else if hotkeyMonitor.isRunning {
+                hotkeyMonitor.stop()
+            }
+
+            try? await Task.sleep(for: .seconds(1))
+        }
+    }
+}
