@@ -51,7 +51,7 @@ Create a Vercel project from this repo with these settings:
 
 The build installs the auth screens from `../../auth/web`, which is why it
 needs files outside the root directory. `BACKEND_URL` is an address such as
-`https://transcription-api.example.com`. `vercel.ts` forwards `/v1` to it and
+`https://transcription-api.example.com`. `vercel.json` forwards `/v1` to it and
 sends every other path to `index.html`.
 
 ## Passkeys
