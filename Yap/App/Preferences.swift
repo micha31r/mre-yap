@@ -4,7 +4,7 @@ import Observation
 
 @Observable
 final class Preferences {
-    static let defaultServer = URL(string: "https://mre-transcription.vercel.app")!
+    static let defaultServer = URL(string: "https://api.yap.mre.to")!
 
     var hotkey: Hotkey {
         didSet {

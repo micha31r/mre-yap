@@ -53,7 +53,7 @@ struct ServiceTests {
         let login = BrowserLogin(verifier: "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk", state: "a&b")
         let url = login.makeURL(for: Preferences.defaultServer)
 
-        #expect(url.absoluteString == "https://mre-transcription.vercel.app/v1/app_login"
+        #expect(url.absoluteString == "https://api.yap.mre.to/v1/app_login"
             + "?code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&state=a%26b")
     }
 
