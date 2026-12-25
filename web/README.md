@@ -14,6 +14,7 @@ It uses React, HeroUI v3, and the sidebar and auth screens from
 src/
 ├── main.tsx                 # the home page or the app, and /connect
 ├── home_page.tsx            # what visitors see
+├── home_demo.tsx            # the moving example at the top of the home page
 ├── app.tsx                  # the sections, and today's usage
 ├── transcribe_page.tsx      # recording, below the latest texts
 ├── recent_texts.tsx         # the latest texts, which only this browser keeps

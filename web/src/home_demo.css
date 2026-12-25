@@ -1,0 +1,17 @@
+@keyframes home-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes home-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes home-level {
+  from {
+    transform: scaleY(0.15);
+  }
+}
