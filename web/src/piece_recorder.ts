@@ -10,11 +10,6 @@ const PIECE_INTERVAL_MILLISECONDS = (PIECE_SECONDS - OVERLAP_SECONDS) * 1000;
 // 32 kbit/s keeps a five-minute piece near 1.2 MB, and is plenty for speech.
 const AUDIO_BITS_PER_SECOND = 32_000;
 
-const PREFERRED_AUDIO_TYPES = [
-  "audio/webm;codecs=opus",
-  "audio/mp4",
-];
-
 export type PieceListener = {
   onPieceStarted: (pieceNumber: number) => void;
   onPieceRecorded: (pieceNumber: number, audio: Blob) => void;
@@ -24,16 +19,6 @@ export type PieceListener = {
 export type PieceRecorder = {
   stop: () => void;
 };
-
-function chooseAudioType(): string | undefined {
-  for (const audioType of PREFERRED_AUDIO_TYPES) {
-    if (MediaRecorder.isTypeSupported(audioType)) {
-      return audioType;
-    }
-  }
-
-  return undefined;
-}
 
 async function openMicrophone(): Promise<MediaStream> {
   const canRecord = navigator.mediaDevices?.getUserMedia !== undefined;
@@ -63,7 +48,6 @@ async function openMicrophone(): Promise<MediaStream> {
  */
 export async function startPieceRecorder(listener: PieceListener): Promise<PieceRecorder> {
   const stream = await openMicrophone();
-  const audioType = chooseAudioType();
   const activeRecorders = new Set<MediaRecorder>();
   let nextPieceNumber = 0;
   let isStopping = false;
@@ -74,10 +58,7 @@ export async function startPieceRecorder(listener: PieceListener): Promise<Piece
   function startRecorder(): MediaRecorder {
     const pieceNumber = nextPieceNumber;
     nextPieceNumber += 1;
-    const recorder = new MediaRecorder(stream, {
-      mimeType: audioType,
-      audioBitsPerSecond: AUDIO_BITS_PER_SECOND,
-    });
+    const recorder = new MediaRecorder(stream, { audioBitsPerSecond: AUDIO_BITS_PER_SECOND });
     const chunks: Blob[] = [];
 
     recorder.ondataavailable = (event) => {

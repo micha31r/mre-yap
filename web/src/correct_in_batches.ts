@@ -57,7 +57,8 @@ export async function correctInBatches(
       const textSoFar = correctedParts.join("\n\n");
       batchContext = {
         ...context,
-        text_before_cursor: textSoFar.slice(-CHARACTERS_BEFORE_BATCH),
+        // An array, so the cut never splits an emoji, which the service would refuse.
+        text_before_cursor: Array.from(textSoFar).slice(-CHARACTERS_BEFORE_BATCH).join(""),
       };
     }
 

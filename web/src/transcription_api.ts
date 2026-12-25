@@ -50,19 +50,7 @@ export async function correctTranscripts(
   transcripts: string[],
   context: CorrectionContext,
 ): Promise<string> {
-  const filledContext: Record<string, string | string[]> = {};
-
-  for (const [field, value] of Object.entries(context)) {
-    if (value.length > 0) {
-      filledContext[field] = value;
-    }
-  }
-
-  const requestBody = {
-    transcripts,
-    context: filledContext,
-  };
-  const result = await apiRequest<CorrectedText>("POST", "/v1/correct", requestBody);
+  const result = await apiRequest<CorrectedText>("POST", "/v1/correct", { transcripts, context });
   return result.text;
 }
 

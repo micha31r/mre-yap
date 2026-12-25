@@ -1,41 +1,34 @@
 import { Button, Card, Description, Label, Spinner, TextArea, TextField } from "@heroui/react";
+import { ErrorAlert, SuccessAlert, useAction } from "@mre/auth-web";
 import { useEffect, useState } from "react";
 
-import { ErrorAlert, SuccessAlert } from "./request_alerts";
 import { loadDefaultInstructions, saveDefaultInstructions } from "./transcription_api";
 
 
 export function AdminPage() {
   const [draft, setDraft] = useState<string | null>(null);
-  const [loadError, setLoadError] = useState<unknown>(null);
-  const [saveError, setSaveError] = useState<unknown>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [isSaving, setIsSaving] = useState(false);
+  const loading = useAction();
+  const saving = useAction();
 
   useEffect(() => {
-    loadDefaultInstructions()
-      .then((defaultInstructions) => setDraft(defaultInstructions.instructions))
-      .catch(setLoadError);
+    loading.run(async () => {
+      const defaultInstructions = await loadDefaultInstructions();
+      setDraft(defaultInstructions.instructions);
+    });
   }, []);
 
-  async function save(instructions: string) {
-    setIsSaving(true);
-    setSaveError(null);
+  function save(instructions: string) {
     setNotice(null);
 
-    try {
-      const savedInstructions = await saveDefaultInstructions(instructions);
-      setDraft(savedInstructions.instructions);
+    saving.run(async () => {
+      await saveDefaultInstructions(instructions);
       setNotice("The default instructions are saved.");
-    } catch (error) {
-      setSaveError(error);
-    } finally {
-      setIsSaving(false);
-    }
+    });
   }
 
-  if (loadError !== null) {
-    return <ErrorAlert error={loadError} />;
+  if (loading.error !== null) {
+    return <ErrorAlert error={loading.error} />;
   }
 
   if (draft === null) {
@@ -56,10 +49,10 @@ export function AdminPage() {
           <TextArea rows={16} />
           <Description>Up to 10,000 characters.</Description>
         </TextField>
-        <ErrorAlert error={saveError} />
+        <ErrorAlert error={saving.error} />
         <SuccessAlert message={notice} />
         <div>
-          <Button isPending={isSaving} onPress={() => save(draft)}>
+          <Button isPending={saving.isPending} onPress={() => save(draft)}>
             Save
           </Button>
         </div>

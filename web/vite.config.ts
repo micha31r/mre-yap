@@ -9,10 +9,7 @@ export default defineConfig({
     tailwindcss(),
   ],
   resolve: {
-    preserveSymlinks: true,
-
-    // auth/web can have its own node_modules from a local install. These load
-    // from this app's node_modules, so the page has one React.
+    // auth/web imports these from this app's node_modules, so the page has one React.
     dedupe: [
       "react",
       "react-dom",
@@ -20,10 +17,6 @@ export default defineConfig({
       "@simplewebauthn/browser",
       "qrcode.react",
     ],
-  },
-  optimizeDeps: {
-    // Serves the auth library as source, so edits to it show without a restart.
-    exclude: ["@mre/auth-web"],
   },
   server: {
     proxy: {

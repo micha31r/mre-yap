@@ -1,4 +1,5 @@
 import { Button, Card, Chip, Spinner } from "@heroui/react";
+import { ErrorAlert } from "@mre/auth-web";
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
 
@@ -6,7 +7,6 @@ import { ContextCard, EMPTY_CONTEXT_FORM, buildContext, readVocabulary } from ".
 import { correctInBatches } from "./correct_in_batches";
 import { startPieceRecorder } from "./piece_recorder";
 import type { PieceListener, PieceRecorder } from "./piece_recorder";
-import { ErrorAlert } from "./request_alerts";
 import { transcribeAudio } from "./transcription_api";
 
 

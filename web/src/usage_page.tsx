@@ -1,7 +1,7 @@
 import { Button, Card, Label, ProgressBar, Spinner } from "@heroui/react";
+import { ErrorAlert, useAction } from "@mre/auth-web";
 import { useEffect, useState } from "react";
 
-import { ErrorAlert } from "./request_alerts";
 import { loadUsage } from "./transcription_api";
 import type { Usage } from "./transcription_api";
 
@@ -29,21 +29,10 @@ function UsageBar({ label, used, limit, unit }: UsageBarProps) {
 
 export function UsagePage() {
   const [usage, setUsage] = useState<Usage | null>(null);
-  const [error, setError] = useState<unknown>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const loading = useAction();
 
-  async function refreshUsage() {
-    setIsLoading(true);
-    setError(null);
-
-    try {
-      const loadedUsage = await loadUsage();
-      setUsage(loadedUsage);
-    } catch (caughtError) {
-      setError(caughtError);
-    } finally {
-      setIsLoading(false);
-    }
+  function refreshUsage() {
+    loading.run(async () => setUsage(await loadUsage()));
   }
 
   useEffect(() => {
@@ -57,7 +46,7 @@ export function UsagePage() {
         <Card.Description>Each limit resets at midnight UTC.</Card.Description>
       </Card.Header>
       <Card.Content className="flex flex-col gap-4">
-        {usage === null && isLoading ? <Spinner /> : null}
+        {usage === null && loading.isPending ? <Spinner /> : null}
         {usage === null ? null : (
           <>
             <UsageBar
@@ -74,9 +63,9 @@ export function UsagePage() {
             />
           </>
         )}
-        <ErrorAlert error={error} />
+        <ErrorAlert error={loading.error} />
         <div>
-          <Button variant="secondary" isPending={isLoading} onPress={refreshUsage}>
+          <Button variant="secondary" isPending={loading.isPending} onPress={refreshUsage}>
             Refresh
           </Button>
         </div>

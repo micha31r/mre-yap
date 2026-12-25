@@ -1,7 +1,7 @@
 import { Button, Card, Description, Label, Spinner, TextArea, TextField } from "@heroui/react";
+import { ErrorAlert, SuccessAlert, useAction } from "@mre/auth-web";
 import { useEffect, useState } from "react";
 
-import { ErrorAlert, SuccessAlert } from "./request_alerts";
 import { loadInstructions, saveInstructions } from "./transcription_api";
 import type { UserInstructions } from "./transcription_api";
 
@@ -9,39 +9,30 @@ import type { UserInstructions } from "./transcription_api";
 export function InstructionsPage() {
   const [savedInstructions, setSavedInstructions] = useState<UserInstructions | null>(null);
   const [draft, setDraft] = useState("");
-  const [loadError, setLoadError] = useState<unknown>(null);
-  const [saveError, setSaveError] = useState<unknown>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [isSaving, setIsSaving] = useState(false);
+  const loading = useAction();
+  const saving = useAction();
 
-  useEffect(() => {
-    loadInstructions()
-      .then((loadedInstructions) => {
-        setSavedInstructions(loadedInstructions);
-        setDraft(loadedInstructions.instructions);
-      })
-      .catch(setLoadError);
-  }, []);
-
-  async function save(instructions: string, successMessage: string) {
-    setIsSaving(true);
-    setSaveError(null);
-    setNotice(null);
-
-    try {
-      const updatedInstructions = await saveInstructions(instructions);
-      setSavedInstructions(updatedInstructions);
-      setDraft(updatedInstructions.instructions);
-      setNotice(successMessage);
-    } catch (error) {
-      setSaveError(error);
-    } finally {
-      setIsSaving(false);
-    }
+  function showInstructions(instructions: UserInstructions) {
+    setSavedInstructions(instructions);
+    setDraft(instructions.instructions);
   }
 
-  if (loadError !== null) {
-    return <ErrorAlert error={loadError} />;
+  useEffect(() => {
+    loading.run(async () => showInstructions(await loadInstructions()));
+  }, []);
+
+  function save(instructions: string, successMessage: string) {
+    setNotice(null);
+
+    saving.run(async () => {
+      showInstructions(await saveInstructions(instructions));
+      setNotice(successMessage);
+    });
+  }
+
+  if (loading.error !== null) {
+    return <ErrorAlert error={loading.error} />;
   }
 
   if (savedInstructions === null) {
@@ -68,11 +59,11 @@ export function InstructionsPage() {
             <TextArea rows={12} />
             <Description>They replace the default completely, for every correction.</Description>
           </TextField>
-          <ErrorAlert error={saveError} />
+          <ErrorAlert error={saving.error} />
           <SuccessAlert message={notice} />
           <div className="flex flex-wrap gap-2">
             <Button
-              isPending={isSaving}
+              isPending={saving.isPending}
               onPress={() => save(draft, "Your instructions are saved.")}
             >
               Save
@@ -86,7 +77,7 @@ export function InstructionsPage() {
             </Button>
             <Button
               variant="secondary"
-              isDisabled={isSaving}
+              isDisabled={saving.isPending}
               onPress={() => save("", "The default instructions apply again.")}
             >
               Use the default
