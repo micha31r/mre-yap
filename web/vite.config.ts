@@ -13,6 +13,7 @@ export default defineConfig({
     dedupe: [
       "react",
       "react-dom",
+      "@gravity-ui/icons",
       "@heroui/react",
       "@simplewebauthn/browser",
       "qrcode.react",

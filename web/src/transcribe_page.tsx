@@ -1,5 +1,13 @@
-import { Button, Card, Chip, Spinner } from "@heroui/react";
-import { ErrorAlert } from "@mre/auth-web";
+import {
+  ArrowRotateRight,
+  ArrowUpFromLine,
+  Check,
+  Copy,
+  Microphone,
+  StopFill,
+} from "@gravity-ui/icons";
+import { Button, Card, Chip, EmptyState, Spinner } from "@heroui/react";
+import { ErrorAlert, Logo, PageHeader } from "@mre/auth-web";
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
 
@@ -269,63 +277,64 @@ export function TranscribePage() {
   }
 
   return (
-    <div className="grid gap-4 md:grid-cols-2">
-      <ContextCard contextForm={contextForm} onChange={setContextForm} />
-      <div className="flex flex-col gap-4">
-        <Card>
-          <Card.Header>
-            <Card.Title>Record</Card.Title>
-            <Card.Description>
-              Speak, then press Stop. A long recording is sent in five-minute pieces while
-              you speak.
-            </Card.Description>
-          </Card.Header>
-          <Card.Content className="flex flex-col gap-4">
-            <div className="flex flex-wrap gap-2">
-              <Button
-                isDisabled={isBusy}
-                isPending={recordingStatus === "starting"}
-                onPress={startRecording}
-              >
-                Start
-              </Button>
-              <Button
-                variant="secondary"
-                isDisabled={recordingStatus !== "recording"}
-                onPress={stopRecording}
-              >
-                Stop
-              </Button>
-              <Button
-                variant="secondary"
-                isDisabled={isBusy}
-                onPress={() => fileInputRef.current?.click()}
-              >
-                Upload an audio file
-              </Button>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="audio/*"
-                hidden
-                onChange={transcribeChosenFile}
-              />
-            </div>
-            {recordingStatus === "recording" ? (
-              <p>Recording. Press Stop when you are done.</p>
-            ) : null}
-            <ErrorAlert error={recordingError} />
-          </Card.Content>
-        </Card>
-        <PiecesCard pieces={pieces} onRetry={transcribePiece} onDiscard={discardPiece} />
-        <TextCard
-          isCorrecting={isCorrecting}
-          correctionProgress={correctionProgress}
-          correctedText={correctedText}
-          correctionError={correctionError}
-          canCorrectAgain={canCorrectAgain}
-          onCorrectAgain={correctPieces}
-        />
+    <div className="flex flex-col gap-6">
+      <PageHeader title="Transcribe" description="Speak, and get clean text back." />
+      <div className="grid items-start gap-4 lg:grid-cols-3">
+        <div className="flex flex-col gap-4 lg:col-span-2">
+          <Card>
+            <Card.Content className="items-center gap-5 py-6 text-center">
+              <Logo className="size-16" isLoading={recordingStatus === "recording"} />
+              <div className="flex flex-wrap justify-center gap-2">
+                {recordingStatus === "recording" ? (
+                  <Button variant="danger" onPress={stopRecording}>
+                    <StopFill />
+                    Stop
+                  </Button>
+                ) : (
+                  <Button
+                                        isDisabled={isBusy && recordingStatus !== "starting"}
+                    isPending={recordingStatus === "starting"}
+                    onPress={startRecording}
+                  >
+                    <Microphone />
+                    Start recording
+                  </Button>
+                )}
+                <Button
+                                    variant="tertiary"
+                  isDisabled={isBusy}
+                  onPress={() => fileInputRef.current?.click()}
+                >
+                  <ArrowUpFromLine />
+                  Upload an audio file
+                </Button>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="audio/*"
+                  hidden
+                  onChange={transcribeChosenFile}
+                />
+              </div>
+              <p className="text-sm text-muted">
+                {recordingStatus === "recording"
+                  ? "Recording. Press Stop when you are done."
+                  : "A long recording is sent in five-minute pieces while you speak."}
+              </p>
+              <ErrorAlert error={recordingError} />
+            </Card.Content>
+          </Card>
+          <TextCard
+            isCorrecting={isCorrecting}
+            correctionProgress={correctionProgress}
+            correctedText={correctedText}
+            correctionError={correctionError}
+            canCorrectAgain={canCorrectAgain}
+            onCorrectAgain={correctPieces}
+          />
+          <PiecesCard pieces={pieces} onRetry={transcribePiece} onDiscard={discardPiece} />
+        </div>
+        <ContextCard contextForm={contextForm} onChange={setContextForm} />
       </div>
     </div>
   );
@@ -348,10 +357,10 @@ function PiecesCard({ pieces, onRetry, onDiscard }: PiecesCardProps) {
   return (
     <Card>
       <Card.Header>
-        <Card.Title>Pieces</Card.Title>
-        <Card.Description>The transcripts as Deepgram heard them, in order.</Card.Description>
+        <Card.Title>Before the correction</Card.Title>
+        <Card.Description>What Deepgram heard in each piece, in order.</Card.Description>
       </Card.Header>
-      <Card.Content className="flex flex-col gap-4">
+      <Card.Content className="gap-4">
         {pieces.map((piece) => (
           <PieceRow key={piece.number} piece={piece} onRetry={onRetry} onDiscard={onDiscard} />
         ))}
@@ -374,21 +383,23 @@ function PieceRow({ piece, onRetry, onDiscard }: PieceRowProps) {
   }
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-2 text-sm">
       <div className="flex items-center gap-2">
-        <span>Piece {piece.number + 1}</span>
-        <Chip color={STATUS_COLORS[piece.status]}>{STATUS_LABELS[piece.status]}</Chip>
+        <span className="font-medium">Piece {piece.number + 1}</span>
+        <Chip size="sm" color={STATUS_COLORS[piece.status]}>
+          {STATUS_LABELS[piece.status]}
+        </Chip>
       </div>
       {transcriptText === "" ? null : <p className="whitespace-pre-wrap">{transcriptText}</p>}
       <ErrorAlert error={piece.error} />
       {isFailed ? (
         <div className="flex flex-wrap gap-2">
           {audio === null ? null : (
-            <Button variant="secondary" onPress={() => onRetry(piece.number, audio)}>
+            <Button size="sm" variant="secondary" onPress={() => onRetry(piece.number, audio)}>
               Try again
             </Button>
           )}
-          <Button variant="secondary" onPress={() => onDiscard(piece.number)}>
+          <Button size="sm" variant="tertiary" onPress={() => onDiscard(piece.number)}>
             Discard
           </Button>
         </div>
@@ -414,12 +425,7 @@ function TextCard({
   canCorrectAgain,
   onCorrectAgain,
 }: TextCardProps) {
-  const hasNothingToShow = !isCorrecting && correctedText === null && correctionError === null;
-
-  if (hasNothingToShow && !canCorrectAgain) {
-    return null;
-  }
-
+  const isEmpty = !isCorrecting && correctedText === null && correctionError === null;
   let shownText = correctedText;
 
   if (correctedText === "") {
@@ -428,27 +434,36 @@ function TextCard({
 
   return (
     <Card>
-      <Card.Header>
+      <Card.Header className="flex-row flex-wrap items-center justify-between gap-2">
         <Card.Title>Text</Card.Title>
-        <Card.Description>
-          Change the context or your instructions, then correct again to compare.
-        </Card.Description>
+        <div className="flex gap-2">
+          <Button
+            size="sm"
+            variant="tertiary"
+            isDisabled={!canCorrectAgain}
+            onPress={onCorrectAgain}
+          >
+            <ArrowRotateRight />
+            Correct again
+          </Button>
+          <CopyButton key={correctedText} text={correctedText ?? ""} />
+        </div>
       </Card.Header>
-      <Card.Content className="flex flex-col gap-4">
+      <Card.Content className="gap-4">
+        {isEmpty ? (
+          <EmptyState className="py-10 text-center">
+            Your text appears here. Change the context or your instructions, then correct it
+            again to compare.
+          </EmptyState>
+        ) : null}
         {isCorrecting ? (
-          <div className="flex items-center gap-2">
-            <Spinner />
-            <span>{correctionProgress}</span>
+          <div className="flex items-center gap-2 text-sm text-muted">
+            <Spinner size="sm" />
+            {correctionProgress}
           </div>
         ) : null}
         {shownText === null ? null : <p className="whitespace-pre-wrap">{shownText}</p>}
         <ErrorAlert error={correctionError} />
-        <div className="flex flex-wrap gap-2">
-          {correctedText ? <CopyButton key={correctedText} text={correctedText} /> : null}
-          <Button variant="secondary" isDisabled={!canCorrectAgain} onPress={onCorrectAgain}>
-            Correct again
-          </Button>
-        </div>
       </Card.Content>
     </Card>
   );
@@ -463,7 +478,8 @@ function CopyButton({ text }: { text: string }) {
   }
 
   return (
-    <Button onPress={copyText}>
+    <Button size="sm" variant="tertiary" isDisabled={text === ""} onPress={copyText}>
+      {isCopied ? <Check /> : <Copy />}
       {isCopied ? "Copied" : "Copy"}
     </Button>
   );

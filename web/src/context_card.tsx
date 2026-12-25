@@ -1,4 +1,13 @@
-import { Card, Description, Input, Label, TextArea, TextField } from "@heroui/react";
+import {
+  Button,
+  Card,
+  Description,
+  Disclosure,
+  Input,
+  Label,
+  TextArea,
+  TextField,
+} from "@heroui/react";
 
 import type { CorrectionContext } from "./transcription_api";
 
@@ -49,7 +58,7 @@ type ContextFieldProps = {
 
 function ContextField({ label, value, onChange, isMultiline, description }: ContextFieldProps) {
   return (
-    <TextField value={value} onChange={onChange}>
+    <TextField value={value} variant="secondary" onChange={onChange}>
       <Label>{label}</Label>
       {isMultiline ? <TextArea rows={3} /> : <Input />}
       {description === undefined ? null : <Description>{description}</Description>}
@@ -78,38 +87,12 @@ export function ContextCard({ contextForm, onChange }: ContextCardProps) {
           Stands in for the app you are typing in. Every field is optional.
         </Card.Description>
       </Card.Header>
-      <Card.Content className="flex flex-col gap-4">
+      <Card.Content className="gap-4">
         <ContextField
           label="App"
           value={contextForm.app}
           onChange={(value) => changeField("app", value)}
           description="Such as Gmail or Slack."
-        />
-        <ContextField
-          label="Text before the cursor"
-          value={contextForm.text_before_cursor}
-          onChange={(value) => changeField("text_before_cursor", value)}
-          isMultiline
-        />
-        <ContextField
-          label="Selected text"
-          value={contextForm.selected_text}
-          onChange={(value) => changeField("selected_text", value)}
-          isMultiline
-          description="The text that the result will replace."
-        />
-        <ContextField
-          label="Text after the cursor"
-          value={contextForm.text_after_cursor}
-          onChange={(value) => changeField("text_after_cursor", value)}
-          isMultiline
-        />
-        <ContextField
-          label="Other screen text"
-          value={contextForm.screen_text}
-          onChange={(value) => changeField("screen_text", value)}
-          isMultiline
-          description="Other text on screen, such as a chat."
         />
         <ContextField
           label="Vocabulary"
@@ -118,6 +101,44 @@ export function ContextCard({ contextForm, onChange }: ContextCardProps) {
           isMultiline
           description="One name or unusual term per line, the most important first."
         />
+        <Disclosure>
+          <Disclosure.Heading>
+            <Button slot="trigger" size="sm" variant="tertiary">
+              Text on screen
+              <Disclosure.Indicator />
+            </Button>
+          </Disclosure.Heading>
+          <Disclosure.Content>
+            <Disclosure.Body className="flex flex-col gap-4">
+              <ContextField
+                label="Text before the cursor"
+                value={contextForm.text_before_cursor}
+                onChange={(value) => changeField("text_before_cursor", value)}
+                isMultiline
+              />
+              <ContextField
+                label="Selected text"
+                value={contextForm.selected_text}
+                onChange={(value) => changeField("selected_text", value)}
+                isMultiline
+                description="The text that the result will replace."
+              />
+              <ContextField
+                label="Text after the cursor"
+                value={contextForm.text_after_cursor}
+                onChange={(value) => changeField("text_after_cursor", value)}
+                isMultiline
+              />
+              <ContextField
+                label="Other screen text"
+                value={contextForm.screen_text}
+                onChange={(value) => changeField("screen_text", value)}
+                isMultiline
+                description="Other text on screen, such as a chat."
+              />
+            </Disclosure.Body>
+          </Disclosure.Content>
+        </Disclosure>
       </Card.Content>
     </Card>
   );

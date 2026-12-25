@@ -11,8 +11,8 @@ It uses React, HeroUI v3 with its default look, and the auth screens from
 ```text
 src/
 ├── main.tsx               # the login screens around the app, and /connect
-├── app.tsx                # the tabs
-├── transcribe_page.tsx    # recording, pieces and the corrected text
+├── app.tsx                # the sections
+├── transcribe_page.tsx    # recording, and the text before and after correction
 ├── context_card.tsx       # the context that stands in for an app
 ├── piece_recorder.ts      # records in overlapping five-minute pieces
 ├── correct_in_batches.ts  # corrects about 15 minutes of speech per request

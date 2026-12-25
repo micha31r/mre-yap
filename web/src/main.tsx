@@ -10,7 +10,7 @@ const isAppLogin = window.location.pathname === "/connect";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <AuthProvider>
+    <AuthProvider appName="Transcription">
       <RequireAuth>
         {isAppLogin ? <AppLogin appName="Yap" callbackUrl="mreyap://login" /> : <App />}
       </RequireAuth>

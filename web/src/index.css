@@ -1,3 +1,4 @@
 @import "tailwindcss";
 @import "@heroui/styles";
-@source "../../../auth/web/src";
+@import "@fontsource-variable/inter";
+@import "@mre/auth-web/theme.css";

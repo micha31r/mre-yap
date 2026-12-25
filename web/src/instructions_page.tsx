@@ -1,5 +1,5 @@
-import { Button, Card, Description, Label, Spinner, TextArea, TextField } from "@heroui/react";
-import { ErrorAlert, SuccessAlert, useAction } from "@mre/auth-web";
+import { Button, Card, EmptyState, Spinner, TextArea, TextField, toast } from "@heroui/react";
+import { ErrorAlert, PageHeader, useAction } from "@mre/auth-web";
 import { useEffect, useState } from "react";
 
 import { loadInstructions, saveInstructions } from "./transcription_api";
@@ -9,7 +9,6 @@ import type { UserInstructions } from "./transcription_api";
 export function InstructionsPage() {
   const [savedInstructions, setSavedInstructions] = useState<UserInstructions | null>(null);
   const [draft, setDraft] = useState("");
-  const [notice, setNotice] = useState<string | null>(null);
   const loading = useAction();
   const saving = useAction();
 
@@ -23,11 +22,9 @@ export function InstructionsPage() {
   }, []);
 
   function save(instructions: string, successMessage: string) {
-    setNotice(null);
-
     saving.run(async () => {
       showInstructions(await saveInstructions(instructions));
-      setNotice(successMessage);
+      toast.success(successMessage);
     });
   }
 
@@ -36,7 +33,7 @@ export function InstructionsPage() {
   }
 
   if (savedInstructions === null) {
-    return <Spinner />;
+    return <Spinner className="mx-auto" />;
   }
 
   const defaultInstructions = savedInstructions.default_instructions;
@@ -47,21 +44,28 @@ export function InstructionsPage() {
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <Card>
-        <Card.Header>
-          <Card.Title>Your instructions</Card.Title>
-          <Card.Description>{appliedNow}</Card.Description>
-        </Card.Header>
-        <Card.Content className="flex flex-col gap-4">
-          <TextField value={draft} onChange={setDraft}>
-            <Label>Your own instructions for the LLM</Label>
-            <TextArea rows={12} />
-            <Description>They replace the default completely, for every correction.</Description>
-          </TextField>
-          <ErrorAlert error={saving.error} />
-          <SuccessAlert message={notice} />
-          <div className="flex flex-wrap gap-2">
+    <div className="flex flex-col gap-6">
+      <PageHeader title="Instructions" description={appliedNow} />
+      <ErrorAlert error={saving.error} />
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card>
+          <Card.Header>
+            <Card.Title>Your own instructions</Card.Title>
+            <Card.Description>
+              They replace the default completely, for every correction.
+            </Card.Description>
+          </Card.Header>
+          <Card.Content>
+            <TextField
+              aria-label="Your own instructions"
+              value={draft}
+              variant="secondary"
+              onChange={setDraft}
+            >
+              <TextArea rows={14} placeholder="Such as: write in British English." />
+            </TextField>
+          </Card.Content>
+          <Card.Footer className="flex-wrap gap-2">
             <Button
               isPending={saving.isPending}
               onPress={() => save(draft, "Your instructions are saved.")}
@@ -69,39 +73,39 @@ export function InstructionsPage() {
               Save
             </Button>
             <Button
-              variant="secondary"
+              variant="tertiary"
+              isDisabled={saving.isPending || savedInstructions.instructions === ""}
+              onPress={() => save("", "The default instructions apply again.")}
+            >
+              Go back to the default
+            </Button>
+          </Card.Footer>
+        </Card>
+        <Card>
+          <Card.Header>
+            <Card.Title>Default instructions</Card.Title>
+            <Card.Description>
+              An admin sets these for every user without their own.
+            </Card.Description>
+          </Card.Header>
+          <Card.Content>
+            {defaultInstructions === "" ? (
+              <EmptyState>An admin has not set default instructions yet.</EmptyState>
+            ) : (
+              <p className="text-sm whitespace-pre-wrap">{defaultInstructions}</p>
+            )}
+          </Card.Content>
+          <Card.Footer>
+            <Button
+              variant="tertiary"
               isDisabled={defaultInstructions === ""}
               onPress={() => setDraft(defaultInstructions)}
             >
-              Start from the default
+              Copy into your own
             </Button>
-            <Button
-              variant="secondary"
-              isDisabled={saving.isPending}
-              onPress={() => save("", "The default instructions apply again.")}
-            >
-              Use the default
-            </Button>
-          </div>
-        </Card.Content>
-      </Card>
-      <Card>
-        <Card.Header>
-          <Card.Title>Default instructions</Card.Title>
-          <Card.Description>
-            An admin sets these for every user without their own.
-          </Card.Description>
-        </Card.Header>
-        <Card.Content>
-          {defaultInstructions === "" ? (
-            <p>An admin has not set default instructions yet.</p>
-          ) : (
-            <TextField isReadOnly value={defaultInstructions} aria-label="Default instructions">
-              <TextArea rows={12} />
-            </TextField>
-          )}
-        </Card.Content>
-      </Card>
+          </Card.Footer>
+        </Card>
+      </div>
     </div>
   );
 }
