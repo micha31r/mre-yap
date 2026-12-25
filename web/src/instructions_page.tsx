@@ -39,7 +39,7 @@ export function InstructionsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Instructions" description="How Yap writes your text." />
+      <PageHeader title="Instructions" description="Help Yap correct mistakes and improve dictation accuracy." />
       <InstructionsCard
         label="Instructions"
         instructions={isDefault ? defaultInstructions : saved.instructions}
