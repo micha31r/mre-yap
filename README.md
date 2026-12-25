@@ -47,8 +47,8 @@ Hold the hotkey to speak, and let go to finish.
 | The app does not say   | It is pasted and also waits in the widget  |
 | Moved since letting go | It waits in the widget to be copied        |
 
-The last 10 texts stay in Yap until it quits or you log out. Yap needs two
-permissions:
+The last 100 texts stay on the Mac until you clear them or log out. Yap needs
+two permissions:
 
 | Permission    | Why                                                        |
 | ------------- | ---------------------------------------------------------- |

@@ -36,6 +36,8 @@ final class DictationController {
     // The latest loudness of the voice, oldest first.
     private(set) var levels = LevelBars.emptyLevels
 
+    private(set) var startDate = Date.now
+
     @ObservationIgnored var onPhaseChange: (Phase) -> Void = { _ in }
 
     // A shorter press is a slip.
@@ -55,6 +57,9 @@ final class DictationController {
     private let system: System
 
     @ObservationIgnored private var dictation: Dictation?
+
+    // The window shows the text itself, so it is not pasted anywhere.
+    @ObservationIgnored private var isInWindow = false
 
     // Set when the person lets go of the hotkey.
     @ObservationIgnored private var focusSearch: Task<FocusedElement?, Never>?
@@ -82,6 +87,10 @@ final class DictationController {
                 cancel()
             }
         }
+    }
+
+    func startInWindow() {
+        start(inWindow: true)
     }
 
     func finish() {
@@ -125,7 +134,7 @@ final class DictationController {
         phase = .idle
     }
 
-    private func start() {
+    private func start(inWindow: Bool = false) {
         if phase == .listening || phase == .working {
             NSSound.beep()
             return
@@ -145,7 +154,9 @@ final class DictationController {
 
         let newDictation = Dictation(session: session, vocabulary: preferences.vocabulary)
         dictation = newDictation
+        isInWindow = inWindow
         focusSearch = nil
+        startDate = .now
         levels = LevelBars.emptyLevels
         phase = .listening
         work = Task { await record(newDictation) }
@@ -204,7 +215,13 @@ final class DictationController {
                 return
             }
 
-            await place(result, focus: focus, context: context)
+            recentTexts.add(result)
+
+            if isInWindow {
+                dismiss()
+            } else {
+                await place(result, focus: focus, context: context)
+            }
         } catch is CancellationError {
             return
         } catch {
@@ -222,7 +239,6 @@ final class DictationController {
         context: CorrectionContext
     ) async {
         let text = result.text
-        recentTexts.add(result)
         let currentFocus = await system.findFocus()
 
         // The person may cancel, or move to another text box, before the text is ready.

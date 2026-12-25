@@ -12,6 +12,7 @@ nonisolated extension Color {
     static let faded = Color(light: 0x71717A, dark: 0xA4A4A4)
     static let brand = Color(light: 0xD110C4, dark: 0xF856E8)
     static let onBrand = Color(light: 0xFFFFFF, dark: 0x161616)
+    static let stop = Color(light: 0xFF383C, dark: 0xDB3B3E)
     static let danger = Color(light: 0xA43433, dark: 0xE6746D)
 
     private init(light: Int, dark: Int) {
@@ -41,7 +42,9 @@ struct PillButtonStyle: ButtonStyle {
     enum Look {
         case brand
         case plain
+        case quiet
         case danger
+        case stop
     }
 
     #if os(macOS)
@@ -72,8 +75,12 @@ struct PillButtonStyle: ButtonStyle {
             .onBrand
         case .plain:
             .ink
+        case .quiet:
+            .faded
         case .danger:
             .danger
+        case .stop:
+            .white
         }
     }
 
@@ -83,8 +90,12 @@ struct PillButtonStyle: ButtonStyle {
             .brand
         case .plain:
             .fill
+        case .quiet:
+            .clear
         case .danger:
             .danger.opacity(0.15)
+        case .stop:
+            .stop
         }
     }
 }

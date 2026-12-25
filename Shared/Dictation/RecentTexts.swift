@@ -28,7 +28,7 @@ final class RecentTexts {
 
     private let maximumCount: Int
 
-    init(maximumCount: Int = 10, file: URL? = nil) {
+    init(maximumCount: Int = 100, file: URL? = nil) {
         self.maximumCount = maximumCount
         self.file = file
         let saved = file.flatMap { try? Data(contentsOf: $0) }

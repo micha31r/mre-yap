@@ -19,6 +19,12 @@ final class Preferences {
             defaults.set(microphoneID, forKey: "microphoneID")
         }
     }
+
+    var theme: AppTheme {
+        didSet {
+            defaults.set(theme.rawValue, forKey: "theme")
+        }
+    }
     #endif
 
     var usesNearbyText: Bool {
@@ -54,6 +60,7 @@ final class Preferences {
         }
         hotkey = savedHotkey ?? .fn
         microphoneID = defaults.string(forKey: "microphoneID")
+        theme = defaults.string(forKey: "theme").flatMap(AppTheme.init) ?? .system
         #endif
         usesNearbyText = defaults.object(forKey: "usesNearbyText") as? Bool ?? true
         vocabularyText = defaults.string(forKey: "vocabularyText") ?? ""

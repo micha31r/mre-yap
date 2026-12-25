@@ -12,7 +12,7 @@ struct SettingsPage: View {
         @Bindable var preferences = model.preferences
 
         PageColumn(title: "Settings") {
-            VStack(spacing: 16) {
+            SettingsSection(title: "Dictation") {
                 HotkeyRow(model: model)
                 Divider()
                 SettingRow(title: "Microphone") {
@@ -23,10 +23,15 @@ struct SettingsPage: View {
                     Toggle("Use nearby text", isOn: $preferences.usesNearbyText)
                         .settingSwitch()
                 }
-                Divider()
+            }
+            SettingsSection(title: "Appearance") {
+                SettingRow(title: "Theme") {
+                    ThemePicker(model: model)
+                }
+            }
+            SettingsSection(title: "General") {
                 LoginItemRow()
             }
-            .card()
         }
         .onReceive(NotificationCenter.default.publisher(for: .AVCaptureDeviceWasConnected)) { _ in
             microphones = Microphones.list()
@@ -34,6 +39,25 @@ struct SettingsPage: View {
         .onReceive(NotificationCenter.default.publisher(for: .AVCaptureDeviceWasDisconnected)) { _ in
             microphones = Microphones.list()
         }
+    }
+}
+
+
+private struct SettingsSection<Content: View>: View {
+    let title: String
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(title)
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
+            VStack(spacing: 16) {
+                content
+            }
+            .card()
+        }
+        .padding(.top, 8)
     }
 }
 
@@ -90,6 +114,22 @@ private struct MicrophoneMenu: View {
         }
 
         return microphones.first { $0.uniqueID == selectedID }?.localizedName ?? "Not connected"
+    }
+}
+
+
+private struct ThemePicker: View {
+    let model: AppModel
+
+    var body: some View {
+        Picker("Theme", selection: Binding(get: { model.preferences.theme }, set: model.changeTheme)) {
+            ForEach(AppTheme.allCases, id: \.self) { theme in
+                Text(theme.rawValue.capitalized)
+            }
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .fixedSize()
     }
 }
 

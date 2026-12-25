@@ -20,7 +20,7 @@ private struct MenuContent: View {
     var body: some View {
         Button("Open Yap", action: model.openWindow)
         Menu("Copy a recent text") {
-            ForEach(model.recentTexts.texts) { text in
+            ForEach(model.recentTexts.texts.prefix(10)) { text in
                 Button(shorten(text.text)) {
                     Paster.copy(text.text)
                 }

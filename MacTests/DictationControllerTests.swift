@@ -90,6 +90,20 @@ struct DictationControllerTests {
         #expect(controller.phase == .text("Corrected.", note: "Pasted. Copy it if it is missing."))
     }
 
+    @Test func aRecordingFromTheWindowOnlyGoesToTheHistory() async throws {
+        mac.focus = makeFocus(.unknown)
+        let controller = mac.makeController(session: makeServer().makeSession())
+        controller.startInWindow()
+        try await Task.sleep(for: .milliseconds(350))
+        controller.finish()
+
+        try await waitUntil { mac.recentTexts.texts.map(\.text) == ["Corrected."] }
+        #expect(controller.phase == .idle)
+
+        try await dictate(with: controller)
+        try await waitUntil { mac.pastedTexts == ["Corrected."] }
+    }
+
     @Test func theTranscriptIsUsedWhenCorrectingFails() async throws {
         mac.focus = makeFocus(.textBox)
         let server = makeServer(correction: .init(status: 502))

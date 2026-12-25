@@ -2,7 +2,7 @@ import SwiftUI
 
 
 enum Page {
-    case home
+    case transcribe
     case instructions
     case usage
     case settings
@@ -12,23 +12,23 @@ enum Page {
 struct MainView: View {
     let model: AppModel
 
-    @State private var page = Page.home
+    @State private var page = Page.transcribe
 
     var body: some View {
         Group {
             if model.session.isLoggedIn {
                 HStack(spacing: 0) {
                     Sidebar(model: model, page: $page)
-                    Color.line
-                        .frame(width: 1)
                     openPage
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(Color.page)
                 }
             } else {
                 LoginView(session: model.session, preferences: model.preferences)
+                    .background(Color.page)
             }
         }
         .foregroundStyle(Color.ink)
-        .background(Color.page)
         .tint(.brand)
         .ignoresSafeArea()
         .task(id: model.session.token) {
@@ -43,8 +43,8 @@ struct MainView: View {
     @ViewBuilder
     private var openPage: some View {
         switch page {
-        case .home:
-            HomePage(model: model, page: $page)
+        case .transcribe:
+            TranscribePage(model: model)
         case .instructions:
             InstructionsPage(editor: model.instructionsEditor, preferences: model.preferences)
         case .usage:
@@ -68,11 +68,20 @@ struct PageColumn<Content: View>: View {
                 PageHeader(title: title, description: description)
                 content
             }
-            .frame(maxWidth: 540, alignment: .leading)
-            .padding(.horizontal, 32)
-            .padding(.vertical, 48)
-            .frame(maxWidth: .infinity)
+            .pageColumn()
         }
+    }
+}
+
+
+extension View {
+    func pageColumn(topPadding: CGFloat = 48, bottomPadding: CGFloat = 48) -> some View {
+        self
+            .frame(maxWidth: 672, alignment: .leading)
+            .padding(.horizontal, 32)
+            .padding(.top, topPadding)
+            .padding(.bottom, bottomPadding)
+            .frame(maxWidth: .infinity)
     }
 }
 

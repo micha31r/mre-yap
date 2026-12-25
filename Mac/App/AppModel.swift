@@ -6,7 +6,7 @@ import SwiftUI
 final class AppModel {
     let preferences = Preferences()
     let permissions = Permissions()
-    let recentTexts = RecentTexts()
+    let recentTexts: RecentTexts
     let session: Session
     let accountStatus: AccountStatus
     let instructionsEditor: InstructionsEditor
@@ -16,7 +16,12 @@ final class AppModel {
     private lazy var mainWindow = MainWindow(model: self)
 
     init() {
-        let tokenStore = TokenStore(service: Bundle.main.bundleIdentifier ?? "to.mre.yap")
+        let bundleID = Bundle.main.bundleIdentifier ?? "to.mre.yap"
+        let folder = URL.applicationSupportDirectory.appending(path: bundleID)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        recentTexts = RecentTexts(file: folder.appending(path: "texts.json"))
+
+        let tokenStore = TokenStore(service: bundleID)
         session = Session(server: preferences.server, tokenStore: tokenStore)
         accountStatus = AccountStatus(session: session)
         instructionsEditor = InstructionsEditor(session: session)
@@ -33,6 +38,8 @@ final class AppModel {
     }
 
     func start() {
+        NSApplication.shared.appearance = preferences.theme.appearance
+
         let widget = WidgetPanel(
             controller: controller,
             preferences: preferences,
@@ -79,6 +86,11 @@ final class AppModel {
     func changeHotkey(to hotkey: Hotkey) {
         preferences.hotkey = hotkey
         hotkeyMonitor.updateTracker { $0.hotkey = hotkey }
+    }
+
+    func changeTheme(to theme: AppTheme) {
+        preferences.theme = theme
+        NSApplication.shared.appearance = theme.appearance
     }
 
     // macOS does not tell an app when the person changes its permissions.

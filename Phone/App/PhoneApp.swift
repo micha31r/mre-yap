@@ -27,10 +27,7 @@ final class PhoneModel {
         session = Session(server: preferences.server, tokenStore: TokenStore(service: "to.mre.yap"))
         accountStatus = AccountStatus(session: session)
         instructionsEditor = InstructionsEditor(session: session)
-        recentTexts = RecentTexts(
-            maximumCount: 100,
-            file: URL.documentsDirectory.appending(path: "texts.json")
-        )
+        recentTexts = RecentTexts(file: URL.documentsDirectory.appending(path: "texts.json"))
         dictation = PhoneDictation(session: session, preferences: preferences, recentTexts: recentTexts)
     }
 

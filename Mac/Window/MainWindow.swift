@@ -13,7 +13,7 @@ final class MainWindow: NSObject, NSWindowDelegate {
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
         window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
-        window.setContentSize(CGSize(width: 860, height: 600))
+        window.setContentSize(CGSize(width: 960, height: 660))
         window.contentMinSize = CGSize(width: 680, height: 480)
         window.isReleasedWhenClosed = false
         window.center()
