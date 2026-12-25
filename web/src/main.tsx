@@ -15,7 +15,7 @@ createRoot(document.getElementById("root")!).render(
     <AuthProvider appName="Yap">
       {isAppLogin ? (
         <RequireAuth>
-          <AppLogin appName="Yap for Mac" callbackUrl="mreyap://login" />
+          <AppLogin appName="Yap" callbackUrl="mreyap://login" />
         </RequireAuth>
       ) : (
         <RequireAuth home={<HomePage downloadUrl={DOWNLOAD_URL} onLogIn={openLogIn} />}>
