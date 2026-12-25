@@ -5,9 +5,8 @@ from deepgram.core.api_error import ApiError
 from deepgram.errors import BadRequestError
 from httpx2 import Request
 
-from app.schemas import Context
 from app.services import metrics, usage
-from app.services.correct_transcripts import BUILT_IN_INSTRUCTIONS, correct_transcripts
+from app.services.correct_transcripts import BUILT_IN_INSTRUCTIONS
 from app.services.instructions import BUNDLED_INSTRUCTIONS
 
 
@@ -53,11 +52,6 @@ def test_transcripts_are_corrected_together_with_the_context(client, session_tok
         "transcripts": ["um let's meet Jon", "meet Jon at three"],
     }
     assert read_llm_input(llm) == expected_input
-
-
-def test_half_an_emoji_is_replaced(llm):
-    correct_transcripts(["hello \ud83d"], Context(), instructions="")
-    assert read_llm_input(llm)["transcripts"] == ["hello ?"]
 
 
 def test_model_and_effort_come_from_the_settings(client, session_token, llm, monkeypatch):
@@ -214,6 +208,9 @@ def test_the_admin_sets_the_default_and_users_can_replace_it(client, llm):
     assert client.send("PUT", path, alice_token, json=default).status_code == 403
     assert client.send("PUT", path, admin_token, json=default).json() == default
     assert client.send("GET", "/v1/admin/instructions", admin_token).json() == default
+
+    null_character = {"instructions": "\0"}
+    assert client.send("PUT", path, admin_token, json=null_character).status_code == 422
 
     own = {"instructions": "Alice's own."}
     expected = {

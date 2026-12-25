@@ -57,9 +57,6 @@ def correct_transcripts(transcripts: list[str], context: Context, instructions: 
     }
     message = json.dumps(llm_input, ensure_ascii=False)
 
-    # An app that cuts text inside an emoji sends half of it, which cannot be encoded.
-    message = message.encode(errors="replace").decode()
-
     transcript_characters = sum(len(transcript) for transcript in transcripts)
     most_tokens = THINKING_TOKENS + TOKENS_PER_CHARACTER * transcript_characters
 

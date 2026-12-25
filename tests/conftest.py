@@ -8,7 +8,8 @@ from deepgram.core.unchecked_base_model import construct_type
 from deepgram.listen.v1.media.client import MediaClient
 from deepgram.types import ListenV1Response
 from fastapi.testclient import TestClient
-from mre_auth import emails
+from mre_auth import accounts
+from mre_auth.database import connect_to_database
 from psycopg.conninfo import make_conninfo
 
 from app.main import app
@@ -20,9 +21,8 @@ SERVICE_TABLES = sorted((SERVICE_FOLDER / "database").iterdir())
 
 
 class TranscriptionClient:
-    def __init__(self, sent_emails):
+    def __init__(self):
         self.http = TestClient(app)
-        self.sent_emails = sent_emails
 
     def send(self, method, path, key=None, **options):
         headers = {}
@@ -33,18 +33,9 @@ class TranscriptionClient:
         return self.http.request(method, path, headers=headers, **options)
 
     def log_in_as_new_account(self, email):
-        credentials = {
-            "email": email,
-            "password": "a long password",
-        }
-        self.send("POST", "/v1/signup", json=credentials)
-        confirmation = {
-            "email": email,
-            "code": self.sent_emails[-1].split("\n\n")[1],
-        }
-        self.send("POST", "/v1/email/confirm", json=confirmation)
-        response = self.send("POST", "/v1/login", json=credentials)
-        return response.json()["session_token"]
+        with connect_to_database() as connection:
+            account_id = accounts.sign_up(connection, email, "a long password")
+            return accounts.create_session(connection, account_id)
 
     def transcribe(self, session_token, vocabulary=()):
         files = {"audio": b"recording"}
@@ -122,21 +113,12 @@ class FakeLLM:
 def client(monkeypatch):
     """
     Create empty tables in their own Postgres schema, so that the tests leave
-    any other tables in the database alone. Confirmation emails of new accounts
-    are collected instead of sent.
+    any other tables in the database alone.
     """
-    sent_emails = []
-
-    def collect_email(to_address, subject, text):
-        sent_emails.append(text)
-
-    monkeypatch.setenv("APP_NAME", "Transcription")
-    monkeypatch.delenv("SIGN_UP", raising=False)
     monkeypatch.delenv("DAILY_AUDIO_MINUTES", raising=False)
     monkeypatch.delenv("DAILY_CORRECTION_CHARACTERS", raising=False)
     monkeypatch.delenv("TELEMETRY_URL", raising=False)
     monkeypatch.delenv("TELEMETRY_SERVICE_KEY", raising=False)
-    emails.set_email_sender(collect_email)
 
     database_url = make_conninfo(
         os.environ["TEST_DATABASE_URL"],
@@ -151,10 +133,8 @@ def client(monkeypatch):
         for file in [*AUTH_TABLES, *SERVICE_TABLES]:
             connection.execute(file.read_bytes())
 
-        yield TranscriptionClient(sent_emails)
+        yield TranscriptionClient()
         connection.execute("DROP SCHEMA transcription_test CASCADE")
-
-    emails.set_email_sender(emails.send_email_with_smtp)
 
 
 @pytest.fixture

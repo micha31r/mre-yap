@@ -1,7 +1,6 @@
 from typing import Annotated
-from uuid import UUID
 
-from mre_auth.schemas import Name
+from mre_auth.schemas import Text
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
@@ -12,7 +11,7 @@ LONGEST_TRANSCRIPTS_CHARACTERS = 50_000
 # The LLM is paid by the length of what it reads.
 ContextText = Annotated[str, Field(max_length=20_000)]
 VocabularyTerm = Annotated[str, Field(min_length=1, max_length=100)]
-Instructions = Annotated[str, Field(max_length=10_000)]
+Instructions = Annotated[Text, Field(max_length=10_000)]
 Vocabulary = Annotated[list[VocabularyTerm], Field(max_length=500)]
 
 
