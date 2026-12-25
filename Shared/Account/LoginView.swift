@@ -13,36 +13,31 @@ struct LoginView: View {
     @State private var serverText = ""
 
     var body: some View {
-        VStack(spacing: 0) {
-            Spacer()
-            VStack(spacing: 20) {
-                Orb(isMoving: true)
-                    .frame(width: 56)
-                Text("Log in to Yap")
-                    .font(.title2.weight(.semibold))
-                Button {
-                    Task { await logIn() }
-                } label: {
-                    Text("Log in")
-                        .frame(maxWidth: .infinity)
+        VStack(spacing: 24) {
+            Orb(isMoving: true)
+                .frame(width: 88)
+                .contentShape(.rect)
+                .contextMenu {
+                    Button("Change server…") {
+                        serverText = session.server.absoluteString
+                        isChoosingServer = true
+                    }
+                    .disabled(isLoggingIn)
                 }
-                .buttonStyle(.pill(.brand))
-                .keyboardShortcut(.defaultAction)
-                .disabled(isLoggingIn)
-                ErrorText(message: errorMessage)
+            Text("Log in to Yap")
+                .font(.title.weight(.semibold))
+            Button {
+                Task { await logIn() }
+            } label: {
+                Text("Log in")
+                    .frame(maxWidth: .infinity)
             }
-            .card(padding: 24)
-            .frame(maxWidth: 320)
-            Spacer()
-            Button(session.server.host() ?? "Server") {
-                serverText = session.server.absoluteString
-                isChoosingServer = true
-            }
-            .buttonStyle(.plain)
-            .font(.callout)
-            .foregroundStyle(Color.faded)
+            .buttonStyle(.pill(.brand))
+            .keyboardShortcut(.defaultAction)
             .disabled(isLoggingIn)
+            ErrorText(message: errorMessage)
         }
+        .frame(maxWidth: 240)
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .alert("Server", isPresented: $isChoosingServer) {

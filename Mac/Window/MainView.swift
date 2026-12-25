@@ -12,13 +12,11 @@ enum Page {
 struct MainView: View {
     let model: AppModel
 
-    @State private var page = Page.transcribe
-
     var body: some View {
         Group {
             if model.session.isLoggedIn {
                 HStack(spacing: 0) {
-                    Sidebar(model: model, page: $page)
+                    Sidebar(model: model)
                     openPage
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .background(Color.page)
@@ -42,7 +40,7 @@ struct MainView: View {
 
     @ViewBuilder
     private var openPage: some View {
-        switch page {
+        switch model.page {
         case .transcribe:
             TranscribePage(model: model)
         case .instructions:
@@ -75,7 +73,8 @@ struct PageColumn<Content: View>: View {
 
 
 extension View {
-    func pageColumn(topPadding: CGFloat = 48, bottomPadding: CGFloat = 48) -> some View {
+    // From the top, the title is level with the logo in the sidebar.
+    func pageColumn(topPadding: CGFloat = 32, bottomPadding: CGFloat = 32) -> some View {
         self
             .frame(maxWidth: 672, alignment: .leading)
             .padding(.horizontal, 32)
@@ -91,9 +90,10 @@ struct PageHeader: View {
     var description: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 0) {
             Text(title)
                 .font(.title2.weight(.semibold))
+                .frame(minHeight: 32)
                 .accessibilityAddTraits(.isHeader)
 
             if let description {

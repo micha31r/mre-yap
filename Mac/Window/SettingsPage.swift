@@ -28,6 +28,10 @@ struct SettingsPage: View {
                 SettingRow(title: "Theme") {
                     ThemePicker(model: model)
                 }
+                Divider()
+                SettingRow(title: "Icon") {
+                    IconPicker(model: model)
+                }
             }
             SettingsSection(title: "General") {
                 LoginItemRow()

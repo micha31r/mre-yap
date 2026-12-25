@@ -17,11 +17,14 @@ struct SettingsPage: View {
                             KeyboardPage()
                         }
                         NavigationLink("Instructions") {
-                            InstructionsCard(editor: model.instructionsEditor)
-                                .task {
-                                    await model.instructionsEditor.load()
-                                }
-                                .settingPage("Instructions")
+                            VStack(alignment: .trailing, spacing: 12) {
+                                InstructionsCard(editor: model.instructionsEditor)
+                                InstructionsButtons(editor: model.instructionsEditor)
+                            }
+                            .task {
+                                await model.instructionsEditor.load()
+                            }
+                            .settingPage("Instructions")
                         }
                         NavigationLink("Names and terms") {
                             VStack(alignment: .leading, spacing: 12) {

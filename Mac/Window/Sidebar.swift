@@ -4,7 +4,6 @@ import SwiftUI
 
 struct Sidebar: View {
     let model: AppModel
-    @Binding var page: Page
 
     @AppStorage("isSidebarCollapsed") private var isCollapsed = false
 
@@ -28,30 +27,30 @@ struct Sidebar: View {
             .padding(.leading, isCollapsed ? 0 : 10)
             .padding(.bottom, 12)
 
-            SidebarButton(title: "Transcribe", isCollapsed: isCollapsed, isOpen: page == .transcribe) {
+            SidebarButton(title: "Transcribe", isCollapsed: isCollapsed, isOpen: model.page == .transcribe) {
                 Image(systemName: "mic")
             } action: {
-                page = .transcribe
+                model.page = .transcribe
             }
-            SidebarButton(title: "Instructions", isCollapsed: isCollapsed, isOpen: page == .instructions) {
+            SidebarButton(title: "Instructions", isCollapsed: isCollapsed, isOpen: model.page == .instructions) {
                 Image(systemName: "pencil.line")
             } action: {
-                page = .instructions
+                model.page = .instructions
             }
 
             Spacer()
 
-            SidebarButton(title: "Usage", isCollapsed: isCollapsed, isOpen: page == .usage) {
+            SidebarButton(title: "Usage", isCollapsed: isCollapsed, isOpen: model.page == .usage) {
                 UsageRing(usage: model.accountStatus.usage)
                     .frame(width: 15, height: 15)
             } action: {
-                page = .usage
+                model.page = .usage
             }
             .help(usageSummary)
-            AccountMenu(model: model, isCollapsed: isCollapsed, page: $page)
+            AccountMenu(model: model, isCollapsed: isCollapsed)
         }
         // The window's buttons are above, and the collapsed sidebar is as wide as they are.
-        .padding(.top, 40)
+        .padding(.top, 30)
         .padding([.horizontal, .bottom], 8)
         .frame(width: isCollapsed ? 78 : 224)
         .background(Glass())
@@ -137,20 +136,19 @@ private struct SidebarLabel<Icon: View>: View {
 private struct AccountMenu: View {
     let model: AppModel
     let isCollapsed: Bool
-    @Binding var page: Page
 
     @State private var isHovered = false
 
     var body: some View {
         Menu {
             Button("Settings", systemImage: "gearshape") {
-                page = .settings
+                model.page = .settings
             }
             Button("Log out", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
                 Task { await model.logOut() }
             }
         } label: {
-            SidebarLabel(title: email, isCollapsed: isCollapsed, isHighlighted: page == .settings || isHovered) {
+            SidebarLabel(title: email, isCollapsed: isCollapsed, isHighlighted: model.page == .settings || isHovered) {
                 Text(email.prefix(1).uppercased())
                     .font(.caption.weight(.semibold))
                     .frame(width: 24, height: 24)

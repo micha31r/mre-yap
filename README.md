@@ -75,9 +75,9 @@ without opening the app. The keyboard needs Full Access to reach the app.
 
 Open `Yap.xcodeproj` in Xcode 27 or later, and run the `Yap` scheme for the Mac
 or `YapPhone` for the iPhone. The Mac's debug build is a separate app, "Yap
-Debug", with its own settings and permissions. The address under the login
-button can point the Mac app at a service that runs on `localhost`. Logging in
-on an iPhone needs an https address, because Safari keeps no login without it.
+Debug", with its own settings and permissions. To use a service that runs on
+`localhost`, right-click the logo on the login screen. Logging in on an iPhone
+needs an https address, because Safari keeps no login without it.
 
 Run the tests:
 

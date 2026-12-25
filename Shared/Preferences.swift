@@ -25,6 +25,12 @@ final class Preferences {
             defaults.set(theme.rawValue, forKey: "theme")
         }
     }
+
+    var icon: AppIcon {
+        didSet {
+            defaults.set(icon.rawValue, forKey: "icon")
+        }
+    }
     #endif
 
     var usesNearbyText: Bool {
@@ -61,6 +67,7 @@ final class Preferences {
         hotkey = savedHotkey ?? .fn
         microphoneID = defaults.string(forKey: "microphoneID")
         theme = defaults.string(forKey: "theme").flatMap(AppTheme.init) ?? .system
+        icon = defaults.string(forKey: "icon").flatMap(AppIcon.init) ?? .standard
         #endif
         usesNearbyText = defaults.object(forKey: "usesNearbyText") as? Bool ?? true
         vocabularyText = defaults.string(forKey: "vocabularyText") ?? ""

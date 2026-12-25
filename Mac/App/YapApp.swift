@@ -10,6 +10,29 @@ struct YapApp: App {
         MenuBarExtra("Yap", image: "Logo") {
             MenuContent(model: appDelegate.model)
         }
+        .commands {
+            CommandGroup(replacing: .appSettings) {
+                SettingsButton(model: appDelegate.model)
+            }
+            CommandGroup(before: .windowSize) {
+                Button("Close") {
+                    NSApplication.shared.keyWindow?.performClose(nil)
+                }
+                .keyboardShortcut("w")
+            }
+            CommandGroup(replacing: .help) {
+            }
+        }
+    }
+}
+
+
+private struct SettingsButton: View {
+    let model: AppModel
+
+    var body: some View {
+        Button("Settings…", action: model.openSettings)
+            .keyboardShortcut(",")
     }
 }
 
@@ -19,6 +42,7 @@ private struct MenuContent: View {
 
     var body: some View {
         Button("Open Yap", action: model.openWindow)
+        SettingsButton(model: model)
         Menu("Copy a recent text") {
             ForEach(model.recentTexts.texts.prefix(10)) { text in
                 Button(shorten(text.text)) {

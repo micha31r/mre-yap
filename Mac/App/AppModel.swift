@@ -1,9 +1,12 @@
 import AppKit
-import SwiftUI
+import Observation
 
 
 /// Creates the parts of the app and connects them.
+@Observable
 final class AppModel {
+    var page = Page.transcribe
+
     let preferences = Preferences()
     let permissions = Permissions()
     let recentTexts: RecentTexts
@@ -13,7 +16,7 @@ final class AppModel {
     let controller: DictationController
     let hotkeyMonitor: HotkeyMonitor
 
-    private lazy var mainWindow = MainWindow(model: self)
+    @ObservationIgnored private lazy var mainWindow = MainWindow(model: self)
 
     init() {
         let bundleID = Bundle.main.bundleIdentifier ?? "to.mre.yap"
@@ -75,9 +78,18 @@ final class AppModel {
 
     func openWindow() {
         mainWindow.open()
+
+        // The app is only in the Dock while the window is open.
+        preferences.icon.apply()
+    }
+
+    func openSettings() {
+        page = .settings
+        openWindow()
     }
 
     func logOut() async {
+        page = .transcribe
         controller.handle(.cancelled)
         recentTexts.deleteAll()
         await session.logOut()
@@ -91,6 +103,11 @@ final class AppModel {
     func changeTheme(to theme: AppTheme) {
         preferences.theme = theme
         NSApplication.shared.appearance = theme.appearance
+    }
+
+    func changeIcon(to icon: AppIcon) {
+        preferences.icon = icon
+        icon.apply()
     }
 
     // macOS does not tell an app when the person changes its permissions.

@@ -6,12 +6,22 @@ struct InstructionsPage: View {
     let preferences: Preferences
 
     var body: some View {
-        PageColumn(title: "Instructions", description: "Help Yap correct mistakes and improve dictation accuracy.") {
-            InstructionsCard(editor: editor, height: 300)
+        VStack(alignment: .leading, spacing: 20) {
+            HStack(alignment: .top) {
+                PageHeader(
+                    title: "Instructions",
+                    description: "Help Yap correct mistakes and improve dictation accuracy."
+                )
+                Spacer()
+                InstructionsButtons(editor: editor)
+                    .fixedSize()
+            }
+            InstructionsCard(editor: editor)
             PageHeader(title: "Names and terms", description: "One on each line.")
-                .padding(.top, 12)
-            VocabularyCard(preferences: preferences, height: 120)
+            VocabularyCard(preferences: preferences)
+                .frame(height: 96)
         }
+        .pageColumn()
         .task {
             await editor.load()
         }

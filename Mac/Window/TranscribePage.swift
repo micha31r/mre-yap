@@ -170,7 +170,7 @@ private struct PermissionButton: View {
                 .frame(height: 32)
         } else {
             Button("Allow", action: request)
-                .buttonStyle(.pill(.brand))
+                .buttonStyle(.pill())
         }
     }
 }
