@@ -33,11 +33,6 @@ struct UsagePage: View {
                 Text("Resets at \(UsageDay.nextReset(after: .now).formatted(date: .omitted, time: .shortened)).")
             }
         }
-        .toolbar {
-            Button("Refresh", systemImage: "arrow.clockwise") {
-                Task { await load() }
-            }
-        }
         .task(id: session.token) {
             await load()
         }

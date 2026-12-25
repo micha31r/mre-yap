@@ -38,7 +38,7 @@ final class Preferences {
         }
     }
 
-    @ObservationIgnored private let defaults: UserDefaults
+    private let defaults: UserDefaults
 
     var vocabulary: [String] {
         Self.readTerms(vocabularyText)

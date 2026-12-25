@@ -8,16 +8,12 @@ nonisolated struct TranscriptionService: Sendable {
     let token: String?
     var urlSession = makeURLSession()
 
-    // The service allows itself five minutes for a long correction.
-    private static let timeoutSeconds: TimeInterval = 300
-
     // Pages and errors never go to disk, and the session cookie that the service also
     // sets is ignored.
     static func makeURLSession(protocolClasses: [AnyClass] = []) -> URLSession {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.httpShouldSetCookies = false
         configuration.httpCookieAcceptPolicy = .never
-        configuration.timeoutIntervalForRequest = timeoutSeconds
         configuration.protocolClasses = protocolClasses + (configuration.protocolClasses ?? [])
         return URLSession(configuration: configuration)
     }
@@ -33,14 +29,16 @@ nonisolated struct TranscriptionService: Sendable {
         var request = makeRequest("POST", "/v1/transcribe")
         request.setValue(form.contentType, forHTTPHeaderField: "Content-Type")
         request.httpBody = form.body
-        request.timeoutInterval = 60
         let transcription: Transcription = try await sendTwice(request)
         return transcription.transcript
     }
 
     func correct(_ transcripts: [String], context: CorrectionContext) async throws -> String {
         let correction = CorrectionRequest(transcripts: transcripts, context: context)
-        let request = try makeRequest("POST", "/v1/correct", json: correction)
+        var request = try makeRequest("POST", "/v1/correct", json: correction)
+
+        // The service allows itself five minutes for a long correction.
+        request.timeoutInterval = 300
         let corrected: CorrectedText = try await sendTwice(request)
         return corrected.text
     }
@@ -63,9 +61,8 @@ nonisolated struct TranscriptionService: Sendable {
         try await send(makeRequest("GET", "/v1/instructions"))
     }
 
-    func saveInstructions(_ instructions: String) async throws {
-        let request = try makeRequest("PUT", "/v1/instructions", json: ["instructions": instructions])
-        _ = try await sendForData(request)
+    func saveInstructions(_ instructions: String) async throws -> Instructions {
+        try await send(makeRequest("PUT", "/v1/instructions", json: ["instructions": instructions]))
     }
 
     func logOut() async throws {
@@ -126,7 +123,8 @@ nonisolated struct TranscriptionService: Sendable {
             return data
         }
 
-        let message = ErrorReply.readMessage(from: data) ?? "The request failed with status \(status)."
+        let reply = try? JSONDecoder().decode(ErrorReply.self, from: data)
+        let message = reply?.detail ?? "The request failed with status \(status)."
 
         switch status {
         case 401 where token != nil:

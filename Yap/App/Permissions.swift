@@ -17,16 +17,8 @@ final class Permissions {
     }
 
     func refresh() {
-        let newMicrophone = AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
-        let newAccessibility = AXIsProcessTrusted()
-
-        if hasMicrophone != newMicrophone {
-            hasMicrophone = newMicrophone
-        }
-
-        if hasAccessibility != newAccessibility {
-            hasAccessibility = newAccessibility
-        }
+        hasMicrophone = AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
+        hasAccessibility = AXIsProcessTrusted()
     }
 
     // macOS asks only once, so later clicks open System Settings instead.

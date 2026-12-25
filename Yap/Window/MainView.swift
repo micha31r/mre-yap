@@ -29,6 +29,7 @@ struct MainView: View {
     let model: AppModel
 
     @State private var page: Page
+    @State private var instructionsDraft: String?
 
     init(model: AppModel) {
         self.model = model
@@ -54,7 +55,11 @@ struct MainView: View {
         case .general:
             GeneralPage(model: model)
         case .instructions:
-            InstructionsPage(session: model.session, preferences: model.preferences)
+            InstructionsPage(
+                session: model.session,
+                preferences: model.preferences,
+                draft: $instructionsDraft
+            )
         case .usage:
             UsagePage(session: model.session)
         case .account:

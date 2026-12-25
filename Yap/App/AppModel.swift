@@ -11,7 +11,6 @@ final class AppModel {
     let controller: DictationController
     let hotkeyMonitor: HotkeyMonitor
 
-    private var widget: WidgetPanel?
     private lazy var mainWindow = MainWindow(model: self)
 
     init(preferences: Preferences = Preferences()) {
@@ -19,15 +18,10 @@ final class AppModel {
         let tokenStore = TokenStore(service: Bundle.main.bundleIdentifier ?? "to.mre.yap")
         session = Session(server: preferences.server, tokenStore: tokenStore)
 
-        let system = DictationController.System(hasMicrophone: { [permissions] in
-            permissions.refresh()
-            return permissions.hasMicrophone
-        })
         let controller = DictationController(
             session: session,
             preferences: preferences,
-            recentTexts: recentTexts,
-            system: system
+            recentTexts: recentTexts
         )
         self.controller = controller
         hotkeyMonitor = HotkeyMonitor(hotkey: preferences.hotkey) { action in
@@ -41,7 +35,6 @@ final class AppModel {
             preferences: preferences,
             openWindow: { [weak self] in self?.openWindow() }
         )
-        self.widget = widget
         widget.orderFrontRegardless()
 
         controller.onPhaseChange = { [hotkeyMonitor] phase in

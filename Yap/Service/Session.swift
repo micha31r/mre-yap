@@ -7,10 +7,9 @@ import Observation
 final class Session {
     private(set) var server: URL
     private(set) var token: String?
-    private(set) var account: Account?
 
-    @ObservationIgnored private let tokenStore: TokenStore
-    @ObservationIgnored private let urlSession: URLSession
+    private let tokenStore: TokenStore
+    private let urlSession: URLSession
 
     var isLoggedIn: Bool {
         token != nil
@@ -25,7 +24,6 @@ final class Session {
 
     func changeServer(to newServer: URL) {
         server = newServer
-        account = nil
         token = tokenStore.load(for: newServer)
     }
 
@@ -35,24 +33,19 @@ final class Session {
         }
 
         let service = TranscriptionService(server: server, token: nil, urlSession: urlSession)
-        try await logIn(token: service.finishLogin(code: code, verifier: login.verifier))
+        logIn(token: try await service.finishLogin(code: code, verifier: login.verifier))
     }
 
-    func logIn(token newToken: String) async throws {
-        let service = TranscriptionService(server: server, token: newToken, urlSession: urlSession)
-        account = try await service.loadAccount()
+    func logIn(token newToken: String) {
         token = newToken
         tokenStore.save(newToken, for: server)
     }
 
     /// Logs out on this Mac even when the server cannot be reached.
     func logOut() async {
-        try? await request { try await $0.logOut() }
+        let service = TranscriptionService(server: server, token: token, urlSession: urlSession)
         forgetToken()
-    }
-
-    func refreshAccount() async throws {
-        account = try await request { try await $0.loadAccount() }
+        try? await service.logOut()
     }
 
     /// Runs requests as the logged-in account, and logs out when its session has ended.
@@ -80,6 +73,5 @@ final class Session {
     private func forgetToken() {
         tokenStore.delete(for: server)
         token = nil
-        account = nil
     }
 }

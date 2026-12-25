@@ -77,10 +77,11 @@ nonisolated struct FocusedElement: @unchecked Sendable {
         let start = max(0, selection.location - Self.surroundingLength)
         let totalLength: Int = Self.copyValue(element, kAXNumberOfCharactersAttribute) ?? selectionEnd
         let end = min(max(totalLength, selectionEnd), selectionEnd + Self.surroundingLength)
+        let selectedText: String = Self.copyValue(element, kAXSelectedTextAttribute) ?? ""
 
         return Surroundings(
             textBefore: Self.copyText(element, from: start, to: selection.location),
-            selectedText: Self.copyValue(element, kAXSelectedTextAttribute) ?? "",
+            selectedText: String(selectedText.prefix(Self.surroundingLength)),
             textAfter: Self.copyText(element, from: selectionEnd, to: end)
         )
     }

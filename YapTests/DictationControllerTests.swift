@@ -49,7 +49,7 @@ struct DictationControllerTests {
 
     @Test func textGoesIntoTheTextBox() async throws {
         mac.focus = makeFocus(.textBox)
-        let controller = mac.makeController(session: try await makeServer().makeSession())
+        let controller = mac.makeController(session: makeServer().makeSession())
         try await dictate(with: controller)
 
         try await waitUntil { mac.pastedTexts == ["Corrected."] }
@@ -59,10 +59,10 @@ struct DictationControllerTests {
 
     @Test func textWaitsWhenThereIsNoTextBox() async throws {
         mac.focus = makeFocus(.other)
-        let controller = mac.makeController(session: try await makeServer().makeSession())
+        let controller = mac.makeController(session: makeServer().makeSession())
         try await dictate(with: controller)
 
-        try await waitUntil { controller.phase == .text("Corrected.", .noTextBox) }
+        try await waitUntil { controller.phase == .text("Corrected.", note: "Ready to copy") }
         #expect(mac.pastedTexts.isEmpty)
     }
 
@@ -74,30 +74,30 @@ struct DictationControllerTests {
                 mac.focus = FocusedElement(processID: 2, appName: "Mail", kind: .textBox, element: nil)
             }
         })
-        let controller = mac.makeController(session: try await server.makeSession())
+        let controller = mac.makeController(session: server.makeSession())
         try await dictate(with: controller)
 
-        try await waitUntil { controller.phase == .text("Corrected.", .noTextBox) }
+        try await waitUntil { controller.phase == .text("Corrected.", note: "Ready to copy") }
         #expect(mac.pastedTexts.isEmpty)
     }
 
     @Test func textIsPastedAndKeptWhenTheAppDoesNotSayWhatHasTheFocus() async throws {
         mac.focus = makeFocus(.unknown)
-        let controller = mac.makeController(session: try await makeServer().makeSession())
+        let controller = mac.makeController(session: makeServer().makeSession())
         try await dictate(with: controller)
 
         try await waitUntil { mac.pastedTexts == ["Corrected."] }
-        #expect(controller.phase == .text("Corrected.", .mayBePasted))
+        #expect(controller.phase == .text("Corrected.", note: "Pasted. Copy it if it is missing."))
     }
 
     @Test func theTranscriptIsUsedWhenCorrectingFails() async throws {
         mac.focus = makeFocus(.textBox)
         let server = makeServer(correction: .init(status: 502))
-        let controller = mac.makeController(session: try await server.makeSession())
+        let controller = mac.makeController(session: server.makeSession())
         try await dictate(with: controller)
 
         try await waitUntil { mac.pastedTexts == ["um raw words"] }
-        #expect(controller.phase == .text("um raw words", .pastedUncorrected))
+        #expect(controller.phase == .text("um raw words", note: "Pasted without corrections"))
         #expect(server.countRequests(to: "/v1/correct") == 2)
     }
 
@@ -107,7 +107,7 @@ struct DictationControllerTests {
         let server = makeServer(transcription: {
             isBroken.withLock { $0 } ? .init(status: 502, body: #"{"detail": "Broken."}"#) : nil
         })
-        let controller = mac.makeController(session: try await server.makeSession())
+        let controller = mac.makeController(session: server.makeSession())
         try await dictate(with: controller)
         try await waitUntil { controller.phase == .failed("Broken.", .tryAgain) }
 
@@ -121,7 +121,7 @@ struct DictationControllerTests {
 
     @Test func aSlipOfTheHotkeySendsNothing() async throws {
         let server = makeServer()
-        let controller = mac.makeController(session: try await server.makeSession())
+        let controller = mac.makeController(session: server.makeSession())
         controller.handle(.pressed)
         controller.handle(.released)
 
@@ -132,7 +132,7 @@ struct DictationControllerTests {
 
     @Test func escapeCancelsAndTheNextDictationWorks() async throws {
         mac.focus = makeFocus(.textBox)
-        let controller = mac.makeController(session: try await makeServer().makeSession())
+        let controller = mac.makeController(session: makeServer().makeSession())
         controller.handle(.pressed)
         try await Task.sleep(for: .milliseconds(350))
         controller.handle(.cancelled)
@@ -144,7 +144,7 @@ struct DictationControllerTests {
     }
 
     @Test func aShortcutCancelsOnlyAtTheStart() async throws {
-        let controller = mac.makeController(session: try await makeServer().makeSession())
+        let controller = mac.makeController(session: makeServer().makeSession())
         controller.handle(.pressed)
         controller.handle(.interrupted)
         #expect(controller.phase == .idle)
@@ -157,7 +157,7 @@ struct DictationControllerTests {
     }
 
     @Test func dictatingNeedsAnAccount() async throws {
-        let session = try await makeServer().makeSession()
+        let session = makeServer().makeSession()
         let controller = mac.makeController(session: session)
         await session.logOut()
         controller.handle(.pressed)
@@ -181,8 +181,6 @@ struct DictationControllerTests {
             case "/v1/correct":
                 beforeCorrecting()
                 return correction
-            case "/v1/account":
-                return .init(body: #"{"email": "a@b.c"}"#)
             default:
                 return .init()
             }

@@ -1,3 +1,4 @@
+import AVFoundation
 import AppKit
 import Observation
 
@@ -9,18 +10,8 @@ final class DictationController {
         case idle
         case listening
         case working
-        case text(String, TextNote)
+        case text(String, note: String)
         case failed(String, Remedy?)
-    }
-
-    enum TextNote {
-        case noTextBox
-
-        // Pasted, but the app did not say whether a text box had the focus.
-        case mayBePasted
-
-        case pastedUncorrected
-        case uncorrected
     }
 
     enum Remedy {
@@ -31,7 +22,7 @@ final class DictationController {
     /// What the controller uses of the Mac, which the tests replace.
     struct System {
         var recorder: any AudioRecorder = Recorder()
-        var hasMicrophone: () -> Bool
+        var hasMicrophone = { AVCaptureDevice.authorizationStatus(for: .audio) == .authorized }
         var findFocus: () async -> FocusedElement? = FocusedElement.find
         var paste: (String) async -> Void = Paster.paste
     }
@@ -60,16 +51,16 @@ final class DictationController {
 
     private static let noteDuration = Duration.seconds(6)
 
-    @ObservationIgnored private let session: Session
-    @ObservationIgnored private let preferences: Preferences
-    @ObservationIgnored private let recentTexts: RecentTexts
-    @ObservationIgnored private let system: System
+    private let session: Session
+    private let preferences: Preferences
+    private let recentTexts: RecentTexts
+    private let system: System
 
     @ObservationIgnored private var dictation: Dictation?
     @ObservationIgnored private var work: Task<Void, Never>?
     @ObservationIgnored private var dismissal: Task<Void, Never>?
 
-    init(session: Session, preferences: Preferences, recentTexts: RecentTexts, system: System) {
+    init(session: Session, preferences: Preferences, recentTexts: RecentTexts, system: System = System()) {
         self.session = session
         self.preferences = preferences
         self.recentTexts = recentTexts
@@ -124,10 +115,6 @@ final class DictationController {
             await dictation.retryFailedPieces(transcribe: transcribe)
             await complete(dictation)
         }
-    }
-
-    func copy(_ text: String) {
-        Paster.copy(text)
     }
 
     func dismiss() {
@@ -187,7 +174,7 @@ final class DictationController {
             }
         } catch {
             if !Task.isCancelled {
-                fail(error.localizedDescription, remedy: nil)
+                fail(error.localizedDescription)
             }
 
             return
@@ -213,7 +200,7 @@ final class DictationController {
             let transcripts = try await dictation.readTranscripts().filter { !$0.isEmpty }
 
             if transcripts.isEmpty {
-                fail("No speech was heard.", remedy: nil)
+                fail("No speech was heard.")
                 return
             }
 
@@ -226,7 +213,7 @@ final class DictationController {
             let text = correctedText ?? transcripts.joined(separator: " ")
 
             if text.isEmpty {
-                fail("No speech was heard.", remedy: nil)
+                fail("No speech was heard.")
                 return
             }
 
@@ -238,7 +225,7 @@ final class DictationController {
                 return
             }
 
-            fail(error.localizedDescription, remedy: .tryAgain)
+            phase = .failed(error.localizedDescription, .tryAgain)
         }
     }
 
@@ -251,11 +238,10 @@ final class DictationController {
         var context = CorrectionContext(vocabulary: preferences.vocabulary)
 
         if preferences.usesNearbyText, let focus {
-            context = CorrectionContext(
-                appName: focus.appName,
-                surroundings: surroundings,
-                vocabulary: preferences.vocabulary
-            )
+            context.app = focus.appName
+            context.textBeforeCursor = surroundings.textBefore
+            context.selectedText = surroundings.selectedText
+            context.textAfterCursor = surroundings.textAfter
         }
 
         do {
@@ -283,7 +269,7 @@ final class DictationController {
 
         guard let focus, let currentFocus, focus.kind != .other, currentFocus.isSame(as: focus) else {
             dictation = nil
-            phase = .text(text, isCorrected ? .noTextBox : .uncorrected)
+            phase = .text(text, note: isCorrected ? "Ready to copy" : "Ready to copy, without corrections")
             return
         }
 
@@ -295,9 +281,9 @@ final class DictationController {
         dictation = nil
 
         if !isCorrected {
-            showBriefly(.text(text, .pastedUncorrected))
+            showBriefly(.text(text, note: "Pasted without corrections"))
         } else if focus.kind == .unknown {
-            showBriefly(.text(text, .mayBePasted))
+            showBriefly(.text(text, note: "Pasted. Copy it if it is missing."))
         } else {
             phase = .idle
         }
@@ -305,14 +291,9 @@ final class DictationController {
         await system.paste(spacedText)
     }
 
-    private func fail(_ message: String, remedy: Remedy?) {
-        if remedy == .tryAgain {
-            phase = .failed(message, remedy)
-            return
-        }
-
+    private func fail(_ message: String) {
         dictation = nil
-        showBriefly(.failed(message, remedy))
+        showBriefly(.failed(message, nil))
     }
 
     private func showBriefly(_ newPhase: Phase) {

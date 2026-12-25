@@ -5,6 +5,7 @@ import SwiftUI
 struct AccountPage: View {
     let model: AppModel
 
+    @State private var account: Account?
     @State private var serverText = ""
     @State private var isLoggingIn = false
     @State private var errorMessage: String?
@@ -17,7 +18,7 @@ struct AccountPage: View {
         Form {
             Section("Account") {
                 if session.isLoggedIn {
-                    LabeledContent("Email", value: session.account?.email ?? "…")
+                    LabeledContent("Email", value: account?.email ?? "…")
                     Button("Log out") {
                         Task { await session.logOut() }
                     }
@@ -87,6 +88,7 @@ struct AccountPage: View {
     }
 
     private func loadAccount() async {
+        account = nil
         errorMessage = nil
 
         if !session.isLoggedIn {
@@ -94,7 +96,7 @@ struct AccountPage: View {
         }
 
         do {
-            try await session.refreshAccount()
+            account = try await session.request { try await $0.loadAccount() }
         } catch is CancellationError {
             return
         } catch {

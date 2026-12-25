@@ -41,11 +41,12 @@ nonisolated final class FakeServer: Sendable {
     }
 
     @MainActor
-    func makeSession(token: String = "token") async throws -> Session {
+    func makeSession() -> Session {
         let urlSession = TranscriptionService.makeURLSession(protocolClasses: [FakeServerProtocol.self])
         let tokenStore = TokenStore(service: "to.mre.yap.tests.\(UUID().uuidString)")
         let session = Session(server: url, tokenStore: tokenStore, urlSession: urlSession)
-        try await session.logIn(token: token)
+        session.logIn(token: "token")
+        tokenStore.delete(for: url)
         return session
     }
 }

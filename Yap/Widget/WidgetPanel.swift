@@ -33,14 +33,6 @@ final class WidgetPanel: NSPanel {
         }
     }
 
-    override var canBecomeKey: Bool {
-        false
-    }
-
-    override var canBecomeMain: Bool {
-        false
-    }
-
     /// Moves the widget to the screen that the person is working on.
     func moveToActiveScreen() {
         place(frame.size)

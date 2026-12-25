@@ -10,12 +10,6 @@ struct YapApp: App {
         MenuBarExtra("Yap", systemImage: "waveform") {
             MenuContent(model: appDelegate.model)
         }
-        .commands {
-            CommandGroup(replacing: .appSettings) {
-                Button("Settings…", action: appDelegate.model.openWindow)
-                    .keyboardShortcut(",")
-            }
-        }
     }
 }
 

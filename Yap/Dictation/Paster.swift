@@ -22,11 +22,7 @@ enum Paster {
 
         pressCommandV()
 
-        // Runs to the end even when the dictation is cancelled, so that the person's
-        // clipboard always comes back.
-        await Task {
-            try? await Task.sleep(for: restoreDelay)
-        }.value
+        try? await Task.sleep(for: restoreDelay)
 
         // Something else was copied in the meantime, so keep that instead.
         if pasteboard.changeCount != changeCount {

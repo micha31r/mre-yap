@@ -19,13 +19,11 @@ nonisolated struct TokenStore: Sendable {
         return String(data: data, encoding: .utf8)
     }
 
-    /// Returns whether the Keychain accepted the token.
-    @discardableResult
-    func save(_ token: String, for server: URL) -> Bool {
+    func save(_ token: String, for server: URL) {
         delete(for: server)
         var query = makeQuery(for: server)
         query[kSecValueData as String] = Data(token.utf8)
-        return SecItemAdd(query as CFDictionary, nil) == errSecSuccess
+        SecItemAdd(query as CFDictionary, nil)
     }
 
     func delete(for server: URL) {

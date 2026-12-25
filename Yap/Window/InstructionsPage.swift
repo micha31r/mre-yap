@@ -5,8 +5,11 @@ struct InstructionsPage: View {
     let session: Session
     let preferences: Preferences
 
+    // Nil until the person changes the text. The window keeps it when they visit another
+    // page.
+    @Binding var draft: String?
+
     @State private var saved: Instructions?
-    @State private var draft = ""
     @State private var isSaving = false
     @State private var errorMessage: String?
 
@@ -15,31 +18,26 @@ struct InstructionsPage: View {
 
         Form {
             Section {
-                TextEditor(text: $draft)
+                TextEditor(text: Binding(get: { text }, set: { draft = $0 }))
                     .font(.body)
                     .frame(minHeight: 180)
                     .disabled(saved == nil)
                     .accessibilityLabel("Your instructions")
                 HStack {
-                    Button("Start from the default") {
-                        draft = saved?.defaultInstructions ?? ""
-                    }
-                    .disabled((saved?.defaultInstructions ?? "").isEmpty)
-
                     Button("Use the default") {
                         Task { await save("") }
                     }
-                    .disabled(isSaving || (saved?.instructions ?? "").isEmpty)
+                    .disabled(saved == nil || isSaving || text == saved?.defaultInstructions)
 
                     Spacer()
 
-                    if draft.unicodeScalars.count > Instructions.maximumLength {
-                        Text("\(draft.unicodeScalars.count) of \(Instructions.maximumLength) characters")
+                    if text.unicodeScalars.count > Instructions.maximumLength {
+                        Text("\(text.unicodeScalars.count) of \(Instructions.maximumLength) characters")
                             .foregroundStyle(.red)
                     }
 
                     Button("Save") {
-                        Task { await save(draft) }
+                        Task { await save(text) }
                     }
                     .keyboardShortcut("s")
                     .disabled(!canSave)
@@ -47,7 +45,7 @@ struct InstructionsPage: View {
                 ErrorText(message: errorMessage)
             } header: {
                 Text("Your instructions")
-                Text(appliedNow)
+                Text("They say how Yap writes your text.")
             }
 
             Section {
@@ -65,35 +63,24 @@ struct InstructionsPage: View {
         }
     }
 
+    private var text: String {
+        draft ?? saved?.applied ?? ""
+    }
+
     private var canSave: Bool {
         guard let saved else {
             return false
         }
 
-        let isShortEnough = draft.unicodeScalars.count <= Instructions.maximumLength
-        return !isSaving && isShortEnough && draft != saved.instructions
-    }
-
-    private var appliedNow: String {
-        guard let saved else {
-            return "They say how Yap writes your text."
-        }
-
-        if saved.instructions.isEmpty {
-            return "The default applies until you save your own."
-        }
-
-        return "Your own apply instead of the default."
+        let isShortEnough = text.unicodeScalars.count <= Instructions.maximumLength
+        return !isSaving && isShortEnough && text != saved.applied
     }
 
     private func load() async {
         saved = nil
-        draft = ""
 
         do {
-            let loaded = try await session.request { try await $0.loadInstructions() }
-            saved = loaded
-            draft = loaded.instructions
+            saved = try await session.request { try await $0.loadInstructions() }
             errorMessage = nil
         } catch is CancellationError {
             return
@@ -110,12 +97,8 @@ struct InstructionsPage: View {
         }
 
         do {
-            try await session.request { try await $0.saveInstructions(instructions) }
-            saved = Instructions(
-                instructions: instructions,
-                defaultInstructions: saved?.defaultInstructions
-            )
-            draft = instructions
+            saved = try await session.request { try await $0.saveInstructions(instructions) }
+            draft = nil
             errorMessage = nil
         } catch {
             errorMessage = error.localizedDescription

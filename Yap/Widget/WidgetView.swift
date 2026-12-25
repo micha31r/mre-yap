@@ -41,8 +41,7 @@ struct WidgetView: View {
                 .frame(width: 72, height: 32)
                 .accessibilityLabel("Transcribing")
         case .text(let text, let note):
-            TextCard(text: text, note: note, copy: controller.copy, dismiss: controller.dismiss)
-                .id(text)
+            TextCard(text: text, note: note, dismiss: controller.dismiss)
         case .failed(let message, let remedy):
             FailureCard(
                 message: message,
@@ -98,21 +97,20 @@ private struct LevelBars: View {
 
 private struct TextCard: View {
     let text: String
-    let note: DictationController.TextNote
-    let copy: (String) -> Void
+    let note: String
     let dismiss: () -> Void
 
     @State private var isCopied = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            CardHeader(message: message, dismiss: dismiss)
+            CardHeader(message: note, dismiss: dismiss)
             Text(text)
                 .font(.body)
                 .lineLimit(4)
                 .frame(maxWidth: .infinity, alignment: .leading)
             CardButton(title: isCopied ? "Copied" : "Copy") {
-                copy(text)
+                Paster.copy(text)
                 isCopied = true
             }
         }
@@ -128,19 +126,6 @@ private struct TextCard: View {
             if !Task.isCancelled {
                 dismiss()
             }
-        }
-    }
-
-    private var message: String {
-        switch note {
-        case .noTextBox:
-            "Ready to copy"
-        case .mayBePasted:
-            "Pasted. Copy it if it is missing."
-        case .pastedUncorrected:
-            "Pasted without corrections"
-        case .uncorrected:
-            "Ready to copy, without corrections"
         }
     }
 }
