@@ -20,16 +20,16 @@ const SCENES: Scene[] = [
     id: "chat",
     label: "Chat",
     title: "Priya",
-    spoken: "um yeah lets do two no wait three",
-    written: "Yeah, let’s do three",
+    spoken: "um yeah lets do two no wait three so uh see you there",
+    written: "Let’s do three. See you there!",
   },
   {
     id: "email",
     label: "Email",
     title: "New message",
-    spoken: "hi shivon the uh launch is now friday can you send the the final logo by wednesday thanks",
+    spoken: "hi shivon the uh launch is now friday can you send the logo by wednesday thanks",
     written:
-      "Hi Siobhán,\n\nThe launch is now Friday. Can you send the final logo by Wednesday?\n\nThanks",
+      "Hi Siobhán,\n\nThe launch is now Friday. Can you send the logo by Wednesday?\n\nThanks",
   },
   {
     id: "note",
@@ -106,16 +106,18 @@ export function HomeDemo() {
       isPlaying={isPlaying}
       onTogglePlaying={togglePlaying}
     >
-      <HomeWindow className="h-80 sm:h-72 sm:text-base" title={scene.title}>
-        <SceneContent id={scene.id}>
-          {phase === "written" ? <span className="home-appear">{scene.written}</span> : null}
-          <Caret />
-        </SceneContent>
-      </HomeWindow>
-      <Speech scene={scene} phase={phase} />
-      <div aria-hidden className="relative">
-        <Key isPressed={phase === "listening"} />
-        <Widget phase={phase} />
+      <div className="flex h-[30rem] flex-col items-center gap-4 sm:h-[33rem] sm:gap-8">
+        <HomeWindow className="min-h-0 grow sm:text-base" title={scene.title}>
+          <SceneContent id={scene.id}>
+            {phase === "written" ? <span className="home-appear">{scene.written}</span> : null}
+            <Caret />
+          </SceneContent>
+        </HomeWindow>
+        <Speech scene={scene} isSpoken={phase !== "idle"} />
+        <div aria-hidden className="relative">
+          <Key isPressed={phase === "listening"} />
+          <Widget phase={phase} />
+        </div>
       </div>
     </HomeDemoFrame>
   );
@@ -171,33 +173,31 @@ function Caret() {
 
 type SpeechProps = {
   scene: Scene;
-  phase: Phase;
+  isSpoken: boolean;
 };
 
-function Speech({ scene, phase }: SpeechProps) {
+function Speech({ scene, isSpoken }: SpeechProps) {
   return (
-    <div className="flex h-24 items-center text-center sm:h-18">
-      {phase === "listening" ? (
-        <p className="max-w-xl rounded-xl bg-black/60 px-4 py-2 text-sm text-balance text-white sm:text-base">
-          {scene.spoken.split(" ").map((word, index) => (
-            <span
-              key={index}
-              className="home-appear"
-              style={{ animationDelay: `${index * WORD_MILLISECONDS}ms` }}
-            >
-              {word}{" "}
-            </span>
-          ))}
-        </p>
-      ) : null}
-    </div>
+    <p
+      className={`rounded-xl bg-black/60 px-4 py-2 text-center text-sm text-balance text-white sm:text-base ${isSpoken ? "" : "invisible"}`}
+    >
+      {scene.spoken.split(" ").map((word, index) => (
+        <span
+          key={index}
+          className={isSpoken ? "home-appear" : ""}
+          style={{ animationDelay: `${index * WORD_MILLISECONDS}ms` }}
+        >
+          {word}{" "}
+        </span>
+      ))}
+    </p>
   );
 }
 
 function Key({ isPressed }: { isPressed: boolean }) {
   return (
     <span
-      className={`absolute right-full mr-3 flex size-11 items-end rounded-lg bg-white p-1.5 text-sm leading-none font-medium text-neutral-800 transition-all duration-100 dark:bg-neutral-700 dark:text-neutral-200 ${isPressed ? "translate-y-0.5 brightness-90" : "shadow-[0_3px_0_var(--color-neutral-400)] dark:shadow-[0_3px_0_var(--color-neutral-900)]"}`}
+      className={`absolute right-full mr-3 flex size-9 items-end rounded-lg bg-white p-1.5 text-sm leading-none font-medium text-neutral-800 transition-all duration-100 dark:bg-neutral-700 dark:text-neutral-200 ${isPressed ? "translate-y-0.5 brightness-90" : "shadow-[0_3px_0_var(--color-neutral-400)] dark:shadow-[0_3px_0_var(--color-neutral-900)]"}`}
     >
       fn
     </span>
@@ -206,30 +206,29 @@ function Key({ isPressed }: { isPressed: boolean }) {
 
 const LEVELS = [0.35, 0.6, 0.45, 0.9, 0.7, 0.5, 1, 0.8, 0.45, 0.9, 0.6, 0.75, 0.4, 0.55, 0.3];
 
+const LEVEL_ANIMATIONS: Record<Phase, string> = {
+  idle: "opacity-50",
+  listening: "animate-[home-level_300ms_ease-in-out_infinite_alternate]",
+  working: "animate-[home-wait_500ms_ease-in-out_infinite_alternate]",
+  written: "opacity-50",
+};
+
 /**
  * The widget of the Mac app, which is always dark.
  */
 function Widget({ phase }: { phase: Phase }) {
-  const isIdle = phase === "idle" || phase === "written";
-
   return (
-    <div className="flex h-11 w-24 items-center justify-center">
-      <div
-        className={`flex items-center justify-center gap-[3px] rounded-full bg-neutral-900 shadow-[inset_0_0_0_1px_var(--color-neutral-700),inset_0_1.5px_1px_rgb(255_255_255/0.14),0_4px_12px_rgb(0_0_0/0.3)] transition-all duration-200 ${isIdle ? "h-2.5 w-11" : "h-8 w-24"}`}
-      >
-        {isIdle
-          ? null
-          : LEVELS.map((level, index) => (
-              <span
-                key={index}
-                className={`w-0.5 rounded-full bg-neutral-300 ${phase === "listening" ? "animate-[home-level_300ms_ease-in-out_infinite_alternate]" : "animate-[home-wait_500ms_ease-in-out_infinite_alternate]"}`}
-                style={{
-                  height: phase === "listening" ? `${level * 18}px` : "2px",
-                  animationDelay: `${index * (phase === "listening" ? -170 : 60)}ms`,
-                }}
-              />
-            ))}
-      </div>
+    <div className="flex h-9 w-26 items-center justify-center gap-[3px] rounded-full bg-neutral-900 shadow-[inset_0_0_0_1px_var(--color-neutral-700),inset_0_1.5px_1px_rgb(255_255_255/0.14),0_4px_12px_rgb(0_0_0/0.3)]">
+      {LEVELS.map((level, index) => (
+        <span
+          key={index}
+          className={`w-0.5 rounded-full bg-neutral-300 ${LEVEL_ANIMATIONS[phase]}`}
+          style={{
+            height: phase === "listening" ? `${level * 20}px` : "2px",
+            animationDelay: `${index * (phase === "listening" ? -170 : 60)}ms`,
+          }}
+        />
+      ))}
     </div>
   );
 }
