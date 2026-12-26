@@ -53,7 +53,7 @@ struct ServiceTests {
 
     @Test(arguments: [("jane.doe@example.com", "jan*****@example.com"), ("jo@example.com", "j*****@example.com")])
     func onlyTheStartOfAnEmailAddressShows(email: String, maskedEmail: String) {
-        #expect(Account(email: email).maskedEmail == maskedEmail)
+        #expect(Account(id: "1", email: email).maskedEmail == maskedEmail)
     }
 
     // The example from RFC 7636, which the server's tests use too.
@@ -67,18 +67,25 @@ struct ServiceTests {
 
     @Test func theBrowsersCodeLogsIn() async throws {
         let server = FakeServer { _ in
-            .init(body: #"{"session_token": "new token"}"#)
+            .init(body: #"{"session_token": "new token", "id": "1", "email": "jane@example.com"}"#)
         }
         let session = server.makeSession()
         let login = BrowserLogin(verifier: "secret", state: "mine")
 
         await #expect(throws: ServiceError.self) {
-            try await session.logIn(with: login, callback: URL(string: "mreyap://login?code=c&state=other")!)
+            let callback = URL(string: "mreyap://login?code=c&state=other")!
+            try await session.logIn(with: login, callback: callback) { _ in }
         }
         #expect(session.token == "token")
 
-        try await session.logIn(with: login, callback: URL(string: "mreyap://login?code=c&state=mine")!)
+        var preparedAccounts: [String] = []
+        try await session.logIn(with: login, callback: URL(string: "mreyap://login?code=c&state=mine")!) { account in
+            #expect(session.token == "token")
+            preparedAccounts.append(account.id)
+        }
+        #expect(preparedAccounts == ["1"])
         #expect(session.token == "new token")
+        #expect(server.requests.last?.authorization == "Bearer new token")
 
         let finish = try #require(server.requests.first { $0.path == "/v1/app_login/finish" })
         let body = try JSONSerialization.jsonObject(with: Data(finish.body.utf8)) as? NSDictionary
@@ -87,6 +94,22 @@ struct ServiceTests {
 
         // Takes the token out of the Keychain again.
         await session.logOut()
+    }
+
+    @Test func aLoginNeedsToKnowTheAccount() async throws {
+        let server = FakeServer { request in
+            request.path == "/v1/account" ? .init(status: 503) : .init(body: #"{"session_token": "new token"}"#)
+        }
+        let session = server.makeSession()
+        let login = BrowserLogin(verifier: "secret", state: "mine")
+
+        await #expect(throws: ServiceError.self) {
+            let callback = URL(string: "mreyap://login?code=c&state=mine")!
+            try await session.logIn(with: login, callback: callback) { _ in
+                Issue.record("There is no account to prepare for.")
+            }
+        }
+        #expect(session.token == "token")
     }
 
     @Test func anEndedSessionLogsOut() async throws {

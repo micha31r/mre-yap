@@ -194,6 +194,17 @@ struct PhoneDictationTests {
         #expect(link.readStatus()?.phase == .text("Corrected."))
     }
 
+    @Test func theKeyboardLosesATextThatIsDiscarded() async throws {
+        let dictation = makeDictation(server: makeServer(), isKeyboardOn: true)
+        dictation.start(forKeyboard: true)
+        link.send(.finish)
+        try await waitUntil { link.readStatus()?.isText == true }
+
+        dictation.discard()
+        #expect(link.readStatus() == nil)
+        #expect(!recorder.isOpen)
+    }
+
     @Test func theKeyboardOpensTheAppWhenTheLoginHasEnded() async throws {
         let session = makeServer().makeSession()
         let dictation = makeDictation(session: session)

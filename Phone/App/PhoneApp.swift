@@ -20,15 +20,21 @@ final class PhoneModel {
     let accountStatus: AccountStatus
     let instructionsEditor: InstructionsEditor
     let recentTexts: RecentTexts
+    let personalData: PersonalData
     let dictation: PhoneDictation
 
     init() {
         preferences = Preferences()
         session = Session(server: preferences.server, tokenStore: TokenStore(service: "to.mre.yap"))
-        accountStatus = AccountStatus(session: session)
         instructionsEditor = InstructionsEditor(session: session)
         recentTexts = RecentTexts(file: URL.documentsDirectory.appending(path: "texts.json"))
         dictation = PhoneDictation(session: session, preferences: preferences, recentTexts: recentTexts)
+        personalData = PersonalData(
+            preferences: preferences,
+            recentTexts: recentTexts,
+            discardDictation: dictation.discard
+        )
+        accountStatus = AccountStatus(session: session, personalData: personalData)
     }
 
     var agreement: DataAgreement {
@@ -36,9 +42,7 @@ final class PhoneModel {
     }
 
     func logOut() async {
-        dictation.cancel()
-        dictation.closeMicrophone()
-        recentTexts.deleteAll()
+        personalData.delete()
         await session.logOut()
     }
 }
@@ -52,7 +56,11 @@ private struct MainView: View {
     var body: some View {
         Group {
             if !model.session.isLoggedIn {
-                LoginView(session: model.session, preferences: model.preferences)
+                LoginView(
+                    session: model.session,
+                    preferences: model.preferences,
+                    personalData: model.personalData
+                )
             } else if !model.preferences.allowsDataProcessing {
                 AgreementPage(agreement: model.agreement, logOut: model.logOut)
             } else {

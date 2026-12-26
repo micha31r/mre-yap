@@ -15,8 +15,12 @@ struct MainView: View {
     var body: some View {
         Group {
             if !model.session.isLoggedIn {
-                LoginView(session: model.session, preferences: model.preferences)
-                    .background(Color.page)
+                LoginView(
+                    session: model.session,
+                    preferences: model.preferences,
+                    personalData: model.personalData
+                )
+                .background(Color.page)
             } else if !model.preferences.allowsDataProcessing {
                 AgreementPage(agreement: model.agreement, logOut: model.logOut)
                     .background(Color.page)

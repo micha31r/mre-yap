@@ -2,6 +2,7 @@ import Foundation
 
 
 nonisolated struct Account: Decodable, Equatable, Sendable {
+    let id: String
     let email: String
 
     /// Shows enough of the address to recognize it, such as jan*****@example.com.

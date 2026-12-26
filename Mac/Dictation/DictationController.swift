@@ -170,6 +170,12 @@ final class DictationController {
         dismiss()
     }
 
+    /// Also removes a text or a failed dictation that is still showing.
+    func discard() {
+        cancel()
+        dismiss()
+    }
+
     private func pressHotkey() {
         pressTime = .now
 

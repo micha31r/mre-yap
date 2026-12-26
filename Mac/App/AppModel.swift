@@ -10,6 +10,7 @@ final class AppModel {
     let preferences = Preferences()
     let permissions = Permissions()
     let recentTexts: RecentTexts
+    let personalData: PersonalData
     let session: Session
     let accountStatus: AccountStatus
     let instructionsEditor: InstructionsEditor
@@ -30,7 +31,6 @@ final class AppModel {
 
         let tokenStore = TokenStore(service: bundleID)
         session = Session(server: preferences.server, tokenStore: tokenStore)
-        accountStatus = AccountStatus(session: session)
         instructionsEditor = InstructionsEditor(session: session)
 
         let controller = DictationController(
@@ -39,6 +39,12 @@ final class AppModel {
             recentTexts: recentTexts
         )
         self.controller = controller
+        personalData = PersonalData(
+            preferences: preferences,
+            recentTexts: recentTexts,
+            discardDictation: controller.discard
+        )
+        accountStatus = AccountStatus(session: session, personalData: personalData)
         hotkeyMonitor = HotkeyMonitor(hotkey: preferences.hotkey) { action in
             controller.handle(action)
         }
@@ -77,6 +83,8 @@ final class AppModel {
             openWindow()
         }
 
+        // Remembers the account even when the window stays closed.
+        Task { await accountStatus.load() }
         Task { await followPermissions() }
     }
 
@@ -94,8 +102,7 @@ final class AppModel {
 
     func logOut() async {
         page = .transcribe
-        controller.handle(.cancelled)
-        recentTexts.deleteAll()
+        personalData.delete()
         await session.logOut()
     }
 

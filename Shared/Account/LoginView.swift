@@ -5,6 +5,7 @@ import SwiftUI
 struct LoginView: View {
     let session: Session
     let preferences: Preferences
+    let personalData: PersonalData
 
     @Environment(\.webAuthenticationSession) private var browser
     @State private var isLoggingIn = false
@@ -118,7 +119,7 @@ struct LoginView: View {
 
             // The last account to log in may have been another one.
             preferences.signedVersion = nil
-            try await session.logIn(with: login, callback: callback)
+            try await session.logIn(with: login, callback: callback, prepare: personalData.handOver)
         } catch ASWebAuthenticationSessionError.canceledLogin {
             return
         } catch {

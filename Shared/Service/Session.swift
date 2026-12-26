@@ -27,13 +27,17 @@ final class Session {
         token = tokenStore.load(for: newServer)
     }
 
-    func logIn(with login: BrowserLogin, callback: URL) async throws {
+    /// Calls `prepare` before anything can use the new session.
+    func logIn(with login: BrowserLogin, callback: URL, prepare: (Account) -> Void) async throws {
         guard let code = login.readCode(from: callback) else {
             throw ServiceError.refused("The browser did not finish the login. Log in again.")
         }
 
-        let service = TranscriptionService(server: server, token: nil, urlSession: urlSession)
-        logIn(token: try await service.finishLogin(code: code, verifier: login.verifier))
+        let loginService = TranscriptionService(server: server, token: nil, urlSession: urlSession)
+        let newToken = try await loginService.finishLogin(code: code, verifier: login.verifier)
+        let service = TranscriptionService(server: server, token: newToken, urlSession: urlSession)
+        prepare(try await service.loadAccount())
+        logIn(token: newToken)
     }
 
     func logIn(token newToken: String) {

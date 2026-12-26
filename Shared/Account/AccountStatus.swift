@@ -10,13 +10,15 @@ final class AccountStatus {
     private(set) var errorMessage: String?
 
     private let session: Session
+    private let personalData: PersonalData
 
-    init(session: Session) {
+    init(session: Session, personalData: PersonalData) {
         self.session = session
+        self.personalData = personalData
     }
 
     func load() async {
-        if !session.isLoggedIn {
+        guard let token = session.token else {
             account = nil
             usage = nil
             errorMessage = nil
@@ -24,11 +26,20 @@ final class AccountStatus {
         }
 
         do {
-            (account, usage) = try await session.request { service in
+            let (newAccount, newUsage) = try await session.request { service in
                 async let account = service.loadAccount()
                 async let usage = service.loadUsage()
                 return try await (account, usage)
             }
+
+            // Another account may have logged in while this request was on its way.
+            if session.token != token {
+                return
+            }
+
+            personalData.handOver(to: newAccount)
+            account = newAccount
+            usage = newUsage
             errorMessage = nil
         } catch is CancellationError {
             return

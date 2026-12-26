@@ -173,6 +173,12 @@ final class PhoneDictation {
         system.link.clear()
     }
 
+    /// Also removes a text that is still waiting for the keyboard.
+    func discard() {
+        cancel()
+        closeMicrophone()
+    }
+
     private func record(_ dictation: Dictation) async {
         if await !system.requestMicrophone() {
             end(.failed("Yap needs the microphone.", .openSettings))

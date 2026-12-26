@@ -44,6 +44,13 @@ final class Preferences {
     }
     #endif
 
+    // The last account that logged in, also after its session has ended.
+    var accountID: String? {
+        didSet {
+            defaults.set(accountID, forKey: "accountID")
+        }
+    }
+
     // The version of the DataAgreement that the account has signed.
     var signedVersion: String? {
         didSet {
@@ -104,12 +111,22 @@ final class Preferences {
         icon = defaults.string(forKey: "icon").flatMap(AppIcon.init) ?? .standard
         widgetSide = defaults.string(forKey: "widgetSide").flatMap(WidgetSide.init) ?? .bottom
         #endif
+        accountID = defaults.string(forKey: "accountID")
         signedVersion = defaults.string(forKey: "signedVersion")
         theme = defaults.string(forKey: "theme").flatMap(AppTheme.init) ?? .system
         usesNearbyText = defaults.object(forKey: "usesNearbyText") as? Bool ?? true
         knowledge = defaults.string(forKey: "knowledge") ?? defaults.string(forKey: "vocabularyText") ?? ""
         contactNames = defaults.stringArray(forKey: "contactNames") ?? []
         server = defaults.string(forKey: "server").flatMap(URL.init) ?? Self.defaultServer
+    }
+
+    func deletePersonalData() {
+        accountID = nil
+        knowledge = ""
+        contactNames = []
+
+        // Where an older version kept the knowledge.
+        defaults.removeObject(forKey: "vocabularyText")
     }
 
     /// Finds the names and terms in the knowledge, which are the parts of a few words.

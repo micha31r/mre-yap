@@ -137,6 +137,18 @@ struct DictationControllerTests {
         #expect(uploads.allSatisfy { $0.body.contains("\r\naudio\r\n") })
     }
 
+    @Test func aDiscardedDictationCannotBeTriedAgain() async throws {
+        let server = makeServer(transcription: { .init(status: 401) })
+        let controller = mac.makeController(session: server.makeSession())
+        try await dictate(with: controller)
+        try await waitUntil { controller.phase == .failed("Log in to start dictating.", .tryAgain) }
+
+        controller.discard()
+        #expect(controller.phase == .idle)
+        controller.tryAgain()
+        #expect(controller.phase == .idle)
+    }
+
     @Test func aSlipOfTheHotkeySendsNothing() async throws {
         let server = makeServer()
         let controller = mac.makeController(session: server.makeSession())

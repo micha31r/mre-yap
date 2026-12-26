@@ -50,7 +50,7 @@ private struct MenuContent: View {
                 }
             }
         }
-        .disabled(model.recentTexts.texts.isEmpty)
+        .disabled(!model.session.isLoggedIn || model.recentTexts.texts.isEmpty)
         Divider()
         Button("Quit Yap") {
             NSApplication.shared.terminate(nil)
