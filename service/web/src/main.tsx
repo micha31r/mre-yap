@@ -50,7 +50,7 @@ function Page() {
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <AuthProvider appName="Yap" onLogOut={deleteRecentTexts}>
+    <AuthProvider appName="Yap" deleteLocalData={deleteRecentTexts} privacyPath="/privacy">
       <Page />
     </AuthProvider>
   </StrictMode>,
