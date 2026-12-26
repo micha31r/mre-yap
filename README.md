@@ -112,17 +112,38 @@ Tatoeba:
 scripts/keyboard_data.py
 ```
 
-## Releasing the Mac app
+## Building the Mac app
 
-Save the notarization login once, with an app-specific password from
+Build a signed `build/Yap.zip` for your own Macs:
+
+```bash
+scripts/release.sh --test
+```
+
+The build number is the number of commits, followed by the date and time when
+there are uncommitted changes. While Yap's window is open, "About Yap" in its
+menu shows it.
+
+To install the app, unzip it, quit any older Yap, and move the new one to the
+Applications folder. macOS blocks a test build that came through a browser or
+AirDrop. To allow it, do one of these:
+
+- Open it once. Then click "Open Anyway" in System Settings, under Privacy &
+  Security, within an hour.
+- Run `xattr -dr com.apple.quarantine /Applications/Yap.app` before opening it.
+
+### Making a release
+
+A release is also notarized by Apple, so it opens on any Mac without this. Save
+the login for it once, with an app-specific password from
 [account.apple.com](https://account.apple.com):
 
 ```bash
 xcrun notarytool store-credentials Yap --team-id F79UX4SH99
 ```
 
-Then raise `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in the project, and
-build `build/Yap.zip`:
+Then raise `MARKETING_VERSION` in the project, commit it, and build
+`build/Yap.zip`:
 
 ```bash
 scripts/release.sh
