@@ -1,9 +1,7 @@
-import { Button, Link, buttonVariants } from "@heroui/react";
-import { openLogIn } from "mre-core/auth";
 import { HomeFeature, HomeLayout, HomeList, TypedText } from "mre-core/ui";
 
-import { DOWNLOAD_URL } from "./download_banner";
 import { HomeDemo } from "./home_demo";
+import { SITE } from "./site";
 
 
 const INSTRUCTION_EXAMPLES = [
@@ -15,24 +13,13 @@ const INSTRUCTION_EXAMPLES = [
 export function HomePage() {
   return (
     <HomeLayout
-      appName="Yap"
-      onLogIn={openLogIn}
+      {...SITE}
       title={
         <>
           You talk. <span className="inline-block">Yap types.</span>
         </>
       }
       description="Hold a key, speak, and let go. Clean text lands in the app you are in."
-      actions={
-        <div className="flex flex-wrap justify-center gap-3">
-          <a href={DOWNLOAD_URL} className={buttonVariants({ size: "lg" })}>
-            Download for Mac
-          </a>
-          <Button size="lg" variant="tertiary" onPress={openLogIn}>
-            Open the web app
-          </Button>
-        </div>
-      }
       demo={<HomeDemo />}
       featuresTitle="Reads like you typed it."
       features={
@@ -67,17 +54,6 @@ export function HomePage() {
           >
             <HomeList rows={INSTRUCTION_EXAMPLES} />
           </HomeFeature>
-        </>
-      }
-      closing="Start talking."
-      footer={
-        <>
-          <Link className="text-sm text-muted" href="/privacy">
-            Privacy
-          </Link>
-          <Link className="text-sm text-muted" href="/support">
-            Help
-          </Link>
         </>
       }
     />
