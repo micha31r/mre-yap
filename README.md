@@ -127,3 +127,13 @@ build `build/Yap.zip`:
 ```bash
 scripts/release.sh
 ```
+
+## Licences
+
+The code is under the [MIT licence](LICENSE). Two files of the keyboard have
+their own:
+
+| File | Licence |
+| --- | --- |
+| `Keyboard/Data/Emoji.txt` | From Unicode, under the [Unicode License V3](LICENSE-UNICODE.txt) |
+| `Keyboard/Data/Words.txt` | Counted in sentences of [Tatoeba](https://tatoeba.org), under [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
