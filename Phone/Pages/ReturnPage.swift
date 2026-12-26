@@ -141,6 +141,7 @@ private struct OtherApp: View {
                         .padding(.leading, 14)
                 }
             LevelTrackBars(track: levels)
+                .foregroundStyle(Color.faded)
                 .frame(maxWidth: .infinity)
                 .frame(height: 112)
                 .overlay(alignment: .top) {

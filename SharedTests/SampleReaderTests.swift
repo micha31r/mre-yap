@@ -3,15 +3,24 @@ import Testing
 
 
 struct SampleReaderTests {
-    @Test(arguments: [(170, 1), (1600, 9), (40, 1)])
-    func levelsComeAsOftenWithLongBuffers(sampleCount: Int, levelCount: Int) async throws {
+    @Test(arguments: [170, 1600])
+    func levelsComeAsOftenWithAnyBuffers(sampleCount: Int) async throws {
         let (events, continuation) = RecorderEvents.makeStream()
         let reader = SampleReader(continuation: continuation)
-        reader.add([Float](repeating: 1, count: sampleCount))
 
-        for try await case .levels(let levels) in events {
-            #expect(levels == [Float](repeating: 1, count: levelCount))
-            return
+        for _ in 0..<(PieceCutter.sampleRate / sampleCount) {
+            reader.add([Float](repeating: 1, count: sampleCount))
         }
+
+        reader.finish()
+        var levels: [Float] = []
+
+        for try await case .levels(let newLevels) in events {
+            levels += newLevels
+        }
+
+        // The last buffer of 170 samples leaves the second a little short.
+        #expect(SampleReader.levelsPerSecond - 1...SampleReader.levelsPerSecond ~= levels.count)
+        #expect(levels.allSatisfy { $0 == 1 })
     }
 }

@@ -6,25 +6,10 @@ struct HotkeyRow: View {
     let model: AppModel
 
     @State private var isChoosing = false
-    @State private var keyListener: Any?
-
-    // A modifier key becomes the hotkey when it comes back up without another key.
-    @State private var heldModifierKeyCode: UInt16?
 
     var body: some View {
         SettingRow(title: "Hotkey", description: hint) {
-            if isChoosing {
-                Button("Cancel", action: stopChoosing)
-                    .buttonStyle(.pill())
-            } else {
-                Button(model.preferences.hotkey.name, action: startChoosing)
-                    .buttonStyle(.pill())
-                    .accessibilityLabel("Change hotkey, \(model.preferences.hotkey.name)")
-            }
-        }
-        .onDisappear(perform: stopChoosing)
-        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification)) { _ in
-            stopChoosing()
+            HotkeyButton(model: model, isChoosing: $isChoosing)
         }
     }
 
@@ -33,12 +18,43 @@ struct HotkeyRow: View {
             return Text("Press a key or a shortcut, such as fn or ⌥Space.")
         }
 
+        let use = Text("Hold it to talk, or press it twice to talk hands-free. Esc cancels.")
+
         if model.preferences.hotkey == .fn {
             let setting = Text("“Press \(Image(systemName: "globe")) key to”")
-            return Text("If fn also opens something else, set \(setting) to “Do Nothing” in Keyboard settings.")
+            return Text("\(use)\nIf fn also opens something else, set \(setting) to “Do Nothing” in Keyboard settings.")
         }
 
-        return Text("Hold it to talk. Esc cancels.")
+        return use
+    }
+}
+
+
+/// Shows the hotkey. A click on it waits for another one.
+struct HotkeyButton: View {
+    let model: AppModel
+    @Binding var isChoosing: Bool
+
+    @State private var keyListener: Any?
+
+    // A modifier key becomes the hotkey when it comes back up without another key.
+    @State private var heldModifierKeyCode: UInt16?
+
+    var body: some View {
+        Group {
+            if isChoosing {
+                Button("Cancel", action: stopChoosing)
+            } else {
+                Button(model.preferences.hotkey.name, action: startChoosing)
+                    .help("Change the hotkey")
+                    .accessibilityLabel("Change hotkey, \(model.preferences.hotkey.name)")
+            }
+        }
+        .buttonStyle(.pill())
+        .onDisappear(perform: stopChoosing)
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification)) { _ in
+            stopChoosing()
+        }
     }
 
     private func startChoosing() {

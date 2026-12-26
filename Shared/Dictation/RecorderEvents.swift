@@ -29,10 +29,11 @@ nonisolated enum RecorderError: LocalizedError {
 
 /// Turns the samples of one recording into its events.
 nonisolated final class SampleReader {
-    // As often as the microphone of a Mac hands out its sound.
-    static let levelsPerSecond = 94.0
+    // Slow enough for the eye to follow.
+    static let levelsPerSecond = 32
 
     private var cutter = PieceCutter()
+    private var unmeasuredSamples: [Float] = []
     private let continuation: RecorderEvents.Continuation
 
     init(continuation: RecorderEvents.Continuation) {
@@ -44,7 +45,12 @@ nonisolated final class SampleReader {
             return
         }
 
-        continuation.yield(.levels(measureLevels(samples)))
+        unmeasuredSamples += samples
+        let levels = measureLevels()
+
+        if !levels.isEmpty {
+            continuation.yield(.levels(levels))
+        }
 
         if let piece = cutter.add(samples) {
             send(piece)
@@ -67,13 +73,16 @@ nonisolated final class SampleReader {
         }
     }
 
-    private func measureLevels(_ samples: [Float]) -> [Float] {
-        let duration = Double(samples.count) / Double(PieceCutter.sampleRate)
-        let count = max(Int((duration * Self.levelsPerSecond).rounded()), 1)
+    private func measureLevels() -> [Float] {
+        let length = PieceCutter.sampleRate / Self.levelsPerSecond
+        var levels: [Float] = []
 
-        return (0..<count).map { index in
-            measureLevel(samples[samples.count * index / count..<samples.count * (index + 1) / count])
+        while unmeasuredSamples.count >= length {
+            levels.append(measureLevel(unmeasuredSamples.prefix(length)))
+            unmeasuredSamples.removeFirst(length)
         }
+
+        return levels
     }
 
     // Speech is mostly between -50 and -10 decibels.

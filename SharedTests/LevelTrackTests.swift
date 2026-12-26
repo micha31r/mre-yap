@@ -11,7 +11,7 @@ struct LevelTrackTests {
         let date = Date.now
         track.add([0.1, 0.2, 0.3], at: date)
         #expect(track.readLevels(at: date).suffix(2) == [0, 0])
-        #expect(track.readLevels(at: date + 1.5 / SampleReader.levelsPerSecond).suffix(2) == [0, 0.1])
+        #expect(track.readLevels(at: date + 1.5 / Double(SampleReader.levelsPerSecond)).suffix(2) == [0, 0.1])
         #expect(track.readLevels(at: date + 1).suffix(4) == [0, 0.1, 0.2, 0.3])
 
         track.add([], at: date + 1)

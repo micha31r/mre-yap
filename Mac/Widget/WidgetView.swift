@@ -28,9 +28,16 @@ struct WidgetView: View {
         switch controller.phase {
         case .idle:
             IdleView(hotkeyName: preferences.hotkey.name, isExpanded: isHovered, openWindow: openWindow)
+        case .listening where controller.isHandsFree:
+            HStack(spacing: 0) {
+                IconButton(name: "Cancel", icon: "xmark", action: controller.cancel)
+                LevelTrackBars(track: controller.levels)
+                    .frame(width: 72)
+                IconButton(name: "Finish", icon: "checkmark", action: controller.finish)
+            }
         case .listening:
             Button(action: controller.finish) {
-                LevelBars(levels: controller.levels)
+                LevelTrackBars(track: controller.levels)
                     .frame(width: 96, height: 32)
                     .contentShape(.rect)
             }
@@ -74,6 +81,25 @@ private struct IdleView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Open Yap")
+    }
+}
+
+
+private struct IconButton: View {
+    let name: String
+    let icon: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: icon)
+                .font(.system(size: 11, weight: .bold))
+                .frame(width: 36, height: 32)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .help(name)
+        .accessibilityLabel(name)
     }
 }
 

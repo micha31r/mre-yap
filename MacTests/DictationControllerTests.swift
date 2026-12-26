@@ -140,9 +140,54 @@ struct DictationControllerTests {
         controller.handle(.pressed)
         controller.handle(.released)
 
+        try await waitUntil { controller.phase == .idle }
+        try await Task.sleep(for: .milliseconds(400))
+        #expect(server.countRequests(to: "/v1/transcribe") == 0)
+    }
+
+    @Test func twoPressesTalkHandsFreeUntilTheNextOne() async throws {
+        mac.focus = makeFocus(.textBox)
+        let controller = mac.makeController(session: makeServer().makeSession())
+        startHandsFree(with: controller)
+        #expect(controller.isHandsFree)
+
+        // Longer than a press may wait for the second one.
+        try await Task.sleep(for: .milliseconds(500))
+        #expect(controller.phase == .listening)
+
+        controller.handle(.pressed)
+        controller.handle(.released)
+        try await waitUntil { mac.pastedTexts == ["Corrected."] }
+
+        try await dictate(with: controller)
+        #expect(!controller.isHandsFree)
+        try await waitUntil { mac.pastedTexts.count == 2 }
+    }
+
+    @Test func aHandsFreeDictationCanBeCancelled() async throws {
+        let server = makeServer()
+        let controller = mac.makeController(session: server.makeSession())
+        startHandsFree(with: controller)
+        try await Task.sleep(for: .milliseconds(350))
+        controller.cancel()
+
         #expect(controller.phase == .idle)
         try await Task.sleep(for: .milliseconds(400))
         #expect(server.countRequests(to: "/v1/transcribe") == 0)
+    }
+
+    @Test func aShortcutDoesNotEndAHandsFreeDictation() async throws {
+        let controller = mac.makeController(session: makeServer().makeSession())
+        startHandsFree(with: controller)
+        try await Task.sleep(for: .milliseconds(350))
+        controller.handle(.pressed)
+        controller.handle(.interrupted)
+        controller.handle(.interrupted)
+        controller.handle(.released)
+
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(controller.phase == .listening)
+        controller.cancel()
     }
 
     @Test func escapeCancelsAndTheNextDictationWorks() async throws {
@@ -207,6 +252,13 @@ struct DictationControllerTests {
                 return .init()
             }
         }
+    }
+
+    private func startHandsFree(with controller: DictationController) {
+        controller.handle(.pressed)
+        controller.handle(.released)
+        controller.handle(.pressed)
+        controller.handle(.released)
     }
 
     private func dictate(with controller: DictationController) async throws {

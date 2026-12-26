@@ -128,6 +128,7 @@ struct KeyboardView: View {
         case .listening:
             DictationStep(name: "Recording") {
                 LevelTrackBars(track: model.levels)
+                    .foregroundStyle(Color.faded)
             }
         case .working:
             DictationStep(name: "Transcribing") {

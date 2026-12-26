@@ -15,6 +15,11 @@ stays open in the background, the keyboard no longer has to open it.
 Open System Settings, then Privacy & Security and Accessibility, and turn on
 Yap. It needs this to notice the hotkey and to paste the text.
 
+## Talk without holding the key
+
+On a Mac, press the hotkey twice. Press it again to finish, or click the X to
+cancel. You can choose another hotkey in the settings.
+
 ## A word comes out wrong
 
 Add it under Custom knowledge in the settings of the app.

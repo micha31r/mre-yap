@@ -34,14 +34,25 @@ final class DictationController {
     }
 
     // The latest loudness of the voice, oldest first.
-    private(set) var levels = LevelBars.emptyLevels
+    private(set) var levels = LevelTrack()
 
     private(set) var startDate = Date.now
 
+    // It goes on until the person presses the hotkey again or uses a button.
+    private(set) var isHandsFree = false
+
     @ObservationIgnored var onPhaseChange: (Phase) -> Void = { _ in }
 
-    // A shorter press is a slip.
+    /// What a press of the hotkey is for.
+    private enum Press {
+        case talking
+        case startingHandsFree
+        case finishing
+    }
+
+    // A shorter press is a slip, or the first of two that start a hands-free dictation.
     private static let shortestPress = Duration.milliseconds(300)
+    private static let secondPressWindow = Duration.milliseconds(400)
 
     // Another key this soon after the hotkey means a shortcut.
     private static let shortcutWindow = Duration.milliseconds(500)
@@ -61,7 +72,13 @@ final class DictationController {
     // The window shows the text itself, so it is not pasted anywhere.
     @ObservationIgnored private var isInWindow = false
 
-    // Set when the person lets go of the hotkey.
+    @ObservationIgnored private var press: Press?
+    @ObservationIgnored private var pressTime = ContinuousClock.now
+
+    // Waits for the second press, and cancels the dictation without one.
+    @ObservationIgnored private var slip: Task<Void, Never>?
+
+    // Set when the person finishes talking.
     @ObservationIgnored private var focusSearch: Task<FocusedElement?, Never>?
 
     @ObservationIgnored private var work: Task<Void, Never>?
@@ -77,15 +94,13 @@ final class DictationController {
     func handle(_ action: HotkeyTracker.Action) {
         switch action {
         case .pressed:
-            start()
+            pressHotkey()
         case .released:
-            finish()
+            releaseHotkey()
         case .cancelled:
             cancel()
         case .interrupted:
-            if let dictation, dictation.startTime.duration(to: .now) < Self.shortcutWindow {
-                cancel()
-            }
+            interruptPress()
         }
     }
 
@@ -103,6 +118,7 @@ final class DictationController {
             return
         }
 
+        slip?.cancel()
         focusSearch = Task { await system.findFocus() }
 
         Task {
@@ -134,6 +150,76 @@ final class DictationController {
         phase = .idle
     }
 
+    func cancel() {
+        guard phase == .listening || phase == .working else {
+            return
+        }
+
+        slip?.cancel()
+        system.recorder.stop()
+        work?.cancel()
+        dictation?.cancel()
+        dismiss()
+    }
+
+    private func pressHotkey() {
+        pressTime = .now
+
+        guard phase == .listening, focusSearch == nil else {
+            start()
+            press = phase == .listening && focusSearch == nil ? .talking : nil
+            return
+        }
+
+        if let slip {
+            slip.cancel()
+            self.slip = nil
+            isHandsFree = true
+            press = .startingHandsFree
+        } else {
+            press = .finishing
+        }
+    }
+
+    private func releaseHotkey() {
+        let endedPress = press
+        press = nil
+
+        guard phase == .listening else {
+            return
+        }
+
+        switch endedPress {
+        case .talking where pressTime.duration(to: .now) < Self.shortestPress:
+            slip = Task {
+                try? await Task.sleep(for: Self.secondPressWindow)
+
+                if !Task.isCancelled {
+                    cancel()
+                }
+            }
+        case .talking, .finishing:
+            finish()
+        case .startingHandsFree, nil:
+            break
+        }
+    }
+
+    /// Another key went down while the hotkey was held.
+    private func interruptPress() {
+        switch press {
+        case .talking, .startingHandsFree:
+            if pressTime.duration(to: .now) < Self.shortcutWindow {
+                cancel()
+            }
+        case .finishing:
+            // A shortcut with the hotkey, such as fn+Delete, does not end a hands-free dictation.
+            press = nil
+        case nil:
+            break
+        }
+    }
+
     private func start(inWindow: Bool = false) {
         if phase == .listening || phase == .working {
             NSSound.beep()
@@ -160,22 +246,13 @@ final class DictationController {
         let newDictation = Dictation(session: session, preferences: preferences)
         dictation = newDictation
         isInWindow = inWindow
+        isHandsFree = inWindow
+        slip = nil
         focusSearch = nil
         startDate = .now
-        levels = LevelBars.emptyLevels
+        levels = LevelTrack()
         phase = .listening
         work = Task { await record(newDictation) }
-    }
-
-    private func cancel() {
-        guard phase == .listening || phase == .working else {
-            return
-        }
-
-        system.recorder.stop()
-        work?.cancel()
-        dictation?.cancel()
-        dismiss()
     }
 
     private func record(_ dictation: Dictation) async {
@@ -183,7 +260,7 @@ final class DictationController {
             for try await event in system.recorder.start(microphoneID: preferences.microphoneID) {
                 switch event {
                 case .levels(let newLevels):
-                    levels = Array((levels + newLevels).suffix(levels.count))
+                    levels.add(newLevels)
                 case .piece(let audio):
                     dictation.add(audio)
                 }

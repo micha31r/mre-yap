@@ -116,6 +116,7 @@ struct ListeningBar: View {
             Button("Cancel", action: dictation.cancel)
                 .buttonStyle(.pill(width: StopButton.width))
             LevelTrackBars(track: dictation.levels)
+                .foregroundStyle(Color.faded)
                 .frame(maxWidth: .infinity)
             StopButton(startDate: dictation.startDate, action: dictation.finish)
         }

@@ -43,21 +43,22 @@ cannot transcribe one, Yap keeps the recording and offers to try again.
 
 ### On a Mac
 
-Hold the hotkey to speak, and let go to finish.
+Hold the hotkey to speak, and let go to finish. To speak hands-free, press it
+twice, and once more to finish. Esc cancels.
 
 | Where the focus is     | What happens to the text                   |
 | ---------------------- | ------------------------------------------ |
 | A text box             | It is pasted, and the clipboard comes back |
 | Somewhere else         | It waits in the widget to be copied        |
 | The app does not say   | It is pasted and also waits in the widget  |
-| Moved since letting go | It waits in the widget to be copied        |
+| Moved since finishing  | It waits in the widget to be copied        |
 
 The last 100 texts stay on the Mac until you clear them or log out. Yap needs
 two permissions:
 
 | Permission    | Why                                                        |
 | ------------- | ---------------------------------------------------------- |
-| Microphone    | To record while the hotkey is held                         |
+| Microphone    | To record while you talk                                   |
 | Accessibility | To notice the hotkey, find the text box and paste the text |
 
 ### On an iPhone

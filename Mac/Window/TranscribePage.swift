@@ -51,6 +51,7 @@ private struct RecordingBar: View {
     let model: AppModel
 
     @State private var isClearing = false
+    @State private var isChoosingHotkey = false
 
     var body: some View {
         let controller = model.controller
@@ -89,8 +90,12 @@ private struct RecordingBar: View {
                 .buttonStyle(.pill(.stop))
             } else {
                 if controller.phase != .working {
-                    Text("Hold \(model.preferences.hotkey.name) or")
-                        .foregroundStyle(Color.faded)
+                    HStack(spacing: 8) {
+                        Text(isChoosingHotkey ? "Press a key" : "Hold")
+                        HotkeyButton(model: model, isChoosing: $isChoosingHotkey)
+                        Text("or")
+                    }
+                    .foregroundStyle(Color.faded)
                 }
 
                 Button("Start recording", systemImage: "mic", action: controller.startInWindow)
@@ -139,7 +144,7 @@ private struct PermissionsCard: View {
 
     var body: some View {
         VStack(spacing: 16) {
-            SettingRow(title: "Microphone", description: Text("To hear you while you hold the hotkey.")) {
+            SettingRow(title: "Microphone", description: Text("To hear you while you talk.")) {
                 PermissionButton(isAllowed: permissions.hasMicrophone) {
                     Task { await permissions.requestMicrophone() }
                 }
