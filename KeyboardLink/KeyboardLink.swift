@@ -72,13 +72,19 @@ nonisolated struct KeyboardLink: Sendable {
         write(context, to: "context.json")
     }
 
-    // The keyboard says that it is turned on, which an app cannot find out by itself.
-    var hasKeyboard: Bool {
-        folder.map { FileManager.default.fileExists(atPath: $0.appending(path: "keyboard").path()) } ?? false
+    /// Whether the keyboard is turned on in Settings. Apple does not document this list, so
+    /// without it the app relies on the keyboard having been open.
+    var isKeyboardOn: Bool {
+        if let app = Bundle.main.bundleIdentifier,
+           let keyboards = UserDefaults.standard.stringArray(forKey: "AppleKeyboards") {
+            return keyboards.contains("\(app).keyboard")
+        }
+
+        return folder.map { FileManager.default.fileExists(atPath: $0.appending(path: "keyboard").path()) } ?? false
     }
 
     func registerKeyboard() {
-        if let folder, !hasKeyboard {
+        if let folder {
             try? Data().write(to: folder.appending(path: "keyboard"))
         }
     }

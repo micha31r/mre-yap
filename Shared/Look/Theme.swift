@@ -49,6 +49,7 @@ struct PillButtonStyle: ButtonStyle {
     }
 
     let look: Look
+    let width: CGFloat?
 
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.controlSize) private var controlSize
@@ -58,7 +59,7 @@ struct PillButtonStyle: ButtonStyle {
             .fontWeight(.medium)
             .lineLimit(1)
             .padding(.horizontal, height * 0.44)
-            .frame(height: height)
+            .frame(width: width, height: height)
             .foregroundStyle(foreground)
             .background(background, in: .capsule)
             .contentShape(.capsule)
@@ -110,8 +111,8 @@ struct PillButtonStyle: ButtonStyle {
 
 
 extension ButtonStyle where Self == PillButtonStyle {
-    static func pill(_ look: PillButtonStyle.Look = .plain) -> PillButtonStyle {
-        PillButtonStyle(look: look)
+    static func pill(_ look: PillButtonStyle.Look = .plain, width: CGFloat? = nil) -> PillButtonStyle {
+        PillButtonStyle(look: look, width: width)
     }
 }
 

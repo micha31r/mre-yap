@@ -44,18 +44,23 @@ struct LoginView: View {
     }
     #else
     private var content: some View {
-        VStack(alignment: .leading, spacing: 24) {
-            logo
-                .frame(width: 160)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        VStack(spacing: 24) {
+            HStack(spacing: 8) {
+                logo
+                    .frame(width: 28)
+                Text("Yap")
+                    .font(.title3.weight(.semibold))
+            }
+            LoginDemo()
             Text("You talk.\nYap types.")
-                .font(.system(size: 48, weight: .semibold))
+                .font(.system(size: 44, weight: .semibold))
                 .tracking(-1.5)
+                .multilineTextAlignment(.center)
             ErrorText(message: errorMessage)
             logInButton
                 .controlSize(.large)
         }
-        .padding(24)
+        .padding(16)
     }
     #endif
 

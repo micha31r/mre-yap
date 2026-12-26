@@ -61,9 +61,22 @@
 		A10000000000000000000104 /* Keyboard.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Keyboard.plist; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		A10000000000000000000048 /* Exceptions for "Shared" folder in "YapKeyboard" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Account/LoginView.swift,
+			);
+			target = A10000000000000000000024 /* YapKeyboard */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		A10000000000000000000040 /* Shared */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				A10000000000000000000048 /* Exceptions for "Shared" folder in "YapKeyboard" target */,
+			);
 			path = Shared;
 			sourceTree = "<group>";
 		};

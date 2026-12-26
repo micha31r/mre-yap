@@ -157,6 +157,16 @@ struct PhoneDictationTests {
         #expect(server.countRequests(to: "/v1/transcribe") == 0)
     }
 
+    @Test func silenceShowsAMessageThatGoesAway() async throws {
+        let server = makeServer(transcription: { .init(body: #"{"transcript": ""}"#) })
+        let dictation = makeDictation(server: server)
+        dictation.start(forKeyboard: true)
+        link.send(.finish)
+
+        try await waitUntil { link.readStatus()?.phase == .failed("No speech was heard.", canTryAgain: false) }
+        try await waitUntil { dictation.phase == .idle && link.readStatus()?.phase == .ready }
+    }
+
     @Test func dictatingNeedsTheMicrophone() async throws {
         let dictation = makeDictation(server: makeServer(), hasMicrophone: false)
         dictation.start()
@@ -172,7 +182,12 @@ struct PhoneDictationTests {
             session: session,
             preferences: Preferences(defaults: UserDefaults(suiteName: UUID().uuidString)!),
             recentTexts: recentTexts,
-            system: .init(recorder: recorder, requestMicrophone: { hasMicrophone }, link: link)
+            system: .init(
+                recorder: recorder,
+                requestMicrophone: { hasMicrophone },
+                link: link,
+                messageDuration: .milliseconds(200)
+            )
         )
     }
 

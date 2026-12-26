@@ -42,14 +42,21 @@ struct SettingsPage: View {
                     }
 
                     Section {
+                        if let email = model.accountStatus.account?.email {
+                            HStack(spacing: 12) {
+                                AccountAvatar(email: email, size: 28)
+                                Text(email)
+                                    .lineLimit(1)
+                                    .truncationMode(.middle)
+                            }
+                            .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
+                        }
+
                         Button("Log out", role: .destructive) {
                             dismiss()
                             Task { await model.logOut() }
                         }
                         .foregroundStyle(Color.danger)
-                    } header: {
-                        Text(model.accountStatus.account?.email ?? "Account")
-                            .textCase(nil)
                     } footer: {
                         Text("Your texts are deleted from this iPhone.")
                             .foregroundStyle(Color.faded)

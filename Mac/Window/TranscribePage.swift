@@ -27,7 +27,7 @@ struct TranscribePage: View {
                         }
 
                         if case .failed(let message, _) = model.controller.phase {
-                            ErrorText(message: message)
+                            Text(message)
                         }
                     }
                     .pageColumn(bottomPadding: 0)

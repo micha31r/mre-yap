@@ -149,10 +149,7 @@ private struct AccountMenu: View {
             }
         } label: {
             SidebarLabel(title: email, isCollapsed: isCollapsed, isHighlighted: model.page == .settings || isHovered) {
-                Text(email.prefix(1).uppercased())
-                    .font(.caption.weight(.semibold))
-                    .frame(width: 24, height: 24)
-                    .background(Color.ink.opacity(0.12), in: .circle)
+                AccountAvatar(email: email, size: 24)
             }
         }
         .menuStyle(.button)

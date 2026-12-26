@@ -95,11 +95,22 @@ struct ServiceTests {
 
     @Test func errorsShowWhatTheServiceSays() async throws {
         let server = FakeServer { _ in
-            .init(status: 429, body: #"{"detail": "The limit is reached."}"#)
+            .init(status: 422, body: #"{"detail": "The audio could not be read."}"#)
         }
         let session = server.makeSession()
 
-        await #expect(throws: ServiceError.refused("The limit is reached.")) {
+        await #expect(throws: ServiceError.refused("The audio could not be read.")) {
+            try await session.request { try await $0.loadUsage() }
+        }
+    }
+
+    @Test func theDailyLimitShowsItsResetInLocalTime() async throws {
+        let server = FakeServer { _ in
+            .init(status: 429, body: #"{"detail": "It resets at midnight UTC."}"#)
+        }
+        let session = server.makeSession()
+
+        await #expect(throws: ServiceError.refused("The daily limit is reached. \(Usage.describeReset())")) {
             try await session.request { try await $0.loadUsage() }
         }
     }

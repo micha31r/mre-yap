@@ -45,17 +45,30 @@ struct KeyboardView: View {
                 .multilineTextAlignment(.center)
         } else {
             switch model.status?.phase {
-            case nil, .ready:
-                TalkButton(action: model.talk)
+            case nil, .ready, .failed(_, canTryAgain: false):
+                Button("Start recording", systemImage: "mic", action: model.talk)
+                    .buttonStyle(.pill(.brand))
+                    .controlSize(.large)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .overlay(alignment: .top) {
+                        if case .failed(let message, _) = model.status?.phase {
+                            Text(message)
+                                .font(.callout)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.7)
+                                .padding(.top, 16)
+                                .padding(.horizontal, 12)
+                        }
+                    }
             case .listening:
-                HStack {
+                HStack(spacing: 0) {
                     Button("Cancel", action: model.cancel)
-                        .buttonStyle(.pill(.quiet))
+                        .buttonStyle(.pill(width: 112))
                     LevelBars(levels: model.levels, height: 28)
                         .foregroundStyle(Color.faded)
                         .frame(maxWidth: .infinity)
                     Button("Stop", systemImage: "stop.fill", action: model.finish)
-                        .buttonStyle(.pill(.stop))
+                        .buttonStyle(.pill(.stop, width: 112))
                 }
                 .padding(.horizontal, 12)
             case .working:
@@ -75,34 +88,21 @@ struct KeyboardView: View {
                     }
                 }
                 .padding(.horizontal, 12)
-            case .failed(let message, let canTryAgain):
+            case .failed(let message, canTryAgain: true):
                 VStack(spacing: 12) {
-                    ErrorText(message: message)
-
-                    if canTryAgain {
-                        HStack {
-                            Button("Dismiss", action: model.cancel)
-                                .buttonStyle(.pill())
-                            Button("Try again", action: model.tryAgain)
-                                .buttonStyle(.pill(.brand))
-                        }
-                    } else {
-                        TalkButton(action: model.talk)
+                    Text(message)
+                        .font(.callout)
+                        .multilineTextAlignment(.center)
+                    HStack {
+                        Button("Dismiss", action: model.cancel)
+                            .buttonStyle(.pill())
+                        Button("Try again", action: model.tryAgain)
+                            .buttonStyle(.pill(.brand))
                     }
                 }
+                .padding(.horizontal, 12)
             }
         }
-    }
-}
-
-
-private struct TalkButton: View {
-    let action: () -> Void
-
-    var body: some View {
-        Button("Start recording", systemImage: "mic", action: action)
-            .buttonStyle(.pill(.brand))
-            .controlSize(.large)
     }
 }
 

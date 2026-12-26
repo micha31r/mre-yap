@@ -9,6 +9,7 @@ struct HomePage: View {
     @State private var isShowingSettings = false
     @State private var isShowingUsage = false
     @State private var isShowingKeyboard = false
+    @State private var isKeyboardOn = KeyboardLink().isKeyboardOn
 
     var body: some View {
         NavigationStack {
@@ -16,7 +17,7 @@ struct HomePage: View {
                 Group {
                     ErrorText(message: model.accountStatus.errorMessage)
 
-                    if !hidesKeyboardInvitation && !KeyboardLink().hasKeyboard {
+                    if !hidesKeyboardInvitation && !isKeyboardOn {
                         KeyboardInvitation {
                             isShowingKeyboard = true
                         } hide: {
@@ -99,6 +100,11 @@ struct HomePage: View {
         .fullScreenCover(isPresented: .constant(isReturningToKeyboard)) {
             ReturnPage(dictation: model.dictation)
         }
+        .onChange(of: scenePhase) {
+            if scenePhase == .active {
+                isKeyboardOn = KeyboardLink().isKeyboardOn
+            }
+        }
         .onChange(of: isReturningToKeyboard) {
             // An open sheet hides the page above. When Yap is already active, the person is
             // trying the keyboard in that sheet.
@@ -158,15 +164,18 @@ private nonisolated struct TextCard: View {
             }
         }
         .card()
-        .swipeActions(allowsFullSwipe: false) {
-            Button("Delete", systemImage: "trash", role: .destructive, action: delete)
-                .tint(.red)
-            ShareLink(item: text.text)
-                .tint(.blue)
+        // Swiping all the way does the first action.
+        .swipeActions(edge: .leading) {
             Button("Copy", systemImage: "square.on.square") {
                 UIPasteboard.general.string = text.text
             }
             .tint(.gray)
+            ShareLink(item: text.text)
+                .tint(.blue)
+        }
+        .swipeActions(edge: .trailing) {
+            Button("Delete", systemImage: "trash", role: .destructive, action: delete)
+                .tint(.red)
         }
     }
 }

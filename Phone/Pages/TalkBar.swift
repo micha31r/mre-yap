@@ -11,22 +11,14 @@ struct TalkBar: View {
 
     var body: some View {
         VStack(spacing: 12) {
-            if dictation.readyUntil != nil && dictation.phase != .listening && dictation.phase != .working {
-                HStack(spacing: 12) {
-                    Text("Ready for the keyboard")
-                        .foregroundStyle(Color.faded)
-                    Button("Stop", action: dictation.stopBeingReady)
-                        .fontWeight(.medium)
-                }
-                .font(.footnote)
-                .padding(.horizontal, 16)
-                .frame(height: 36)
-                .background(Color.card, in: .capsule)
-                .overlay(Capsule().strokeBorder(Color.line))
-            }
-
             switch dictation.phase {
             case .idle:
+                if dictation.readyUntil != nil {
+                    Note(text: "Ready for the keyboard") {
+                        Button("Stop", action: dictation.stopBeingReady)
+                    }
+                }
+
                 startBar
             case .listening:
                 ListeningBar(dictation: dictation)
@@ -43,12 +35,18 @@ struct TalkBar: View {
                 }
                 .bar()
             case .failed(let message, let remedy):
-                VStack(spacing: 16) {
-                    ErrorText(message: message)
-                    remedyButton(remedy)
+                Note(text: message) {
+                    switch remedy {
+                    case .tryAgain:
+                        Button("Try again", action: dictation.tryAgain)
+                    case .openSettings:
+                        Button("Open Settings") {
+                            openURL(URL(string: UIApplication.openSettingsURLString)!)
+                        }
+                    case nil:
+                        EmptyView()
+                    }
                 }
-                .padding(.vertical, 8)
-                .card()
                 startBar
             }
         }
@@ -57,8 +55,12 @@ struct TalkBar: View {
         .padding(.bottom, 8)
         .frame(maxWidth: .infinity)
         .background {
-            LinearGradient(colors: [.page.opacity(0), .page], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.3))
-                .ignoresSafeArea()
+            VStack(spacing: 0) {
+                LinearGradient(colors: [.page.opacity(0), .page], startPoint: .top, endPoint: .bottom)
+                    .frame(height: 24)
+                Color.page
+            }
+            .ignoresSafeArea()
         }
         .animation(.snappy, value: dictation.phase)
         .sensoryFeedback(.impact, trigger: dictation.phase == .listening)
@@ -88,21 +90,26 @@ struct TalkBar: View {
             isClearing = false
         }
     }
+}
 
-    @ViewBuilder
-    private func remedyButton(_ remedy: PhoneDictation.Remedy?) -> some View {
-        switch remedy {
-        case .tryAgain:
-            Button("Try again", action: dictation.tryAgain)
-                .buttonStyle(.pill())
-        case .openSettings:
-            Button("Open Settings") {
-                openURL(URL(string: UIApplication.openSettingsURLString)!)
-            }
-            .buttonStyle(.pill())
-        case nil:
-            EmptyView()
+
+/// A line above the bar, which leaves the bar where it is.
+private struct Note<Action: View>: View {
+    let text: String
+    @ViewBuilder let action: Action
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Text(text)
+            action
+                .fontWeight(.semibold)
+                .fixedSize()
         }
+        .font(.subheadline)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .background(Color.card, in: .rect(cornerRadius: 20))
+        .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(Color.line))
     }
 }
 
@@ -110,24 +117,24 @@ struct TalkBar: View {
 struct ListeningBar: View {
     let dictation: PhoneDictation
 
+    // The same for both buttons, which keeps the level bars in the middle.
+    private let buttonWidth: CGFloat = 112
+
     var body: some View {
         HStack(spacing: 0) {
             Button("Cancel", action: dictation.cancel)
-                .buttonStyle(.pill(.quiet))
-                .fixedSize()
+                .buttonStyle(.pill(width: buttonWidth))
             LevelBars(levels: dictation.levels)
                 .foregroundStyle(Color.faded)
                 .frame(maxWidth: .infinity)
             Button(action: dictation.finish) {
                 HStack(spacing: 8) {
                     Image(systemName: "stop.fill")
-                    Text("Stop")
                     Text(dictation.startDate, style: .timer)
                         .monospacedDigit()
                 }
             }
-            .buttonStyle(.pill(.stop))
-            .fixedSize()
+            .buttonStyle(.pill(.stop, width: buttonWidth))
             .accessibilityLabel("Stop")
         }
         .bar()

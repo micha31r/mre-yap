@@ -23,6 +23,9 @@ final class PhoneDictation {
         var recorder: any OpenRecorder = PhoneRecorder()
         var requestMicrophone: () async -> Bool = { await AVAudioApplication.requestRecordPermission() }
         var link = KeyboardLink()
+
+        // How long a message stays that needs no answer.
+        var messageDuration = Duration.seconds(5)
     }
 
     private(set) var phase = Phase.idle
@@ -53,6 +56,7 @@ final class PhoneDictation {
     @ObservationIgnored private var context = CorrectionContext()
     @ObservationIgnored private var work: Task<Void, Never>?
     @ObservationIgnored private var readiness: Task<Void, Never>?
+    @ObservationIgnored private var messageEnd: Task<Void, Never>?
     @ObservationIgnored private var backgroundTask = UIBackgroundTaskIdentifier.invalid
     @ObservationIgnored private var keyboardStatus = KeyboardLink.Status(phase: .ready)
 
@@ -254,6 +258,17 @@ final class PhoneDictation {
 
     private func end(_ newPhase: Phase, text: String? = nil) {
         phase = newPhase
+        messageEnd?.cancel()
+
+        if case .failed(_, nil) = newPhase {
+            messageEnd = Task {
+                try? await Task.sleep(for: system.messageDuration)
+
+                if !Task.isCancelled && phase == newPhase {
+                    end(.idle)
+                }
+            }
+        }
 
         if isForKeyboard {
             if case .failed(let message, let remedy) = newPhase {
