@@ -44,7 +44,7 @@ export function describeReset(): string {
     hour: "numeric",
     minute: "2-digit",
   });
-  return `Resets at ${time}.`;
+  return `Resets at ${time}`;
 }
 
 async function requestWithinLimit<Result>(path: string, body: unknown): Promise<Result> {
@@ -52,7 +52,7 @@ async function requestWithinLimit<Result>(path: string, body: unknown): Promise<
     return await apiRequest<Result>("POST", path, body);
   } catch (error) {
     if (error instanceof ApiError && error.status === 429) {
-      throw new ApiError(429, `The daily limit is reached. ${describeReset()}`);
+      throw new ApiError(429, `The daily limit is reached. ${describeReset()}.`);
     }
 
     throw error;

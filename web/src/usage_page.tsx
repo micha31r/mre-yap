@@ -1,5 +1,5 @@
-import { Card, ProgressBar, ProgressCircle, Skeleton } from "@heroui/react";
-import { ErrorAlert, PageHeader } from "@mre/auth-web";
+import { ProgressBar, ProgressCircle, Skeleton } from "@heroui/react";
+import { ErrorAlert, PageHeader, SettingsSection } from "@mre/auth-web";
 
 import { describeReset } from "./transcription_api";
 import type { Usage } from "./transcription_api";
@@ -82,39 +82,38 @@ type UsagePageProps = {
 export function UsagePage({ usage, error }: UsagePageProps) {
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Usage today" description={describeReset()} />
+      <PageHeader title="Usage today" />
       <ErrorAlert error={error} />
-      {usage === null && error === null ? (
-        <Card>
-          <Card.Content className="gap-6">
-            {["audio", "text"].map((meter) => (
-              <div key={meter} className="flex flex-col gap-3">
-                <Skeleton className="h-4 w-1/3 rounded-full" />
-                <Skeleton className="h-2 rounded-full" />
-              </div>
-            ))}
-          </Card.Content>
-        </Card>
-      ) : null}
-      {usage === null ? null : (
-        <Card>
-          <Card.Content className="gap-6">
-            {listMeters(usage).map((meter) => (
-              <div key={meter.title} className="flex flex-col gap-2">
-                <div className="flex items-baseline justify-between gap-4 text-sm">
-                  <span className="font-medium">{meter.title}</span>
-                  <span className="text-muted tabular-nums">{describeMeter(meter)}</span>
-                </div>
-                <ProgressBar aria-label={meter.title} value={getUsedPercent(meter)}>
-                  <ProgressBar.Track>
-                    <ProgressBar.Fill />
-                  </ProgressBar.Track>
-                </ProgressBar>
-              </div>
-            ))}
-          </Card.Content>
-        </Card>
+      {usage === null && error !== null ? null : (
+        <SettingsSection title={describeReset()}>
+          {usage === null ? <MeterSkeletons /> : <Meters usage={usage} />}
+        </SettingsSection>
       )}
     </div>
   );
+}
+
+function Meters({ usage }: { usage: Usage }) {
+  return listMeters(usage).map((meter) => (
+    <div key={meter.title} className="flex flex-col gap-2">
+      <div className="flex items-baseline justify-between gap-4 text-sm">
+        <span className="font-medium">{meter.title}</span>
+        <span className="text-muted tabular-nums">{describeMeter(meter)}</span>
+      </div>
+      <ProgressBar aria-label={meter.title} value={getUsedPercent(meter)}>
+        <ProgressBar.Track>
+          <ProgressBar.Fill />
+        </ProgressBar.Track>
+      </ProgressBar>
+    </div>
+  ));
+}
+
+function MeterSkeletons() {
+  return ["audio", "text"].map((meter) => (
+    <div key={meter} className="flex flex-col gap-3">
+      <Skeleton className="h-4 w-1/3 rounded-full" />
+      <Skeleton className="h-2 rounded-full" />
+    </div>
+  ));
 }
