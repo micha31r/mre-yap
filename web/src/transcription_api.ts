@@ -1,4 +1,4 @@
-import { apiRequest } from "@mre/auth-web";
+import { ApiError, apiRequest } from "@mre/auth-web";
 
 
 export type CorrectionContext = {
@@ -34,6 +34,31 @@ type CorrectedText = {
   text: string;
 };
 
+/**
+ * The limits reset at midnight UTC, shown in the person's own time.
+ */
+export function describeReset(): string {
+  const reset = new Date();
+  reset.setUTCHours(24, 0, 0, 0);
+  const time = reset.toLocaleTimeString([], {
+    hour: "numeric",
+    minute: "2-digit",
+  });
+  return `Resets at ${time}.`;
+}
+
+async function requestWithinLimit<Result>(path: string, body: unknown): Promise<Result> {
+  try {
+    return await apiRequest<Result>("POST", path, body);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 429) {
+      throw new ApiError(429, `The daily limit is reached. ${describeReset()}`);
+    }
+
+    throw error;
+  }
+}
+
 export async function transcribeAudio(audio: Blob, vocabulary: string[]): Promise<string> {
   const form = new FormData();
   form.append("audio", audio);
@@ -42,7 +67,7 @@ export async function transcribeAudio(audio: Blob, vocabulary: string[]): Promis
     form.append("vocabulary", term);
   }
 
-  const result = await apiRequest<Transcription>("POST", "/v1/transcribe", form);
+  const result = await requestWithinLimit<Transcription>("/v1/transcribe", form);
   return result.transcript;
 }
 
@@ -50,7 +75,7 @@ export async function correctTranscripts(
   transcripts: string[],
   context: CorrectionContext,
 ): Promise<string> {
-  const result = await apiRequest<CorrectedText>("POST", "/v1/correct", { transcripts, context });
+  const result = await requestWithinLimit<CorrectedText>("/v1/correct", { transcripts, context });
   return result.text;
 }
 

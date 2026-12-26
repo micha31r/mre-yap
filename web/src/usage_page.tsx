@@ -1,6 +1,7 @@
 import { Card, ProgressBar, ProgressCircle, Skeleton } from "@heroui/react";
 import { ErrorAlert, PageHeader } from "@mre/auth-web";
 
+import { describeReset } from "./transcription_api";
 import type { Usage } from "./transcription_api";
 
 
@@ -34,19 +35,6 @@ function describeMeter({ used, limit, unit }: Meter): string {
 
 function getUsedPercent({ used, limit }: Meter): number {
   return Math.min(100, (100 * used) / limit);
-}
-
-/**
- * The limits reset at midnight UTC, shown in the person's own time.
- */
-function describeReset(): string {
-  const reset = new Date();
-  reset.setUTCHours(24, 0, 0, 0);
-  const time = reset.toLocaleTimeString([], {
-    hour: "numeric",
-    minute: "2-digit",
-  });
-  return `Resets at ${time}.`;
 }
 
 /**
