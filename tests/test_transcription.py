@@ -57,13 +57,13 @@ def test_transcripts_are_corrected_together_with_the_context(client, session_tok
 def test_model_and_effort_come_from_the_settings(client, session_token, llm, monkeypatch):
     client.correct(session_token, ["hello"])
     assert llm.request["model"] == "claude-haiku-5-5"
-    assert llm.request["output_config"] == {"effort": "medium"}
+    assert llm.request["output_config"]["effort"] == "medium"
 
     monkeypatch.setenv("LLM_MODEL", "another-model")
     monkeypatch.setenv("LLM_EFFORT", "low")
     client.correct(session_token, ["hello"])
     assert llm.request["model"] == "another-model"
-    assert llm.request["output_config"] == {"effort": "low"}
+    assert llm.request["output_config"]["effort"] == "low"
 
 
 def test_the_reply_is_limited_by_the_length_of_the_transcripts(client, session_token, llm):

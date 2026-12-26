@@ -1,4 +1,4 @@
-import os, psycopg, pytest
+import json, os, psycopg, pytest
 from importlib.resources import files
 from pathlib import Path
 from types import SimpleNamespace
@@ -104,7 +104,7 @@ class FakeLLM:
 
         blocks = [
             SimpleNamespace(type="thinking", thinking=""),
-            SimpleNamespace(type="text", text=self.text),
+            SimpleNamespace(type="text", text=json.dumps({"text": self.text})),
         ]
         return SimpleNamespace(stop_reason=self.stop_reason, content=blocks)
 
