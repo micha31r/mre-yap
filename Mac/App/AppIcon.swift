@@ -5,7 +5,6 @@ import AppKit
 enum AppIcon: String, CaseIterable {
     case standard = "AppIcon"
     case dark = "DarkIcon"
-    case pink = "PinkIcon"
 
     var name: String {
         switch self {
@@ -13,8 +12,6 @@ enum AppIcon: String, CaseIterable {
             "Default"
         case .dark:
             "Dark"
-        case .pink:
-            "Pink"
         }
     }
 

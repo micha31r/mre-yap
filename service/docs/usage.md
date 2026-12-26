@@ -71,8 +71,15 @@ Passkeys and logging in from the apps need it:
 | `PASSKEY_RP_ID`      | The website's domain, such as `yap.example.com` |
 | `PASSKEY_ORIGIN`     | Its address, such as `https://yap.example.com`  |
 
-In your fork, write your own address and services in `service/web/src/texts/`,
-which holds the privacy policy and the help page.
+In your fork, write your own address and services in these files in
+`service/web/src/`:
+
+| File                 | What it holds                               |
+| -------------------- | ------------------------------------------- |
+| `site.tsx`           | Your email address, and links               |
+| `privacy_page.tsx`   | What the privacy policy says about your app |
+| `data_agreement.tsx` | The companies that get the data             |
+| `texts/help.md`      | The help page                               |
 
 ### 5. Sign up
 

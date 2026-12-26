@@ -204,6 +204,11 @@ export function TranscribePage({ isDebugMode, onUsageChanged }: TranscribePagePr
     try {
       const text = await correctInBatches(transcripts, context, showCorrectionProgress);
 
+      // Logging out has deleted the history.
+      if (isUnmountedRef.current) {
+        return;
+      }
+
       if (text === "") {
         setRecordingError(new Error("No speech was heard."));
       } else {
@@ -240,7 +245,10 @@ export function TranscribePage({ isDebugMode, onUsageChanged }: TranscribePagePr
         setPieces((currentPieces) => [...currentPieces, newPiece]);
       },
       onPieceRecorded: (pieceNumber, audio) => {
-        transcribePiece(pieceNumber, audio);
+        // Nothing is sent after logging out or stopping the data processing.
+        if (!isUnmountedRef.current) {
+          transcribePiece(pieceNumber, audio);
+        }
       },
       onFinished: () => {
         setRecordingStatus("idle");

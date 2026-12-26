@@ -5,7 +5,7 @@ import SwiftUI
 struct LevelBars: View {
     static let emptyLevels = [Float](repeating: 0, count: 12)
 
-    private static let height: CGFloat = 20
+    private nonisolated static let height: CGFloat = 20
 
     let levels: [Float]
 

@@ -36,6 +36,12 @@ final class Preferences {
             defaults.set(icon.rawValue, forKey: "icon")
         }
     }
+
+    var widgetSide: WidgetSide {
+        didSet {
+            defaults.set(widgetSide.rawValue, forKey: "widgetSide")
+        }
+    }
     #endif
 
     // The version of the DataAgreement that the account has signed.
@@ -96,6 +102,7 @@ final class Preferences {
         hotkey = savedHotkey ?? .fn
         microphoneID = defaults.string(forKey: "microphoneID")
         icon = defaults.string(forKey: "icon").flatMap(AppIcon.init) ?? .standard
+        widgetSide = defaults.string(forKey: "widgetSide").flatMap(WidgetSide.init) ?? .bottom
         #endif
         signedVersion = defaults.string(forKey: "signedVersion")
         theme = defaults.string(forKey: "theme").flatMap(AppTheme.init) ?? .system

@@ -1,47 +1,51 @@
 import { AccountPage, AppLogin, AuthProvider, RequireAuth } from "mre-core/auth";
+import { HelpPage } from "mre-core/pages";
+import { usePagePath } from "mre-core/ui";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 import { App } from "./app";
+import { DataAgreement } from "./data_agreement";
 import { HomePage } from "./home_page";
+import { PrivacyPage } from "./privacy_page";
 import { deleteRecentTexts } from "./recent_texts";
-import { TextPage } from "./text_page";
-import privacyText from "./texts/privacy.md?raw";
-import supportText from "./texts/support.md?raw";
+import { CONTACT_EMAIL, SITE } from "./site";
+import helpText from "./texts/help.md?raw";
 import "./index.css";
 
 
-// The apps for the Mac and iPhone open the first two.
 function Page() {
-  if (window.location.pathname === "/connect") {
-    return (
-      <RequireAuth>
-        <AppLogin appName="Yap" callbackUrl="mreyap://login" />
-      </RequireAuth>
-    );
+  switch (usePagePath()) {
+    // The apps for the Mac and iPhone open these two.
+    case "/connect":
+      return (
+        <RequireAuth>
+          <AppLogin appName="Yap" callbackUrl="mreyap://login" />
+        </RequireAuth>
+      );
+    case "/account":
+      return (
+        <RequireAuth>
+          <AccountPage />
+        </RequireAuth>
+      );
+    case "/privacy":
+      return <PrivacyPage />;
+    case "/support":
+      return (
+        <HelpPage {...SITE} email={CONTACT_EMAIL}>
+          {helpText}
+        </HelpPage>
+      );
+    default:
+      return (
+        <RequireAuth home={<HomePage />}>
+          <DataAgreement>
+            <App />
+          </DataAgreement>
+        </RequireAuth>
+      );
   }
-
-  if (window.location.pathname === "/account") {
-    return (
-      <RequireAuth>
-        <AccountPage />
-      </RequireAuth>
-    );
-  }
-
-  if (window.location.pathname === "/privacy") {
-    return <TextPage>{privacyText}</TextPage>;
-  }
-
-  if (window.location.pathname === "/support") {
-    return <TextPage>{supportText}</TextPage>;
-  }
-
-  return (
-    <RequireAuth home={<HomePage />}>
-      <App />
-    </RequireAuth>
-  );
 }
 
 createRoot(document.getElementById("root")!).render(

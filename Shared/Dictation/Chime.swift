@@ -1,7 +1,8 @@
 import AVFoundation
 
 
-/// The sounds of a dictation. They belong to the recording, so silent mode leaves them on.
+/// The sounds of a dictation. An iPhone in silent mode plays them too, as a part of the
+/// recording.
 enum Chime: String {
     case start = "Start"
     case stop = "Stop"

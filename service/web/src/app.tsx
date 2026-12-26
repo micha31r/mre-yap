@@ -5,6 +5,7 @@ import type { AppSection } from "mre-core/ui";
 import { useEffect, useState } from "react";
 
 import { AdminPage } from "./admin_page";
+import { PrivacySettings } from "./data_agreement";
 import { DownloadBanner } from "./download_banner";
 import { InstructionsPage } from "./instructions_page";
 import { TranscribePage } from "./transcribe_page";
@@ -73,7 +74,12 @@ export function App() {
   return (
     <AppShell
       sections={sections}
-      settings={<DebugSettings description="Upload audio and test with context." />}
+      settings={
+        <>
+          <PrivacySettings />
+          <DebugSettings description="Upload audio and test with context." />
+        </>
+      }
       banner={<DownloadBanner />}
     />
   );

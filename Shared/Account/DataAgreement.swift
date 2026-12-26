@@ -6,8 +6,9 @@ import Foundation
 struct DataAgreement {
     static let type = "data_processing"
 
-    // Change it with the text on the AgreementPage, and Yap asks everybody again.
-    static let version = "2026-12-27"
+    // Change it with the text on the AgreementPage and in the web app's data_agreement.tsx,
+    // and Yap asks everybody again.
+    static let version = "2026-12-27-2"
 
     let session: Session
     let preferences: Preferences

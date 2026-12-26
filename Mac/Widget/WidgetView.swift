@@ -27,7 +27,12 @@ struct WidgetView: View {
     private var content: some View {
         switch controller.phase {
         case .idle:
-            IdleView(hotkeyName: preferences.hotkey.name, isExpanded: isHovered, openWindow: openWindow)
+            IdleView(
+                hotkeyName: preferences.hotkey.name,
+                size: preferences.widgetSide.idleSize,
+                isExpanded: isHovered,
+                openWindow: openWindow
+            )
         case .listening where controller.isHandsFree:
             HStack(spacing: 0) {
                 IconButton(name: "Cancel", icon: "xmark", action: controller.cancel)
@@ -45,8 +50,11 @@ struct WidgetView: View {
             .help("Finish")
             .accessibilityLabel("Listening. Finish")
         case .working:
-            WaitingDots()
-                .frame(width: 96, height: 32)
+            HStack(spacing: 0) {
+                IconButton(name: "Cancel", icon: "xmark", action: controller.cancel)
+                WaitingDots()
+                    .padding(.trailing, 12)
+            }
         case .text(let text, let note):
             TextCard(text: text, note: note, dismiss: controller.dismiss)
         case .failed(let message, let remedy):
@@ -64,6 +72,7 @@ struct WidgetView: View {
 
 private struct IdleView: View {
     let hotkeyName: String
+    let size: CGSize
     let isExpanded: Bool
     let openWindow: () -> Void
 
@@ -76,7 +85,7 @@ private struct IdleView: View {
                     .frame(height: 32)
             } else {
                 Color.clear
-                    .frame(width: 44, height: 10)
+                    .frame(width: size.width, height: size.height)
             }
         }
         .buttonStyle(.plain)

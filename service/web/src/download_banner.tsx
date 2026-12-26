@@ -1,6 +1,6 @@
 import { Xmark } from "@gravity-ui/icons";
-import { Button, buttonVariants } from "@heroui/react";
-import { useStoredValue } from "mre-core/ui";
+import { Button } from "@heroui/react";
+import { LinkButton, useStoredValue } from "mre-core/ui";
 
 
 const DAY_MILLISECONDS = 24 * 60 * 60 * 1000;
@@ -30,9 +30,9 @@ export function DownloadBanner() {
     >
       <img alt="" className="size-9 drop-shadow-sm" src="/app_icon.png" />
       <span className="font-medium">Dictate into any app with Yap for Mac.</span>
-      <a className={buttonVariants({ size: "sm", variant: "tertiary" })} href={DOWNLOAD_URL}>
+      <LinkButton href={DOWNLOAD_URL} size="sm" variant="tertiary">
         Download
-      </a>
+      </LinkButton>
       <div className="ms-auto flex gap-1">
         <Button
           className="text-muted"

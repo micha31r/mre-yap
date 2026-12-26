@@ -57,28 +57,10 @@ private struct RecordingBar: View {
         let controller = model.controller
 
         HStack(spacing: 12) {
-            if controller.phase == .working {
-                ProgressView()
-                    .controlSize(.small)
-                    .padding(.leading, 8)
-                Text("Transcribing")
-                    .fontWeight(.medium)
-            } else {
-                Button("Clear history", systemImage: "trash") {
-                    isClearing = true
-                }
-                .buttonStyle(.pill(.quiet))
-                .disabled(model.recentTexts.texts.isEmpty)
-            }
-
-            if case .failed(_, .tryAgain) = controller.phase {
-                Button("Try again", systemImage: "arrow.clockwise", action: controller.tryAgain)
-                    .buttonStyle(.pill())
-            }
-
-            Spacer(minLength: 0)
-
-            if controller.phase == .listening {
+            switch controller.phase {
+            case .listening:
+                cancelButton
+                Spacer(minLength: 0)
                 Button(action: controller.finish) {
                     HStack(spacing: 8) {
                         Image(systemName: "stop.fill")
@@ -88,19 +70,35 @@ private struct RecordingBar: View {
                     }
                 }
                 .buttonStyle(.pill(.stop))
-            } else {
-                if controller.phase != .working {
-                    HStack(spacing: 8) {
-                        Text(isChoosingHotkey ? "Press a key" : "Hold")
-                        HotkeyButton(model: model, isChoosing: $isChoosingHotkey)
-                        Text("or")
-                    }
-                    .foregroundStyle(Color.faded)
+            case .working:
+                ProgressView()
+                    .controlSize(.small)
+                    .padding(.leading, 8)
+                Text("Transcribing")
+                    .fontWeight(.medium)
+                Spacer(minLength: 0)
+                cancelButton
+            case .idle, .text, .failed:
+                Button("Clear history", systemImage: "trash") {
+                    isClearing = true
+                }
+                .buttonStyle(.pill(.quiet))
+                .disabled(model.recentTexts.texts.isEmpty)
+
+                if case .failed(_, .tryAgain) = controller.phase {
+                    Button("Try again", systemImage: "arrow.clockwise", action: controller.tryAgain)
+                        .buttonStyle(.pill())
                 }
 
+                Spacer(minLength: 0)
+                HStack(spacing: 8) {
+                    Text(isChoosingHotkey ? "Press a key" : "Hold")
+                    HotkeyButton(model: model, isChoosing: $isChoosingHotkey)
+                    Text("or")
+                }
+                .foregroundStyle(Color.faded)
                 Button("Start recording", systemImage: "mic", action: controller.startInWindow)
                     .buttonStyle(.pill(.brand))
-                    .disabled(controller.phase == .working)
             }
         }
         .padding(8)
@@ -115,6 +113,11 @@ private struct RecordingBar: View {
         } message: {
             Text("Your texts will be deleted from this Mac.")
         }
+    }
+
+    private var cancelButton: some View {
+        Button("Cancel", systemImage: "xmark", action: model.controller.cancel)
+            .buttonStyle(.pill(.quiet))
     }
 }
 

@@ -7,12 +7,13 @@ and see their daily usage. Admins edit the default instructions.
 Debug mode, a switch in the settings, adds the tools for testing: uploading an
 audio file, and the context that an app would send.
 
-It uses React, HeroUI v3, and the sidebar and login screens of
+It uses React, HeroUI v3, and the sidebar and login pages of
 [mre-core](https://github.com/micha31r/mre-core).
 
 ```text
 src/
-├── main.tsx                 # the home page or the app, and /connect
+├── main.tsx                 # which page an address shows
+├── site.tsx                 # what the pages for visitors share
 ├── home_page.tsx            # what visitors see
 ├── home_demo.tsx            # the moving example at the top of the home page
 ├── app.tsx                  # the sections, and today's usage
@@ -26,8 +27,9 @@ src/
 ├── instructions_editor.tsx  # shows instructions, and edits them
 ├── markdown_editor.tsx      # the editor, which loads when it is needed
 ├── usage_page.tsx           # today's usage, as a page and a sidebar ring
-├── text_page.tsx            # shows the files in texts/
-├── texts/                   # /privacy and /support
+├── data_agreement.tsx       # asks before sending anything to other companies
+├── privacy_page.tsx         # Yap's part of the privacy policy, at /privacy
+├── texts/help.md            # the answers at /support
 ├── download_banner.tsx      # the notice about the Mac app
 └── transcription_api.ts     # the requests to the service
 ```

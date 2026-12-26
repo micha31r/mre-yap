@@ -1,5 +1,3 @@
-# Help
-
 ## The iPhone keyboard does not show up
 
 Open Settings, then Apps, Yap and Keyboards. Turn on Yap and Allow Full Access.
@@ -20,6 +18,10 @@ Yap. It needs this to notice the hotkey and to paste the text.
 On a Mac, press the hotkey twice. Press it again to finish, or click the X to
 cancel. You can choose another hotkey in the settings.
 
+## Move the small bar on your Mac
+
+Drag it to any side of the screen.
+
 ## A word comes out wrong
 
 Add it under Custom knowledge in the settings of the app.
@@ -32,7 +34,3 @@ page shows it in your own time.
 ## Delete your account
 
 Log in, open the settings, and choose Delete account under Account.
-
-> For any other questions, please
-> [report a problem](https://github.com/micha31r/mre-yap/issues) on GitHub or
-> email [hey@michaelren.dev](mailto:hey@michaelren.dev).

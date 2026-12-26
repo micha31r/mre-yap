@@ -11,6 +11,7 @@ nonisolated final class FakeRecorder: AudioRecorder {
     func start(microphoneID: String?) -> RecorderEvents {
         let (events, newContinuation) = RecorderEvents.makeStream()
         continuation.withLock { $0 = newContinuation }
+        newContinuation.yield(.levels([0.5]))
         return events
     }
 
@@ -26,6 +27,7 @@ struct DictationControllerTests {
     private final class Mac {
         var focus: FocusedElement?
         var pastedTexts: [String] = []
+        var played: [Chime] = []
         let recentTexts = RecentTexts()
 
         func makeController(session: Session, signedVersion: String = DataAgreement.version) -> DictationController {
@@ -35,7 +37,8 @@ struct DictationControllerTests {
                 recorder: FakeRecorder(),
                 hasMicrophone: { true },
                 findFocus: { self.focus },
-                paste: { self.pastedTexts.append($0) }
+                paste: { self.pastedTexts.append($0) },
+                play: { self.played.append($0) }
             )
             return DictationController(
                 session: session,
@@ -188,6 +191,32 @@ struct DictationControllerTests {
         try await Task.sleep(for: .milliseconds(300))
         #expect(controller.phase == .listening)
         controller.cancel()
+    }
+
+    @Test func everyStepHasASound() async throws {
+        mac.focus = makeFocus(.textBox)
+        let controller = mac.makeController(session: makeServer().makeSession())
+        try await dictate(with: controller)
+        try await waitUntil { mac.played == [.start, .stop, .done] }
+    }
+
+    @Test func aDictationCanBeCancelledWhileItIsTranscribed() async throws {
+        mac.focus = makeFocus(.textBox)
+        let server = makeServer(beforeCorrecting: { Thread.sleep(forTimeInterval: 0.3) })
+        let controller = mac.makeController(session: server.makeSession())
+        try await dictate(with: controller)
+        try await waitUntil { server.countRequests(to: "/v1/correct") == 1 }
+
+        // The hotkey starts nothing before the text is ready.
+        controller.handle(.pressed)
+        controller.handle(.released)
+        #expect(controller.phase == .working)
+
+        controller.cancel()
+        #expect(controller.phase == .idle)
+        try await Task.sleep(for: .milliseconds(500))
+        #expect(mac.pastedTexts.isEmpty)
+        #expect(mac.played == [.start, .stop, .cancel])
     }
 
     @Test func escapeCancelsAndTheNextDictationWorks() async throws {

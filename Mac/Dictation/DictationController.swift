@@ -25,6 +25,7 @@ final class DictationController {
         var hasMicrophone = { AVCaptureDevice.authorizationStatus(for: .audio) == .authorized }
         var findFocus: () async -> FocusedElement? = FocusedElement.find
         var paste: (String) async -> Void = Paster.paste
+        var play: (Chime) -> Void = { $0.play() }
     }
 
     private(set) var phase = Phase.idle {
@@ -68,6 +69,9 @@ final class DictationController {
     private let system: System
 
     @ObservationIgnored private var dictation: Dictation?
+
+    // The microphone takes a moment to open. A dictation that ends before stays silent.
+    @ObservationIgnored private var isMicrophoneOpen = false
 
     // The window shows the text itself, so it is not pasted anywhere.
     @ObservationIgnored private var isInWindow = false
@@ -137,7 +141,7 @@ final class DictationController {
         }
 
         dismissal?.cancel()
-        phase = .working
+        showWorking()
         work = Task {
             await dictation.retryFailedPieces()
             await complete(dictation)
@@ -153,6 +157,10 @@ final class DictationController {
     func cancel() {
         guard phase == .listening || phase == .working else {
             return
+        }
+
+        if isMicrophoneOpen {
+            system.play(.cancel)
         }
 
         slip?.cancel()
@@ -222,7 +230,6 @@ final class DictationController {
 
     private func start(inWindow: Bool = false) {
         if phase == .listening || phase == .working {
-            NSSound.beep()
             return
         }
 
@@ -245,6 +252,7 @@ final class DictationController {
 
         let newDictation = Dictation(session: session, preferences: preferences)
         dictation = newDictation
+        isMicrophoneOpen = false
         isInWindow = inWindow
         isHandsFree = inWindow
         slip = nil
@@ -261,6 +269,11 @@ final class DictationController {
                 switch event {
                 case .levels(let newLevels):
                     levels.add(newLevels)
+
+                    if !isMicrophoneOpen {
+                        isMicrophoneOpen = true
+                        system.play(.start)
+                    }
                 case .piece(let audio):
                     dictation.add(audio)
                 }
@@ -277,8 +290,13 @@ final class DictationController {
             return
         }
 
-        phase = .working
+        showWorking()
         await complete(dictation)
+    }
+
+    private func showWorking() {
+        phase = .working
+        system.play(.stop)
     }
 
     private func complete(_ dictation: Dictation) async {
@@ -300,6 +318,7 @@ final class DictationController {
             recentTexts.add(result)
 
             if isInWindow {
+                system.play(.done)
                 dismiss()
             } else {
                 await place(result, focus: focus, context: context)
@@ -311,6 +330,7 @@ final class DictationController {
                 return
             }
 
+            system.play(.cancel)
             phase = .failed(error.localizedDescription, .tryAgain)
         }
     }
@@ -327,6 +347,8 @@ final class DictationController {
         if Task.isCancelled {
             return
         }
+
+        system.play(.done)
 
         guard let focus, let currentFocus, focus.kind != .other, currentFocus.isSame(as: focus) else {
             dictation = nil
@@ -353,6 +375,7 @@ final class DictationController {
     }
 
     private func fail(_ message: String) {
+        system.play(.cancel)
         dictation = nil
         showBriefly(.failed(message, nil))
     }

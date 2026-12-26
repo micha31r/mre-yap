@@ -1,25 +1,24 @@
-import { Button, Link, buttonVariants } from "@heroui/react";
+import { Link } from "@heroui/react";
+import { LinkButton } from "mre-core/ui";
 
 import { DOWNLOAD_URL } from "./download_banner";
 
 
-function openWebApp() {
-  window.location.assign("/#log-in");
-}
+export const CONTACT_EMAIL = "hey@michaelren.dev";
 
 // The same parts on every page for visitors.
 export const SITE = {
   appName: "Yap",
   repositoryUrl: "https://github.com/micha31r/mre-yap",
-  onLogIn: openWebApp,
+  logInHref: "/login",
   actions: (
     <div className="flex flex-wrap justify-center gap-3">
-      <a href={DOWNLOAD_URL} className={buttonVariants({ size: "lg" })}>
+      <LinkButton href={DOWNLOAD_URL} size="lg">
         Download for Mac
-      </a>
-      <Button size="lg" variant="tertiary" onPress={openWebApp}>
+      </LinkButton>
+      <LinkButton href="/login" size="lg" variant="tertiary">
         Open the web app
-      </Button>
+      </LinkButton>
     </div>
   ),
   closing: "Start talking.",
