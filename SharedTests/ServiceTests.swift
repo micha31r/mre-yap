@@ -50,6 +50,11 @@ struct ServiceTests {
         #expect(body == ["transcripts": ["hi"], "context": fullContext] as NSDictionary)
     }
 
+    @Test(arguments: [("jane.doe@example.com", "jan*****@example.com"), ("jo@example.com", "j*****@example.com")])
+    func onlyTheStartOfAnEmailAddressShows(email: String, maskedEmail: String) {
+        #expect(Account(email: email).maskedEmail == maskedEmail)
+    }
+
     // The example from RFC 7636, which the server's tests use too.
     @Test func theBrowserGetsTheChallengeOfTheVerifier() throws {
         let login = BrowserLogin(verifier: "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk", state: "a&b")

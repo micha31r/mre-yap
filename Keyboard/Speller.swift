@@ -6,6 +6,9 @@ struct Speller {
     // The names in the person's contacts and the text replacements of iOS, by what is typed.
     var lexicon: [String: String] = [:]
 
+    // The checker does not say how common its guesses are.
+    var vocabulary = Vocabulary()
+
     private let checker = UITextChecker()
     private let language = Self.findLanguage()
 
@@ -15,21 +18,6 @@ struct Speller {
         "whats": "what's", "wheres": "where's", "heres": "here's", "theres": "there's",
         "cant": "can't", "wont": "won't", "alot": "a lot",
     ]
-
-    // The checker does not say how common its guesses are.
-    private static let commonWords = Set("""
-        a about after again all also always am an and any are as ask at away back bad be because been \
-        before being best better big both but by call came can come could day did do does done down each \
-        even every feel few find first for from get give go going good got great had happened happy has have he hello \
-        help her here him his home hope how I if in into is it just keep know last later let like little \
-        long look love made make many maybe me mean more morning most much must my need never new next \
-        nice night no not now of off ok old on one only or other our out over people place please put \
-        really right said same say see send she should show so some something soon sorry still such sure \
-        take talk tell than thank thanks that the their them then there these they thing think this those \
-        time to today tomorrow tonight too try two under until up us use very wait want was way we week \
-        well went were what when where which while who why will wish with word work world would write \
-        yeah year yes yesterday yet you your
-        """.split(separator: " ").map(String.init))
 
     /// Returns the best correction first, or nothing if the word is right.
     func correct(_ word: String) -> [String] {
@@ -43,7 +31,7 @@ struct Speller {
             return correction == word ? [] : [Self.copyCapital(of: word, to: correction)]
         }
 
-        let entry = lexicon[typedWord]
+        let entry = findEntry(for: typedWord)
 
         // A name can also be another word, such as "will", but a replacement is always meant.
         if let entry, entry.lowercased() != typedWord {
@@ -70,7 +58,7 @@ struct Speller {
 
             // A name is only likely if just its capital is missing.
             let isName = guess != guess.lowercased() && slip > 0
-            return slip - (Self.commonWords.contains(guess) ? 0.25 : 0) + (isName ? 0.5 : 0)
+            return slip - (vocabulary.isCommon(guess) ? 0.25 : 0) + (isName ? 0.5 : 0)
         }
 
         // The checker's own order decides between guesses with the same cost.
@@ -81,7 +69,7 @@ struct Speller {
 
     /// Whether to replace the word with the correction without asking.
     func isSure(_ correction: String, for word: String) -> Bool {
-        if lexicon[word.lowercased()] == correction {
+        if findEntry(for: word.lowercased()) == correction {
             return true
         }
 
@@ -91,6 +79,16 @@ struct Speller {
         default: 2.0
         }
         return Self.measureSlip(from: word.lowercased(), to: correction.lowercased()) <= mostSlip
+    }
+
+    private func findEntry(for typedWord: String) -> String? {
+        let owner = String(typedWord.dropLast(2))
+
+        if typedWord.hasSuffix("'s"), let name = lexicon[owner], name.lowercased() == owner {
+            return name + "'s"
+        }
+
+        return lexicon[typedWord]
     }
 
     /// Stops correcting the word while this keyboard is open.
@@ -170,7 +168,7 @@ struct Speller {
         return nil
     }
 
-    private static func copyCapital(of word: String, to correction: String) -> String {
+    static func copyCapital(of word: String, to correction: String) -> String {
         guard word.first?.isUppercase == true, correction == correction.lowercased() else {
             return correction
         }

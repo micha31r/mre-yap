@@ -17,9 +17,15 @@ struct Keys: UIViewRepresentable {
 final class KeyGrid: UIView {
     private struct Press {
         let touch: UITouch
-        var key: Key
+
+        // Two cells can have the same key, such as the full stop in an email box.
+        var cell: KeyCell
         var x: CGFloat
+
+        // For a finger that slides from 123 to a number, and then wants the letters again.
+        var previousKeySet: KeySet?
         var isMovingCursor = false
+        var menu: KeyMenu?
     }
 
     private let model: KeyboardModel
@@ -27,8 +33,15 @@ final class KeyGrid: UIView {
     private var caps: [KeyCap] = []
     private let bubble = KeyBubble()
 
+    private var isPad: Bool {
+        model.typing.keySet == .numberPad || model.typing.keySet == .decimalPad
+    }
+
     private var press: Press?
     private var hold: Task<Void, any Error>?
+
+    // Held down while the other thumb types capitals.
+    private var shiftTouch: UITouch?
 
     init(model: KeyboardModel) {
         self.model = model
@@ -50,8 +63,9 @@ final class KeyGrid: UIView {
         let typing = model.typing
         let newCells = KeyLayout.makeCells(
             for: typing.keySet,
-            extraCharacters: typing.extraCharacters,
+            field: model.emoji.query == nil ? typing.field : .emojiSearch,
             hasGlobe: model.needsGlobe,
+            decimalSeparator: Locale.current.decimalSeparator ?? ".",
             in: bounds.size
         )
 
@@ -64,7 +78,7 @@ final class KeyGrid: UIView {
         }
 
         for (cell, cap) in zip(cells, caps) {
-            cap.show(typing, isPressed: cell.key == press?.key, isBlank: press?.isMovingCursor == true)
+            cap.show(model, isPressed: cell == press?.cell, isBlank: press?.isMovingCursor == true)
         }
 
         showBubble()
@@ -75,6 +89,7 @@ final class KeyGrid: UIView {
 
         if newWindow == nil {
             cancelPress()
+            releaseShift()
         }
     }
 
@@ -82,6 +97,11 @@ final class KeyGrid: UIView {
         for touch in touches {
             // The next key often goes down before the other thumb lets go of the last one.
             finishPress()
+
+            if shiftTouch != nil {
+                model.typing.holdShift()
+            }
+
             startPress(touch)
         }
     }
@@ -93,17 +113,18 @@ final class KeyGrid: UIView {
 
         let point = press.touch.location(in: self)
 
-        if press.isMovingCursor {
+        if let menu = press.menu {
+            menu.select(at: point.x)
+        } else if press.isMovingCursor {
             let characterCount = Int((point.x - press.x) / 9)
             press.x += CGFloat(characterCount) * 9
 
             if characterCount != 0 {
                 model.typing.moveCursor(by: characterCount)
             }
-        } else if case .character = press.key,
-                  let key = KeyLayout.findCell(nearest: point, in: cells)?.key,
-                  case .character = key {
-            press.key = key
+        } else if let cell = findCell(at: point), cell != press.cell, canSlide(from: press.cell.key, to: cell.key) {
+            press.cell = cell
+            holdForMenu(cell)
         }
 
         self.press = press
@@ -114,11 +135,37 @@ final class KeyGrid: UIView {
         if let press, touches.contains(press.touch) {
             finishPress()
         }
+
+        if let shiftTouch, touches.contains(shiftTouch) {
+            releaseShift()
+        }
     }
 
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
         if let press, touches.contains(press.touch) {
             cancelPress()
+        }
+
+        if let shiftTouch, touches.contains(shiftTouch) {
+            releaseShift()
+        }
+    }
+
+    private func findCell(at point: CGPoint) -> KeyCell? {
+        let cell = KeyLayout.findCell(nearest: point, in: cells)
+
+        // A number pad can have a corner without a key.
+        return isPad && cell?.frame.insetBy(dx: -8, dy: -8).contains(point) != true ? nil : cell
+    }
+
+    private func canSlide(from key: Key, to other: Key) -> Bool {
+        guard case .character = other else {
+            return false
+        }
+
+        return switch key {
+        case .character, .shift, .keys: true
+        case .delete, .nextKeyboard, .space, .enter: false
         }
     }
 
@@ -126,16 +173,21 @@ final class KeyGrid: UIView {
         layoutIfNeeded()
         let point = touch.location(in: self)
 
-        guard let key = KeyLayout.findCell(nearest: point, in: cells)?.key else {
+        guard let cell = findCell(at: point) else {
             return
         }
 
+        let key = cell.key
         UIDevice.current.playInputClick()
-        press = Press(touch: touch, key: key, x: point.x)
+        press = Press(touch: touch, cell: cell, x: point.x)
         setNeedsLayout()
 
         switch key {
-        case .shift, .keys:
+        case .shift:
+            shiftTouch = touch
+            model.press(key)
+        case .keys:
+            press?.previousKeySet = model.typing.keySet
             model.press(key)
         case .delete:
             model.press(key)
@@ -146,20 +198,49 @@ final class KeyGrid: UIView {
                     if count <= 20 {
                         model.press(.delete)
                         try await Task.sleep(for: .seconds(0.1))
+                    } else if model.emoji.query != nil {
+                        break
                     } else {
                         model.typing.deleteWord()
                         try await Task.sleep(for: .seconds(0.3))
                     }
                 }
             }
-        case .space:
+        case .character:
+            holdForMenu(cell)
+        case .space where model.emoji.query == nil:
             hold = Task { [weak self] in
                 try await Task.sleep(for: .seconds(0.4))
                 self?.press?.isMovingCursor = true
                 self?.setNeedsLayout()
             }
-        case .character, .nextKeyboard, .enter:
+        case .space, .nextKeyboard, .enter:
             break
+        }
+    }
+
+    private func holdForMenu(_ cell: KeyCell) {
+        let variants = model.emoji.query == nil && !isPad ? KeyLayout.findVariants(of: cell.key) : []
+        hold?.cancel()
+
+        guard case .character(let character) = cell.key, !variants.isEmpty else {
+            return
+        }
+
+        hold = Task { [weak self] in
+            try await Task.sleep(for: .seconds(0.4))
+
+            if let self, let touch = press?.touch, let index = cells.firstIndex(of: cell) {
+                press?.menu = KeyMenu(
+                    character,
+                    variants: variants,
+                    above: caps[index].frame,
+                    touchedAt: touch.location(in: self).x,
+                    in: self,
+                    makeTitle: model.typing.applyShift
+                )
+                setNeedsLayout()
+            }
         }
     }
 
@@ -170,24 +251,44 @@ final class KeyGrid: UIView {
 
         cancelPress()
 
-        switch press.key {
-        case .character, .nextKeyboard, .enter:
-            model.press(press.key)
+        if let menu = press.menu {
+            model.typing.typeExactly(menu.selected)
+            return
+        }
+
+        switch press.cell.key {
+        case .character:
+            model.press(press.cell.key)
+
+            if let keySet = press.previousKeySet {
+                model.press(.keys(keySet))
+            }
+        case .nextKeyboard, .enter:
+            model.press(press.cell.key)
         case .space where !press.isMovingCursor:
-            model.press(press.key)
+            model.press(press.cell.key)
         case .space, .shift, .keys, .delete:
             break
         }
     }
 
     private func cancelPress() {
+        press?.menu?.removeFromSuperview()
         press = nil
         hold?.cancel()
         setNeedsLayout()
     }
 
+    private func releaseShift() {
+        shiftTouch = nil
+
+        // The letter under the other thumb is only typed when that lets go.
+        model.typing.releaseShift(isTyping: press != nil)
+    }
+
     private func showBubble() {
-        guard case .character = press?.key, let index = cells.firstIndex(where: { $0.key == press?.key }) else {
+        guard let press, case .character = press.cell.key, press.menu == nil, !isPad,
+              let index = cells.firstIndex(of: press.cell) else {
             bubble.removeFromSuperview()
             return
         }
@@ -201,12 +302,16 @@ final class KeyGrid: UIView {
 private final class KeyCap: UILabel {
     private let key: Key
 
+    // As on the dial of a phone. The space keeps the 1 as high as the 2.
+    private static let padLetters = [
+        "1": " ", "2": "ABC", "3": "DEF", "4": "GHI", "5": "JKL", "6": "MNO", "7": "PQRS", "8": "TUV", "9": "WXYZ",
+    ]
+
     init(cell: KeyCell) {
         key = cell.key
         super.init(frame: cell.frame.insetBy(dx: 3, dy: cell.frame.height * 0.107))
-        backgroundColor = UIColor(Color.key)
-        textColor = UIColor(Color.ink)
         textAlignment = .center
+        numberOfLines = 2
         layer.cornerRadius = 8.5
         layer.cornerCurve = .continuous
         clipsToBounds = true
@@ -219,11 +324,18 @@ private final class KeyCap: UILabel {
         fatalError("init(coder:) is not used")
     }
 
-    func show(_ typing: Typing, isPressed: Bool, isBlank: Bool) {
+    func show(_ model: KeyboardModel, isPressed: Bool, isBlank: Bool) {
+        let typing = model.typing
+        let isPad = typing.keySet == .numberPad || typing.keySet == .decimalPad
+        var background = UIColor(Color.key)
+        var foreground = UIColor(Color.ink)
+
         switch key {
+        case .character(let character) where isPad:
+            showDigit(character)
         case .character(let character):
-            let isCapital = typing.shift != .off
-            show(isCapital ? character.uppercased() : character, size: isCapital ? 23 : 25)
+            let title = model.emoji.query == nil ? typing.applyShift(to: character) : character
+            show(title, size: title.count > 1 ? 17 : title == character ? 25 : 23)
         case .shift:
             let icon = switch typing.shift {
             case .off: "shift"
@@ -241,26 +353,53 @@ private final class KeyCap: UILabel {
                 show("123", size: 17, name: "numbers")
             case .symbols:
                 show("#+=", size: 15, name: "symbols")
+            case .emoji:
+                showIcon("face.smiling", name: "emoji")
+            case .numberPad, .decimalPad:
+                break
             }
         case .nextKeyboard:
             showIcon("globe", name: "Next keyboard")
         case .space:
             show("", size: 17, name: "space")
         case .enter:
-            if let title = typing.enterTitle {
-                show(title, size: 17)
-            } else {
-                showIcon("return", name: "return")
+            let returnKey = model.emoji.query == nil
+                ? typing.returnKey
+                : Typing.ReturnKey(icon: "checkmark", name: "done", isBlue: true)
+            showIcon(returnKey.icon, name: returnKey.name)
+
+            if !returnKey.isEnabled {
+                (background, foreground) = (.systemGray4, .systemGray)
+            } else if returnKey.isBlue {
+                (background, foreground) = (.systemBlue, .white)
             }
         }
 
-        if case .character = key {
-            alpha = 1
-        } else {
-            alpha = isPressed && !isBlank ? 0.6 : 1
+        // Around the zero of a number pad, iOS shows no keys.
+        if isPad, key == .delete || key == .nextKeyboard || key == .character(Locale.current.decimalSeparator ?? ".") {
+            background = .clear
         }
 
-        textColor = isBlank ? .clear : UIColor(Color.ink)
+        let isLetter = if case .character = key { !isPad } else { false }
+        alpha = isPressed && !isBlank && !isLetter ? 0.6 : 1
+        backgroundColor = background
+        textColor = isBlank ? .clear : foreground
+    }
+
+    private func showDigit(_ digit: String) {
+        let title = NSMutableAttributedString(string: digit, attributes: [.font: UIFont.systemFont(ofSize: 25)])
+
+        if let letters = Self.padLetters[digit] {
+            title.append(
+                NSAttributedString(
+                    string: "\n\(letters)",
+                    attributes: [.font: UIFont.systemFont(ofSize: 10, weight: .bold), .kern: 2]
+                )
+            )
+        }
+
+        attributedText = title
+        accessibilityLabel = digit
     }
 
     private func show(_ title: String, size: CGFloat, name: String? = nil) {
@@ -293,6 +432,7 @@ private final class KeyBubble: UIView {
         label.textAlignment = .center
         label.textColor = UIColor(Color.ink)
         label.font = .systemFont(ofSize: 36)
+        label.adjustsFontSizeToFitWidth = true
         addSubview(label)
     }
 
@@ -302,7 +442,7 @@ private final class KeyBubble: UIView {
     }
 
     func show(_ cap: UILabel, in grid: UIView) {
-        let size = CGSize(width: cap.frame.width + 20, height: 54)
+        let size = CGSize(width: cap.frame.width + 20, height: 48)
         let x = min(max(cap.frame.midX - size.width / 2, 4), grid.bounds.width - size.width - 4)
         frame = CGRect(origin: CGPoint(x: x, y: cap.frame.minY - size.height - 2), size: size)
         label.frame = bounds

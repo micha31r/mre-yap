@@ -12,6 +12,35 @@ final class Typing {
         case locked
     }
 
+    struct ReturnKey: Equatable {
+        var icon = "return"
+        var name = "return"
+        var isBlue = false
+        var isEnabled = true
+    }
+
+    struct Suggestion: Hashable {
+        enum Kind {
+            case typedWord
+
+            // Replaces the word when it ends.
+            case correction
+            case other
+        }
+
+        let text: String
+        let kind: Kind
+    }
+
+    // What the shift key and the suggestions depend on.
+    private struct Box: Equatable {
+        let id: UUID?
+        let text: String
+        let keyboardType: UIKeyboardType?
+        let capitalization: UITextAutocapitalizationType?
+        let autocorrection: UITextAutocorrectionType?
+    }
+
     private struct Correction {
         let typedWord: String
 
@@ -20,19 +49,24 @@ final class Typing {
     }
 
     private(set) var keySet = KeySet.letters
+    private(set) var field = KeyField.text
     private(set) var shift = Shift.off
-    private(set) var enterTitle: String?
-    private(set) var extraCharacters = ""
-
-    // The misspelled word before the cursor, and then its corrections.
-    private(set) var suggestions: [String] = []
+    private(set) var returnKey = ReturnKey()
+    private(set) var suggestions: [Suggestion] = []
 
     @ObservationIgnored weak var document: (any UITextDocumentProxy)?
     @ObservationIgnored var speller = Speller()
 
-    @ObservationIgnored private var keyboardType: UIKeyboardType?
-    @ObservationIgnored private var capitalization: UITextAutocapitalizationType?
-    @ObservationIgnored private var seenText: String?
+    var vocabulary: Vocabulary {
+        get { speller.vocabulary }
+        set {
+            speller.vocabulary = newValue
+            suggestions = makeSuggestions()
+        }
+    }
+
+    @ObservationIgnored private var seenBox: Box?
+    @ObservationIgnored private var isShiftHeld = false
     @ObservationIgnored private var lastShift: ContinuousClock.Instant?
     @ObservationIgnored private var lastSpace: ContinuousClock.Instant?
 
@@ -42,13 +76,38 @@ final class Typing {
 
     private static let wordEndings = ".,?!:;)\""
 
-    private static let enterTitles: [UIReturnKeyType: String] = [
-        .go: "go", .google: "search", .yahoo: "search", .search: "search", .send: "send", .next: "next",
-        .done: "done", .join: "join", .route: "route", .continue: "continue", .emergencyCall: "call",
+    private static let returnKeys: [UIReturnKeyType: ReturnKey] = [
+        .go: ReturnKey(icon: "arrow.right", name: "go", isBlue: true),
+        .join: ReturnKey(icon: "arrow.right", name: "join", isBlue: true),
+        .route: ReturnKey(icon: "arrow.right", name: "route", isBlue: true),
+        .search: ReturnKey(icon: "magnifyingglass", name: "search", isBlue: true),
+        .google: ReturnKey(icon: "magnifyingglass", name: "search", isBlue: true),
+        .yahoo: ReturnKey(icon: "magnifyingglass", name: "search", isBlue: true),
+        .send: ReturnKey(icon: "arrow.up", name: "send", isBlue: true),
+        .done: ReturnKey(icon: "checkmark", name: "done", isBlue: true),
+        .emergencyCall: ReturnKey(icon: "phone", name: "emergency call", isBlue: true),
+        .next: ReturnKey(icon: "chevron.right", name: "next"),
+        .continue: ReturnKey(icon: "chevron.right", name: "continue"),
     ]
 
     private var textBeforeCursor: String {
         document?.documentContextBeforeInput ?? ""
+    }
+
+    // Not for addresses and numbers.
+    private var isForWords: Bool {
+        switch document?.keyboardType {
+        case nil, .default, .asciiCapable, .twitter, .webSearch: true
+        default: false
+        }
+    }
+
+    private var hasCurlyQuotes: Bool {
+        isForWords && document?.keyboardType != .asciiCapable && document?.smartQuotesType != .no
+    }
+
+    private var hasLongDashes: Bool {
+        isForWords && document?.keyboardType != .asciiCapable && document?.smartDashesType != .no
     }
 
     func press(_ key: Key) {
@@ -60,7 +119,7 @@ final class Typing {
             type(character)
         case .space:
             typeSpace(after: previousSpace)
-        case .enter:
+        case .enter where returnKey.isEnabled:
             if let correction = findCorrection(before: "") {
                 replaceWord(with: correction.insertedText)
             }
@@ -73,21 +132,62 @@ final class Typing {
             pressShift()
         case .keys(let keySet):
             self.keySet = keySet
-        case .nextKeyboard:
+        case .enter, .nextKeyboard:
             break
         }
     }
 
-    /// Uses a suggestion. The first one is the word itself, which is then learned.
-    func choose(_ suggestion: String) {
-        if suggestion == suggestions.first {
-            speller.learn(suggestion)
-        } else {
-            replaceWord(with: suggestion)
+    /// Uses a suggestion. A misspelled word that is chosen as it is gets learned.
+    func choose(_ suggestion: Suggestion) {
+        if suggestion.kind != .typedWord {
+            replaceWord(with: suggestion.text)
+        } else if !speller.correct(straighten(suggestion.text)).isEmpty {
+            speller.learn(straighten(suggestion.text))
         }
 
-        insert(" ")
-        hasAddedSpace = true
+        // In the middle of a sentence, the space is already there.
+        if let next = document?.documentContextAfterInput?.first, !next.isNewline, !next.isLetter, !next.isNumber {
+            readDocument()
+        } else {
+            insert(" ")
+            hasAddedSpace = true
+        }
+    }
+
+    /// Types what was chosen from the menu of a key, such as a straight quotation mark.
+    func typeExactly(_ character: String) {
+        lastSpace = nil
+        type(character, isExact: true)
+    }
+
+    /// Types capitals until the shift key is released.
+    func holdShift() {
+        isShiftHeld = true
+
+        if shift == .off {
+            shift = .on
+        }
+    }
+
+    /// - Parameter isTyping: Whether another key is down, which still needs its capital.
+    func releaseShift(isTyping: Bool) {
+        if isShiftHeld, !isTyping, shift == .on {
+            shift = needsCapital(after: textBeforeCursor) ? .on : .off
+        }
+
+        isShiftHeld = false
+    }
+
+    func insertEmoji(_ emoji: String) {
+        insert(emoji)
+    }
+
+    /// Returns what a key types with the current shift.
+    func applyShift(to character: String) -> String {
+        let capital = character.uppercased()
+
+        // Not every character has a capital, and ".com" keeps its small letters.
+        return shift != .off && character.count == 1 && capital.count == 1 ? capital : character
     }
 
     func deleteWord() {
@@ -112,54 +212,118 @@ final class Typing {
 
     /// Looks at the text box again, after a key or a change that came from the app.
     func readDocument() {
-        if document?.keyboardType != keyboardType {
-            readKeyboardType()
+        var returnKey = document?.returnKeyType.flatMap { Self.returnKeys[$0] } ?? ReturnKey()
+        returnKey.isEnabled = document?.enablesReturnKeyAutomatically != true || document?.hasText == true
+
+        if returnKey != self.returnKey {
+            self.returnKey = returnKey
         }
 
-        enterTitle = document?.returnKeyType.flatMap { Self.enterTitles[$0] }
+        let box = Box(
+            id: document?.boxID,
+            text: textBeforeCursor,
+            keyboardType: document?.keyboardType,
+            capitalization: document?.autocapitalizationType,
+            autocorrection: document?.autocorrectionType
+        )
 
         // iOS also reports the changes of the keys, and shift may have been pressed since.
-        guard textBeforeCursor != seenText || document?.autocapitalizationType != capitalization else {
+        guard box != seenBox else {
             return
         }
 
-        seenText = textBeforeCursor
-        capitalization = document?.autocapitalizationType
+        if box.id != seenBox?.id || box.keyboardType != seenBox?.keyboardType {
+            showKeys(for: box.keyboardType)
+        }
+
+        seenBox = box
         correction = nil
         hasAddedSpace = false
 
-        if shift != .locked {
+        if shift != .locked && !isShiftHeld {
             shift = needsCapital(after: textBeforeCursor) ? .on : .off
         }
 
-        let word = findWord()
-        let corrections = word.map(speller.correct) ?? []
-        suggestions = corrections.isEmpty ? [] : [word!] + corrections.prefix(2)
+        suggestions = makeSuggestions()
     }
 
-    private func readKeyboardType() {
-        keyboardType = document?.keyboardType
+    private func makeSuggestions() -> [Suggestion] {
+        // Some boxes do not say what is in them.
+        let isUnknown = textBeforeCursor.isEmpty && document?.hasText == true
 
-        switch keyboardType {
-        case .numberPad, .decimalPad, .asciiCapableNumberPad, .numbersAndPunctuation:
-            keySet = .numbers
-        default:
-            keySet = .letters
+        guard document?.autocorrectionType != .no, isForWords, !isUnknown else {
+            return []
         }
 
-        extraCharacters = switch keyboardType {
-        case .emailAddress: "@."
-        case .URL: "/."
-        case .webSearch: "."
-        default: ""
+        guard let word = findWord() else {
+            return vocabulary.predictNextWords(after: straighten(textBeforeCursor)).map {
+                Suggestion(text: smarten(applyCapital(to: $0)), kind: .other)
+            }
+        }
+
+        let typedWord = straighten(word)
+        let isAllCapitals = shift == .locked || word.count > 1 && word == word.uppercased()
+        let corrections = speller.correct(typedWord)
+
+        // Some words have another spelling in the person's English.
+        let completions = vocabulary.complete(typedWord, count: 3)
+            .filter { speller.correct($0).isEmpty }
+            .prefix(2)
+            .map { Speller.copyCapital(of: word, to: $0) }
+        var suggestions = [Suggestion(text: word, kind: .typedWord)]
+
+        if let best = corrections.first, speller.isSure(best, for: typedWord), !isName(word) {
+            suggestions.append(Suggestion(text: smarten(best), kind: .correction))
+        }
+
+        for text in (completions + corrections).map({ smarten(isAllCapitals ? $0.uppercased() : $0) })
+        where suggestions.count < 3 && !suggestions.contains(where: { $0.text == text }) {
+            suggestions.append(Suggestion(text: text, kind: .other))
+        }
+
+        return suggestions
+    }
+
+    // Capitals that iOS would not have added are part of a name.
+    private func isName(_ word: String) -> Bool {
+        word.dropFirst().contains(where: \.isUppercase)
+            || word.first!.isUppercase && !needsCapital(after: String(textBeforeCursor.dropLast(word.count)))
+    }
+
+    private func applyCapital(to text: String) -> String {
+        switch shift {
+        case .off: text
+        case .on: text.prefix(1).uppercased() + text.dropFirst()
+        case .locked: text.uppercased()
         }
     }
 
-    private func type(_ character: String) {
-        let text = shift == .off ? character : character.uppercased()
+    private func showKeys(for keyboardType: UIKeyboardType?) {
+        keySet = switch keyboardType {
+        case .numberPad, .asciiCapableNumberPad: .numberPad
+        case .decimalPad: .decimalPad
+        case .numbersAndPunctuation: .numbers
+        default: .letters
+        }
+
+        field = switch keyboardType {
+        case .emailAddress: .email
+        case .URL: .url
+        case .twitter: .social
+        case .webSearch: .webSearch
+        default: .text
+        }
+    }
+
+    private func type(_ character: String, isExact: Bool = false) {
+        var text = applyShift(to: character)
         var correction: Correction?
 
-        if shift == .on {
+        if !isExact {
+            text = makeSmart(text)
+        }
+
+        if shift == .on && !isShiftHeld {
             shift = .off
         }
 
@@ -170,6 +334,9 @@ final class Typing {
             }
 
             correction = findCorrection(before: text)
+        } else if character == "-", !isExact, hasLongDashes, textBeforeCursor.last == "-" {
+            deleteBackward(count: 1)
+            text = "—"
         }
 
         if let correction {
@@ -220,7 +387,7 @@ final class Typing {
     private func delete() {
         if let correction {
             deleteBackward(count: correction.insertedText.count)
-            speller.ignore(correction.typedWord)
+            speller.ignore(straighten(correction.typedWord))
             insert(correction.typedWord)
         } else {
             deleteBackward(count: 1)
@@ -236,6 +403,8 @@ final class Typing {
             shift = shift == .off ? .on : .off
             lastShift = .now
         }
+
+        suggestions = makeSuggestions()
     }
 
     private func insert(_ text: String) {
@@ -254,27 +423,22 @@ final class Typing {
             deleteBackward(count: 1)
         }
 
-        deleteBackward(count: suggestions.first?.count ?? 0)
+        deleteBackward(count: findWord()?.count ?? 0)
         document?.insertText(text)
     }
 
     private func findCorrection(before ending: String) -> Correction? {
-        guard suggestions.count > 1, let word = findWord(), word == suggestions[0],
-              document?.autocorrectionType != .no,
-              speller.isSure(suggestions[1], for: word) else {
+        guard let word = findWord(), word == suggestions.first?.text,
+              let correction = suggestions.first(where: { $0.kind == .correction }) else {
             return nil
         }
 
-        // Capitals that iOS would not have added are part of a name.
-        let isName = word.dropFirst().contains(where: \.isUppercase)
-            || word.first!.isUppercase && !needsCapital(after: String(textBeforeCursor.dropLast(word.count)))
-        return isName ? nil : Correction(typedWord: word, insertedText: suggestions[1] + ending)
+        return Correction(typedWord: word, insertedText: correction.text + ending)
     }
 
-    /// Returns the word that ends at the cursor, but no part of a web or email address.
+    /// Returns the word that ends at the cursor, but no part of a web address.
     private func findWord() -> String? {
-        guard keyboardType != .emailAddress, keyboardType != .URL,
-              document?.documentContextAfterInput?.first?.isLetter != true else {
+        guard document?.documentContextAfterInput?.first?.isLetter != true else {
             return nil
         }
 
@@ -292,6 +456,29 @@ final class Typing {
         return word
     }
 
+    /// Returns the curly quotation mark or apostrophe for a straight one.
+    private func makeSmart(_ character: String) -> String {
+        guard hasCurlyQuotes, "'\"".contains(character) else {
+            return character
+        }
+
+        let isOpening = textBeforeCursor.last.map { $0.isWhitespace || "([{-—“‘".contains($0) } ?? true
+
+        if character == "'" {
+            return isOpening ? "‘" : "’"
+        } else {
+            return isOpening ? "“" : "”"
+        }
+    }
+
+    private func smarten(_ word: String) -> String {
+        hasCurlyQuotes ? word.replacing("'", with: "’") : word
+    }
+
+    private func straighten(_ text: String) -> String {
+        text.replacing("’", with: "'")
+    }
+
     private func needsCapital(after text: String) -> Bool {
         switch document?.autocapitalizationType ?? .sentences {
         case .none:
@@ -302,10 +489,18 @@ final class Typing {
             return text.last?.isWhitespace ?? true
         default:
             let spaces = text.reversed().prefix(while: \.isWhitespace)
-            let previous = text.dropLast(spaces.count).last { !")\"”’'".contains($0) }
+            let previous = text.dropLast(spaces.count).last { !"()\"“”‘’'".contains($0) }
             return previous == nil || spaces.contains(where: \.isNewline)
                 || !spaces.isEmpty && ".!?".contains(previous!)
         }
+    }
+}
+
+
+extension UITextDocumentProxy {
+    /// Between two boxes there is none, although UIKit declares that there always is.
+    var boxID: UUID? {
+        perform(#selector(getter: documentIdentifier))?.takeUnretainedValue() as? UUID
     }
 }
 

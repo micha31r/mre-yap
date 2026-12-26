@@ -59,7 +59,7 @@ struct PillButtonStyle: ButtonStyle {
         configuration.label
             .fontWeight(.medium)
             .lineLimit(1)
-            .padding(.horizontal, height * 0.44)
+            .padding(.horizontal, width == nil ? height * 0.44 : 0)
             .frame(width: width, height: height)
             .foregroundStyle(foreground)
             .background(background, in: .capsule)
@@ -73,7 +73,7 @@ struct PillButtonStyle: ButtonStyle {
         #else
         switch controlSize {
         case .large: 56
-        case .small: 36
+        case .small: 40
         default: 44
         }
         #endif

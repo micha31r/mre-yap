@@ -3,6 +3,12 @@ import Foundation
 
 nonisolated struct Account: Decodable, Equatable, Sendable {
     let email: String
+
+    /// Shows enough of the address to recognize it, such as jan*****@example.com.
+    var maskedEmail: String {
+        let nameLength = email.lastIndex(of: "@").map { email[..<$0].count } ?? 0
+        return email.prefix(max(min(3, nameLength - 1), 0)) + "*****" + email.dropFirst(nameLength)
+    }
 }
 
 

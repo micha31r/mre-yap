@@ -72,9 +72,11 @@
 		A10000000000000000000049 /* Exceptions for "Keyboard" folder in "YapPhoneTests" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				EmojiPicker.swift,
 				KeyLayout.swift,
 				Speller.swift,
 				Typing.swift,
+				Vocabulary.swift,
 			);
 			target = A10000000000000000000023 /* YapPhoneTests */;
 		};

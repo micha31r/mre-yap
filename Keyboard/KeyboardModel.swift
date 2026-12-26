@@ -14,6 +14,7 @@ final class KeyboardModel {
     @ObservationIgnored weak var controller: KeyboardController?
 
     let typing = Typing()
+    let emoji = EmojiPicker()
 
     private let link = KeyboardLink()
 
@@ -30,13 +31,28 @@ final class KeyboardModel {
         hasFullAccess = controller?.hasFullAccess ?? false
         needsGlobe = controller?.needsInputModeSwitchKey ?? false
         typing.document = controller?.textDocumentProxy
-        typing.readDocument()
+        readDocument()
+        emoji.stopSearch()
+
+        if typing.keySet == .emoji {
+            typing.press(.keys(.letters))
+        }
 
         if hasFullAccess {
             link.registerKeyboard()
         }
 
         readStatus()
+    }
+
+    /// Looks at the text box again, which may be another one.
+    func readDocument() {
+        typing.readDocument()
+
+        // Another box brings its own keys, and what they type is not for the search.
+        if typing.keySet != .emoji {
+            emoji.stopSearch()
+        }
     }
 
     func disappear() {
@@ -56,7 +72,7 @@ final class KeyboardModel {
     func finish() {
         if let controller {
             link.write(controller.readContext())
-            expectingBox = controller.textDocumentProxy.documentIdentifier
+            expectingBox = controller.textDocumentProxy.boxID
         }
 
         link.send(.finish)
@@ -67,7 +83,7 @@ final class KeyboardModel {
     }
 
     func tryAgain() {
-        expectingBox = controller?.textDocumentProxy.documentIdentifier
+        expectingBox = controller?.textDocumentProxy.boxID
         link.send(.tryAgain)
     }
 
@@ -94,9 +110,23 @@ final class KeyboardModel {
     func press(_ key: Key) {
         if key == .nextKeyboard {
             controller?.advanceToNextInputMode()
+        } else if emoji.query != nil {
+            emoji.press(key)
         } else {
+            if key == .keys(.emoji) {
+                emoji.open()
+            }
+
             typing.press(key)
         }
+    }
+
+    /// Writes an emoji, or the given skin tone of it.
+    func pick(_ emoji: Emoji, as tone: String? = nil) {
+        let text = tone ?? self.emoji.applyTone(to: emoji)
+        UIDevice.current.playInputClick()
+        typing.insertEmoji(text)
+        self.emoji.remember(text, of: emoji)
     }
 
     /// Asks the app whether it is still open. When it is not, its last status gets old.
@@ -124,7 +154,7 @@ final class KeyboardModel {
 
         if status?.isText == true,
            let expectingBox,
-           expectingBox == controller?.textDocumentProxy.documentIdentifier {
+           expectingBox == controller?.textDocumentProxy.boxID {
             insertText()
         }
     }

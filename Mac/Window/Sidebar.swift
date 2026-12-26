@@ -148,8 +148,12 @@ private struct AccountMenu: View {
                 Task { await model.logOut() }
             }
         } label: {
-            SidebarLabel(title: email, isCollapsed: isCollapsed, isHighlighted: model.page == .settings || isHovered) {
-                AccountAvatar(email: email, size: 24)
+            SidebarLabel(
+                title: account?.maskedEmail ?? "Account",
+                isCollapsed: isCollapsed,
+                isHighlighted: model.page == .settings || isHovered
+            ) {
+                AccountAvatar(email: account?.email ?? "Account", size: 24)
             }
         }
         .menuStyle(.button)
@@ -159,7 +163,7 @@ private struct AccountMenu: View {
         .accessibilityLabel("Account")
     }
 
-    private var email: String {
-        model.accountStatus.account?.email ?? "Account"
+    private var account: Account? {
+        model.accountStatus.account
     }
 }

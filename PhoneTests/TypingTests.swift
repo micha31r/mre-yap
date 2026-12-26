@@ -54,13 +54,132 @@ struct TypingTests {
     @Test func aMistakeIsCorrectedWhenTheWordEnds() {
         type("i dont knwo, teh")
 
-        #expect(document.text == "I don't know, teh")
-        #expect(typing.suggestions.prefix(2) == ["teh", "the"])
+        #expect(document.text == "I don’t know, teh")
+        #expect(typing.suggestions.prefix(2) == [
+            .init(text: "teh", kind: .typedWord), .init(text: "the", kind: .correction),
+        ])
 
         type(" ")
 
-        #expect(document.text == "I don't know, the ")
+        #expect(document.text == "I don’t know, the ")
         #expect(typing.suggestions.isEmpty)
+    }
+
+    @Test func wordsAreCompletedAndPredicted() {
+        typing.vocabulary = Vocabulary(text: "I\tdon't\nthank\tyou\nthat's\nthanks\n^\tI thank\nI thank\tyou him")
+        #expect(suggestedTexts == ["I", "Thank"])
+
+        type("th")
+        #expect(suggestedTexts == ["Th", "Thank", "That’s"])
+
+        typing.choose(typing.suggestions[1])
+        #expect(document.text == "Thank ")
+        #expect(suggestedTexts == ["you"])
+
+        document.text = ""
+        type("i ")
+        #expect(suggestedTexts == ["don’t"])
+
+        document.autocorrectionType = .no
+        type("t")
+        #expect(suggestedTexts.isEmpty)
+    }
+
+    @Test func suggestionsHaveTheCapitalsOfTheShiftKey() {
+        typing.vocabulary = Vocabulary(text: "for\nthe\nyou\tfor")
+        type("you ")
+        #expect(suggestedTexts == ["for"])
+
+        typing.press(.shift)
+        #expect(suggestedTexts == ["For"])
+
+        typing.press(.shift)
+        #expect(suggestedTexts == ["FOR"])
+
+        type("t")
+        #expect(suggestedTexts.contains("THE"))
+    }
+
+    @Test func aHeldShiftKeyTypesCapitals() {
+        type("a ")
+        typing.press(.shift)
+        typing.holdShift()
+        type("nas")
+        typing.releaseShift(isTyping: false)
+        type("a")
+        #expect(document.text == "A NASa")
+    }
+
+    @Test func aLetterKeepsItsCapitalWhenShiftIsReleasedFirst() {
+        type("a ")
+        typing.press(.shift)
+        typing.holdShift()
+        typing.releaseShift(isTyping: true)
+        type("bc")
+        #expect(document.text == "A Bc")
+    }
+
+    @Test func aSuggestionInASentenceAddsNoSpace() {
+        type("i liek")
+        document.textAfterCursor = " this"
+        chooseCorrection()
+        #expect(document.text == "I like")
+
+        type(" ")
+        #expect(document.text == "I like ")
+    }
+
+    @Test func plainBoxesAreCorrectedWithoutCurlyQuotes() {
+        document.keyboardType = .asciiCapable
+        typing.readDocument()
+        type("dont ")
+        #expect(document.text == "Don't ")
+
+        document.keyboardType = .emailAddress
+        typing.readDocument()
+        #expect(suggestedTexts.isEmpty)
+    }
+
+    @Test func aStraightQuotationMarkCanBeChosen() {
+        typing.typeExactly("\"")
+        type("a\"")
+        #expect(document.text == "\"A”")
+    }
+
+    @Test func anotherBoxStartsWithLetters() {
+        typing.press(.keys(.numbers))
+        type("42")
+        #expect(typing.keySet == .numbers)
+
+        document.documentIdentifier = UUID()
+        typing.readDocument()
+        #expect(typing.keySet == .letters)
+    }
+
+    @Test func quotationMarksAndDashesAreCurlyAndLong() {
+        type("\"it's\" ('so') a--b")
+        #expect(document.text == "“It’s” (‘so’) a—b")
+
+        document.text = ""
+        document.smartQuotesType = .no
+        document.smartDashesType = .no
+        type("\"it's\" a--b")
+        #expect(document.text == "\"It's\" a--b")
+    }
+
+    @Test func theReturnKeyShowsWhatItDoes() {
+        #expect(typing.returnKey == .init())
+
+        document.returnKeyType = .search
+        document.enablesReturnKeyAutomatically = true
+        typing.readDocument()
+        #expect(typing.returnKey == .init(icon: "magnifyingglass", name: "search", isBlue: true, isEnabled: false))
+
+        typing.press(.enter)
+        #expect(document.text == "")
+
+        type("a")
+        #expect(typing.returnKey.isEnabled)
     }
 
     @Test func deleteTakesACorrectionBack() {
@@ -86,7 +205,7 @@ struct TypingTests {
 
     @Test func aSuggestionReplacesTheWord() {
         type("so liek")
-        typing.choose("like")
+        chooseCorrection()
         #expect(document.text == "So like ")
 
         type(", ")
@@ -95,14 +214,14 @@ struct TypingTests {
 
     @Test func aSpaceFollowsASuggestionOnce() {
         type("so liek")
-        typing.choose("like")
+        chooseCorrection()
         type(" \"")
-        #expect(document.text == "So like \"")
+        #expect(document.text == "So like “")
 
         type("liek")
-        typing.choose("like")
+        chooseCorrection()
         type("  ")
-        #expect(document.text == "So like \"like. ")
+        #expect(document.text == "So like “like. ")
     }
 
     @Test func aSelectionIsReplacedWithTheWord() {
@@ -110,13 +229,13 @@ struct TypingTests {
         document.selectedText = "know"
         type(" ")
 
-        #expect(document.text == "I don't ")
+        #expect(document.text == "I don’t ")
     }
 
     @Test func quotationMarksStay() {
         type("say 'dont' ok ")
 
-        #expect(document.text == "Say 'dont' ok ")
+        #expect(document.text == "Say ‘dont’ ok ")
     }
 
     @Test func eachBoxDecidesOnCapitals() {
@@ -148,7 +267,7 @@ struct TypingTests {
         document.keyboardType = .decimalPad
         typing.readDocument()
 
-        #expect(typing.keySet == .numbers)
+        #expect(typing.keySet == .decimalPad)
     }
 
     @Test func theCursorPassesWholeEmoji() {
@@ -165,6 +284,14 @@ struct TypingTests {
         #expect(document.text == "one ")
     }
 
+    private var suggestedTexts: [String] {
+        typing.suggestions.map(\.text)
+    }
+
+    private func chooseCorrection() {
+        typing.choose(typing.suggestions.first { $0.kind == .correction }!)
+    }
+
     private func type(_ text: String) {
         for character in text {
             typing.press(character == " " ? .space : .character(String(character)))
@@ -174,7 +301,13 @@ struct TypingTests {
 
 
 struct SpellerTests {
-    private let speller = Speller()
+    private let speller: Speller
+
+    init() {
+        var speller = Speller()
+        speller.vocabulary = Vocabulary(bundle: .keyboard)
+        self.speller = speller
+    }
 
     @Test(arguments: [
         "teh": "the", "liek": "like", "wirld": "world", "becuase": "because", "tomorow": "tomorrow", "im": "I'm",
@@ -198,6 +331,8 @@ struct SpellerTests {
         #expect(speller.correct("omw") == ["On my way!"])
         #expect(speller.isSure("On my way!", for: "omw"))
         #expect(speller.correct("Xiaolan").isEmpty)
+        #expect(speller.correct("Xiaolan's").isEmpty)
+        #expect(speller.correct("xiaolan's") == ["Xiaolan's"])
     }
 }
 
@@ -205,9 +340,9 @@ struct SpellerTests {
 struct KeyLayoutTests {
     private let size = CGSize(width: 400, height: 216)
 
-    @Test(arguments: [KeySet.letters, .numbers, .symbols], [true, false])
-    func rowsFillTheKeyboard(keySet: KeySet, hasGlobe: Bool) {
-        let cells = KeyLayout.makeCells(for: keySet, extraCharacters: "@.", hasGlobe: hasGlobe, in: size)
+    @Test(arguments: [KeyField.text, .email, .url, .social, .webSearch, .emojiSearch], [true, false])
+    func rowsFillTheKeyboard(field: KeyField, hasGlobe: Bool) {
+        let cells = KeyLayout.makeCells(for: .letters, field: field, hasGlobe: hasGlobe, in: size)
 
         for y in [27.0, 135, 189] {
             let row = cells.filter { $0.frame.minY < y && $0.frame.maxY > y }
@@ -217,7 +352,7 @@ struct KeyLayoutTests {
     }
 
     @Test func everyPointHasAKey() {
-        let cells = KeyLayout.makeCells(for: .letters, extraCharacters: "", hasGlobe: false, in: size)
+        let cells = KeyLayout.makeCells(for: .letters, field: .text, hasGlobe: false, in: size)
 
         func findKey(_ x: Double, _ y: Double) -> Key? {
             KeyLayout.findCell(nearest: CGPoint(x: x, y: y), in: cells)?.key
@@ -230,8 +365,58 @@ struct KeyLayoutTests {
 }
 
 
+struct EmojiPickerTests {
+    private let defaults = UserDefaults(suiteName: UUID().uuidString)!
+
+    @Test func emojiAreFoundByTheirWords() {
+        let picker = EmojiPicker(bundle: .keyboard, defaults: defaults)
+        picker.open()
+        #expect(picker.groups.count == 8)
+
+        picker.startSearch()
+        for character in "thumbs u" {
+            picker.press(character == " " ? .space : .character(String(character)))
+        }
+        #expect(picker.results.map(\.text) == ["👍"])
+
+        picker.press(.delete)
+        #expect(picker.results.map(\.text) == ["👍", "👎"])
+
+        picker.press(.enter)
+        #expect(picker.query == nil)
+    }
+
+    @Test func skinTonesAndRecentEmojiAreKept() throws {
+        let picker = EmojiPicker(bundle: .keyboard, defaults: defaults)
+        picker.open()
+        let emoji = picker.groups.flatMap(\.emoji)
+        let thumb = try #require(emoji.first { $0.text == "👍" })
+        let coder = try #require(emoji.first { $0.text == "🧑‍💻" })
+        let hand = try #require(emoji.first { $0.text == "✌️" })
+        #expect(thumb.skinTones == ["👍🏻", "👍🏼", "👍🏽", "👍🏾", "👍🏿"])
+        #expect(coder.skinTones[2] == "🧑🏽‍💻")
+        #expect(hand.skinTones[0] == "✌🏻")
+
+        picker.remember("👍🏽", of: thumb)
+        picker.remember("✌️", of: hand)
+
+        let nextPicker = EmojiPicker(bundle: .keyboard, defaults: defaults)
+        nextPicker.open()
+        #expect(nextPicker.groups[0].emoji.map(\.text) == ["✌️", "👍"])
+        #expect(nextPicker.applyTone(to: thumb) == "👍🏽")
+        #expect(nextPicker.applyTone(to: hand) == "✌️")
+    }
+}
+
+
+private extension Bundle {
+    static let keyboard = Bundle(url: main.builtInPlugInsURL!.appending(path: "YapKeyboard.appex"))!
+}
+
+
 private final class FakeDocument: NSObject, UITextDocumentProxy {
     var text = ""
+    var textAfterCursor: String?
     var selectedText: String?
     var cursorOffset = 0
 
@@ -242,11 +427,14 @@ private final class FakeDocument: NSObject, UITextDocumentProxy {
     var autocorrectionType = UITextAutocorrectionType.default
     var keyboardType = UIKeyboardType.default
     var returnKeyType = UIReturnKeyType.default
+    var enablesReturnKeyAutomatically = false
+    var smartQuotesType = UITextSmartQuotesType.default
+    var smartDashesType = UITextSmartDashesType.default
 
     var documentContextBeforeInput: String? { isSilent ? nil : text }
-    var documentContextAfterInput: String? { nil }
+    var documentContextAfterInput: String? { textAfterCursor }
     var documentInputMode: UITextInputMode? { nil }
-    let documentIdentifier = UUID()
+    var documentIdentifier = UUID()
     var hasText: Bool { !text.isEmpty }
 
     func insertText(_ text: String) {

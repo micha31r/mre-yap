@@ -40,6 +40,11 @@ final class KeyboardController: UIInputViewController {
         }
 
         Task { [weak self] in
+            let vocabulary = await Task.detached { Vocabulary(bundle: .main) }.value
+            self?.model.typing.vocabulary = vocabulary
+        }
+
+        Task { [weak self] in
             guard let lexicon = await self?.requestSupplementaryLexicon() else {
                 return
             }
@@ -68,7 +73,13 @@ final class KeyboardController: UIInputViewController {
 
     override func textDidChange(_ textInput: (any UITextInput)?) {
         super.textDidChange(textInput)
-        model.typing.readDocument()
+        model.readDocument()
+
+        // Right after a move to another box, iOS still gives the settings of the last one.
+        Task {
+            try? await Task.sleep(for: .seconds(0.1))
+            model.readDocument()
+        }
     }
 
     func readContext() -> CorrectionContext {

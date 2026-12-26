@@ -47,13 +47,13 @@ struct SettingsPage: View {
                     }
 
                     Section {
-                        if let email = model.accountStatus.account?.email {
+                        if let account = model.accountStatus.account {
                             Button {
                                 Task { await openAccount() }
                             } label: {
                                 HStack(spacing: 12) {
-                                    AccountAvatar(email: email, size: 28)
-                                    Text(email)
+                                    AccountAvatar(email: account.email, size: 28)
+                                    Text(account.maskedEmail)
                                         .lineLimit(1)
                                         .truncationMode(.middle)
                                     Spacer()

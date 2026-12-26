@@ -10,8 +10,14 @@ struct KeyboardView: View {
         ZStack(alignment: .top) {
             if isTyping {
                 bar
-                Keys(model: model)
-                    .padding(.top, Self.barHeight)
+                Group {
+                    if model.typing.keySet == .emoji && model.emoji.query == nil {
+                        EmojiBoard(model: model)
+                    } else {
+                        Keys(model: model)
+                    }
+                }
+                .padding(.top, Self.barHeight)
             } else {
                 dictation
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -36,7 +42,7 @@ struct KeyboardView: View {
         }
     }
 
-    // Suggestions or a message, and the button to talk.
+    // Suggestions, a message or the search for emoji, and the button to talk.
     private var bar: some View {
         HStack(spacing: 8) {
             Group {
@@ -44,6 +50,19 @@ struct KeyboardView: View {
                     Text(message)
                         .font(.callout)
                         .minimumScaleFactor(0.7)
+                } else if let query = model.emoji.query {
+                    EmojiSearch(model: model, query: query)
+                } else if model.typing.keySet == .emoji {
+                    Button(action: model.emoji.startSearch) {
+                        Label("Search emoji", systemImage: "magnifyingglass")
+                            .labelStyle(.titleAndIcon)
+                            .foregroundStyle(Color.faded)
+                            .padding(.horizontal, 14)
+                            .frame(maxWidth: .infinity, maxHeight: 40, alignment: .leading)
+                            .background(Color.key.opacity(0.5), in: .capsule)
+                            .contentShape(.capsule)
+                    }
+                    .buttonStyle(.plain)
                 } else {
                     SuggestionRow(typing: model.typing)
                 }
@@ -51,7 +70,7 @@ struct KeyboardView: View {
             .lineLimit(1)
             .frame(maxWidth: .infinity)
             Button("Start recording", systemImage: "mic", action: model.talk)
-                .buttonStyle(.pill(.brand, width: 56))
+                .buttonStyle(.pill(.brand, width: 40))
                 .disabled(!model.hasFullAccess)
         }
         .modifier(BarLayout())
@@ -78,10 +97,10 @@ struct KeyboardView: View {
                 .overlay(alignment: .top) {
                     HStack {
                         Button("Cancel", systemImage: "xmark", action: model.cancel)
-                            .buttonStyle(.pill(.key, width: 56))
+                            .buttonStyle(.pill(.key, width: 40))
                         Spacer()
                         Button("Stop", systemImage: "stop.fill", action: model.finish)
-                            .buttonStyle(.pill(.stop, width: 56))
+                            .buttonStyle(.pill(.stop, width: 40))
                     }
                     .modifier(BarLayout())
                 }
@@ -142,22 +161,63 @@ private struct SuggestionRow: View {
     var body: some View {
         HStack(spacing: 0) {
             ForEach(typing.suggestions, id: \.self) { suggestion in
-                let isTypedWord = suggestion == typing.suggestions.first
-
-                if !isTypedWord {
+                if suggestion != typing.suggestions.first {
                     Divider()
                         .frame(height: 20)
                 }
 
-                Button(isTypedWord ? "“\(suggestion)”" : suggestion) {
+                Button {
                     typing.choose(suggestion)
+                } label: {
+                    Text(suggestion.kind == .typedWord ? "“\(suggestion.text)”" : suggestion.text)
+                        .minimumScaleFactor(0.7)
+                        .padding(.horizontal, 6)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(
+                            suggestion.kind == .correction ? Color.key.opacity(0.7) : .clear,
+                            in: .rect(cornerRadius: 10)
+                        )
+                        .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
-                .minimumScaleFactor(0.7)
-                .padding(.horizontal, 6)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .contentShape(.rect)
             }
+        }
+    }
+}
+
+
+/// What is searched, and the emoji that fit.
+private struct EmojiSearch: View {
+    let model: KeyboardModel
+    let query: String
+
+    var body: some View {
+        HStack(spacing: 8) {
+            HStack(spacing: 6) {
+                Image(systemName: "magnifyingglass")
+                    .foregroundStyle(Color.faded)
+                Text(query.isEmpty ? "Search" : query)
+                    .foregroundStyle(query.isEmpty ? Color.faded : Color.ink)
+                    .truncationMode(.head)
+            }
+            .padding(.horizontal, 14)
+            .frame(width: 136, height: 40, alignment: .leading)
+            .background(Color.key.opacity(0.5), in: .capsule)
+            ScrollView(.horizontal) {
+                HStack(spacing: 0) {
+                    ForEach(model.emoji.results, id: \.text) { emoji in
+                        Button(model.emoji.applyTone(to: emoji)) {
+                            model.pick(emoji)
+                        }
+                        .font(.system(size: 30))
+                        .frame(width: 44, height: 40)
+                    }
+                }
+            }
+            .buttonStyle(.plain)
+            .scrollIndicators(.hidden)
+            .scrollEdgeEffectHidden()
+            .frame(maxWidth: .infinity)
         }
     }
 }

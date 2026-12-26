@@ -5,6 +5,9 @@ enum KeySet {
     case letters
     case numbers
     case symbols
+    case numberPad
+    case decimalPad
+    case emoji
 }
 
 
@@ -19,6 +22,17 @@ enum Key: Equatable {
 }
 
 
+/// What is written in the text box, which decides on the keys around the space bar.
+enum KeyField {
+    case text
+    case email
+    case url
+    case social
+    case webSearch
+    case emojiSearch
+}
+
+
 struct KeyCell: Equatable {
     let key: Key
 
@@ -29,20 +43,47 @@ struct KeyCell: Equatable {
 
 /// Places the keys like iOS does on its English keyboard.
 enum KeyLayout {
+    // Each row is 10 columns wide. A gap has no key.
+    private typealias Row = [(key: Key?, columns: Double)]
+
     static let letters = ["qwertyuiop", "asdfghjkl", "zxcvbnm"]
     private static let numbers = ["1234567890", "-/:;()$&@\"", ".,?!'"]
     private static let symbols = ["[]{}#%^*+=", "_\\|~<>€£¥•", ".,?!'"]
 
+    // What holding a key offers, from the most to the least used.
+    private static let variants: [String: [String]] = [
+        "a": ["à", "á", "â", "ä", "æ", "ã", "å", "ā", "ǎ"], "c": ["ç", "ć", "č"], "d": ["ð", "ď"],
+        "e": ["é", "è", "ê", "ë", "ē", "ė", "ę", "ě", "ẽ"], "g": ["ğ", "ġ"], "h": ["ħ"],
+        "i": ["í", "ì", "î", "ï", "ī", "į", "ı", "ǐ", "ĩ"], "k": ["ķ"], "l": ["ł", "ļ", "ľ"],
+        "n": ["ñ", "ń", "ņ", "ň"], "o": ["ó", "ò", "ô", "ö", "õ", "ø", "œ", "ō", "ǒ"], "r": ["ř"],
+        "s": ["ß", "ś", "š", "ş"], "t": ["ț", "ť", "þ"], "u": ["ú", "ù", "û", "ü", "ū", "ů", "ű", "ǔ", "ũ"],
+        "w": ["ŵ"], "y": ["ý", "ÿ", "ŷ"], "z": ["ž", "ź", "ż"], "0": ["°"], "-": ["–", "—", "•"],
+        "/": ["\\"], "$": ["€", "£", "¥", "₩", "₽", "¢"], "&": ["§"], "\"": ["”", "“", "„", "»", "«"],
+        ".": ["…"], "?": ["¿"], "!": ["¡"], "'": ["’", "‘", "`"], "%": ["‰"], "=": ["≠", "≈"],
+        ".com": [".net", ".org", ".edu"],
+    ]
+
     private static let sideMargin = 4.0
 
-    /// Returns the cells of four rows. The extra characters are next to the space bar.
     static func makeCells(
         for keySet: KeySet,
-        extraCharacters: String,
+        field: KeyField,
         hasGlobe: Bool,
+        decimalSeparator: String = ".",
         in size: CGSize
     ) -> [KeyCell] {
-        let rows = makeRows(for: keySet, extraCharacters: extraCharacters, hasGlobe: hasGlobe)
+        let rows = switch keySet {
+        case .letters, .emoji:
+            makeRows(letters, thirdRowKey: .shift, otherKeys: .numbers, field: field, hasGlobe: hasGlobe)
+        case .numbers:
+            makeRows(numbers, thirdRowKey: .keys(.symbols), otherKeys: .letters, field: field, hasGlobe: hasGlobe)
+        case .symbols:
+            makeRows(symbols, thirdRowKey: .keys(.numbers), otherKeys: .letters, field: field, hasGlobe: hasGlobe)
+        case .numberPad:
+            makePad(lastRowKey: hasGlobe ? .nextKeyboard : nil)
+        case .decimalPad:
+            makePad(lastRowKey: .character(decimalSeparator))
+        }
         let columnWidth = (size.width - 2 * sideMargin) / 10
         let rowHeight = size.height / CGFloat(rows.count)
         var cells: [KeyCell] = []
@@ -69,32 +110,61 @@ enum KeyLayout {
         cells.min { measureDistance(from: point, to: $0.frame) < measureDistance(from: point, to: $1.frame) }
     }
 
-    // Each row is 10 columns wide. A gap has no key.
-    private static func makeRows(
-        for keySet: KeySet,
-        extraCharacters: String,
-        hasGlobe: Bool
-    ) -> [[(key: Key?, columns: Double)]] {
-        let (lines, thirdRowKey, otherKeys): ([String], Key, KeySet) = switch keySet {
-        case .letters: (letters, .shift, .numbers)
-        case .numbers: (numbers, .keys(.symbols), .letters)
-        case .symbols: (symbols, .keys(.numbers), .letters)
+    static func findVariants(of key: Key) -> [String] {
+        if case .character(let character) = key {
+            return variants[character] ?? []
         }
 
-        func makeCharacters(_ line: String, columns: Double) -> [(key: Key?, columns: Double)] {
+        return []
+    }
+
+    private static func makeRows(
+        _ lines: [String],
+        thirdRowKey: Key,
+        otherKeys: KeySet,
+        field: KeyField,
+        hasGlobe: Bool
+    ) -> [Row] {
+        func makeCharacters(_ line: String, columns: Double) -> Row {
             line.map { (.character(String($0)), columns / Double(line.count)) }
         }
 
         let secondRowGap = (10 - Double(lines[1].count)) / 2
-        let extraColumns = Double(extraCharacters.count)
         return [
             makeCharacters(lines[0], columns: 10),
             [(nil, secondRowGap)] + makeCharacters(lines[1], columns: 10 - 2 * secondRowGap),
             [(thirdRowKey, 1.3), (nil, 0.2)] + makeCharacters(lines[2], columns: 7) + [(nil, 0.2), (.delete, 1.3)],
-            (hasGlobe ? [(.keys(otherKeys), 1.25), (.nextKeyboard, 1.25)] : [(.keys(otherKeys), 2.5)])
-                + [(.space, 5 - extraColumns)] + makeCharacters(extraCharacters, columns: extraColumns)
-                + [(.enter, 2.5)],
+            makeLastRow(otherKeys: otherKeys, field: field, hasGlobe: hasGlobe),
         ]
+    }
+
+    private static func makeLastRow(otherKeys: KeySet, field: KeyField, hasGlobe: Bool) -> Row {
+        let left: Row = [(.keys(otherKeys), 1.25)]
+            + (hasGlobe ? [(.nextKeyboard, 1.25)] : [])
+            + [(.keys(.emoji), 1.25)]
+        let middle = hasGlobe ? 3.75 : 5
+
+        return switch field {
+        case .social where otherKeys == .numbers:
+            left + [(.space, middle), (.character("@"), 1.25), (.character("#"), 1.25)]
+        case .text, .social:
+            left + [(.space, middle), (.enter, 2.5)]
+        case .email:
+            left + [(.space, middle - 2), (.character("@"), 1), (.character("."), 1), (.enter, 2.5)]
+        case .url:
+            left + [".", "/", ".com"].map { (.character($0), middle / 3) } + [(.enter, 2.5)]
+        case .webSearch:
+            left + [(.space, middle - 1), (.character("."), 1), (.enter, 2.5)]
+        case .emojiSearch:
+            [(.keys(.emoji), 2.5), (.space, 5), (.enter, 2.5)]
+        }
+    }
+
+    private static func makePad(lastRowKey: Key?) -> [Row] {
+        let digits = ["123", "456", "789"].map { line in
+            line.map { (key: Key.character(String($0)) as Key?, columns: 10.0 / 3) }
+        }
+        return digits + [[(lastRowKey, 10 / 3), (.character("0"), 10 / 3), (.delete, 10 / 3)]]
     }
 
     private static func measureDistance(from point: CGPoint, to frame: CGRect) -> CGFloat {

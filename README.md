@@ -23,7 +23,7 @@ mre-yap/
 ├── MacTests/
 ├── PhoneTests/
 ├── Config/          # Info.plist and entitlements
-└── scripts/release.sh
+└── scripts/
 ```
 
 ## How it works
@@ -58,7 +58,8 @@ two permissions:
 ### On an iPhone
 
 Record in the app, or use the Yap keyboard in any other app. It types like the
-English keyboard of iOS, and the button at its top right starts a dictation.
+English keyboard of iOS, with emoji, and the button at its top right starts a
+dictation.
 
 The last 100 texts stay on the phone until you clear them or log out. Swipe one
 right to copy or share it, and left to delete it. Swiping all the way copies or
@@ -90,6 +91,13 @@ Run the tests:
 xcodebuild -project Yap.xcodeproj -scheme Yap test
 xcodebuild -project Yap.xcodeproj -scheme YapPhone \
   -destination 'platform=iOS Simulator,name=iPhone 17' test
+```
+
+Make the emoji and words of the keyboard again, from the data of Unicode and
+Tatoeba:
+
+```bash
+scripts/keyboard_data.py
 ```
 
 ## Releasing the Mac app
