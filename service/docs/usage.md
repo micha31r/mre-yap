@@ -30,8 +30,8 @@ The service reads these environment variables:
 | `ANTHROPIC_API_KEY`           | A key from the Claude Console               |
 | `LLM_MODEL`                   | Claude model, `claude-haiku-5-5` by default |
 | `LLM_EFFORT`                  | How much it thinks, `medium` by default     |
-| `DAILY_AUDIO_MINUTES`         | For each user, `300` by default             |
-| `DAILY_CORRECTION_CHARACTERS` | For each user, `4000000` by default         |
+| `DAILY_AUDIO_MINUTES`         | For each user, `120` by default             |
+| `DAILY_CORRECTION_CHARACTERS` | For each user, `1600000` by default         |
 | `TELEMETRY_URL`               | The telemetry service, optional             |
 | `TELEMETRY_SERVICE_KEY`       | A key for one telemetry project, optional   |
 

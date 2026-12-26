@@ -28,7 +28,7 @@ Add it under Custom knowledge in the settings of the app.
 
 ## The daily limit
 
-You can dictate 5 hours a day. The limit resets at midnight UTC, and the usage
+You can dictate 2 hours a day. The limit resets at midnight UTC, and the usage
 page shows it in your own time.
 
 ## Delete your account

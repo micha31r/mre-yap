@@ -1,0 +1,53 @@
+# iOS
+
+Test the TestFlight build on a real iPhone.
+
+## Set up
+
+- [ ] Delete the app, install it from TestFlight and log in
+- [ ] Allow data processing and the microphone
+- [ ] Turn on the keyboard and Allow Full Access: the app notices it
+
+## Dictate in the app
+
+- [ ] Record, stop: the text shows up as a card
+- [ ] Cancel a recording
+- [ ] Say nothing: "No speech was heard." shows and goes away
+- [ ] Dictate for more than five minutes
+- [ ] Swipe a card right to copy and share, and left to delete
+
+## Dictate with the keyboard
+
+- [ ] In Messages, Notes, Safari and a chat app
+- [ ] With the Yap app closed: it opens, and you can swipe back and keep talking
+- [ ] With the Yap app open in the background: it starts right away
+- [ ] Every text is also in the app's history
+
+## Type with the keyboard
+
+- [ ] Letters, numbers, symbols, shift, caps lock and delete
+- [ ] Suggestions, emoji and emoji search
+- [ ] Switch to another keyboard and back
+- [ ] Landscape, light mode and dark mode
+
+## Sound and microphones
+
+- [ ] The sounds play, and stay quiet with the silent switch on
+- [ ] AirPods
+- [ ] Connect and disconnect AirPods while talking
+- [ ] Take a call while talking
+- [ ] Music plays on after a dictation
+
+## Settings
+
+- [ ] Custom knowledge: a name you add is spelled right
+- [ ] Import contacts
+- [ ] Edit the instructions: the next text follows them
+- [ ] Stop data processing: Yap asks again before the next dictation
+
+## When something goes wrong
+
+- [ ] Turn on airplane mode while talking: the error is clear, and Try again works
+- [ ] Lock the iPhone while talking, and unlock it
+- [ ] Log out: the history and custom knowledge are gone
+- [ ] Delete a test account: it can no longer log in

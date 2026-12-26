@@ -163,7 +163,8 @@ For each release:
    build of an iPhone version that is not in the App Store yet can keep its
    number.
 2. Run `scripts/release.sh`.
-3. In App Store Connect, choose the new build for the version and submit it.
+3. Test the new build with the [checklists](prerelease-checklist).
+4. In App Store Connect, choose the new build for the version and submit it.
 
 ## Licences
 

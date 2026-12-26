@@ -178,9 +178,9 @@ def test_usage_is_shown_for_today(client, session_token, deepgram, llm):
 
     expected_usage = {
         "audio_minutes": 1.5,
-        "audio_minutes_limit": 300,
+        "audio_minutes_limit": 120,
         "corrected_characters": 5 + 2 + len(BUNDLED_INSTRUCTIONS),
-        "corrected_characters_limit": 4000000,
+        "corrected_characters_limit": 1600000,
     }
     assert client.send("GET", "/v1/usage", session_token).json() == expected_usage
 
