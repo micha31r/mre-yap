@@ -1,5 +1,5 @@
-import { ProgressBar, ProgressCircle, Skeleton } from "@heroui/react";
-import { ErrorAlert, PageHeader, SettingsSection } from "@mre/auth-web";
+import { Card, ProgressBar, ProgressCircle, Skeleton } from "@heroui/react";
+import { ErrorAlert, PageHeader } from "@mre/auth-web";
 
 import { describeReset } from "./transcription_api";
 import type { Usage } from "./transcription_api";
@@ -85,9 +85,14 @@ export function UsagePage({ usage, error }: UsagePageProps) {
       <PageHeader title="Usage today" />
       <ErrorAlert error={error} />
       {usage === null && error !== null ? null : (
-        <SettingsSection title={describeReset()}>
-          {usage === null ? <MeterSkeletons /> : <Meters usage={usage} />}
-        </SettingsSection>
+        <div className="flex flex-col gap-3">
+          <Card>
+            <Card.Content className="gap-6">
+              {usage === null ? <MeterSkeletons /> : <Meters usage={usage} />}
+            </Card.Content>
+          </Card>
+          <p className="px-4 text-xs text-muted">{describeReset()}</p>
+        </div>
       )}
     </div>
   );
