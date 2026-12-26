@@ -110,7 +110,7 @@ struct ServiceTests {
         }
         let session = server.makeSession()
 
-        await #expect(throws: ServiceError.refused("The daily limit is reached. \(Usage.describeReset())")) {
+        await #expect(throws: ServiceError.refused("The daily limit is reached. \(Usage.describeReset()).")) {
             try await session.request { try await $0.loadUsage() }
         }
     }

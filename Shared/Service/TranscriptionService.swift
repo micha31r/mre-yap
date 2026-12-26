@@ -130,7 +130,7 @@ nonisolated struct TranscriptionService: Sendable {
         case 401 where token != nil:
             throw ServiceError.loggedOut
         case 429 where token != nil:
-            throw ServiceError.refused("The daily limit is reached. \(Usage.describeReset())")
+            throw ServiceError.refused("The daily limit is reached. \(Usage.describeReset()).")
         case 500...:
             throw ServiceError.unavailable(message)
         default:

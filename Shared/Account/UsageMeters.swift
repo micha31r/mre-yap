@@ -84,7 +84,7 @@ nonisolated extension Usage {
 
     /// The service counts each day in UTC.
     static func describeReset() -> String {
-        "Resets at \(nextReset(after: .now).formatted(date: .omitted, time: .shortened))."
+        "Resets at \(nextReset(after: .now).formatted(date: .omitted, time: .shortened))"
     }
 
     static func nextReset(after date: Date) -> Date {
