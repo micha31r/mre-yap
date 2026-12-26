@@ -98,27 +98,20 @@ export function HomeDemo() {
     setPhase(isPlaying ? "written" : "idle");
   }
 
-  const scenes = SCENES.map(({ id, label, title }) => ({
-    id,
-    label,
-    content: (
-      <HomeWindow className="h-80 sm:h-72 sm:text-base" title={title}>
-        <SceneContent id={id}>
-          {phase === "written" ? <span className="home-appear">{scene.written}</span> : null}
-          <Caret />
-        </SceneContent>
-      </HomeWindow>
-    ),
-  }));
-
   return (
     <HomeDemoFrame
-      scenes={scenes}
+      scenes={SCENES}
       openId={scene.id}
       onOpen={showScene}
       isPlaying={isPlaying}
       onTogglePlaying={togglePlaying}
     >
+      <HomeWindow className="h-80 sm:h-72 sm:text-base" title={scene.title}>
+        <SceneContent id={scene.id}>
+          {phase === "written" ? <span className="home-appear">{scene.written}</span> : null}
+          <Caret />
+        </SceneContent>
+      </HomeWindow>
       <Speech scene={scene} phase={phase} />
       <div aria-hidden className="relative">
         <Key isPressed={phase === "listening"} />
