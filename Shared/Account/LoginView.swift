@@ -52,10 +52,11 @@ struct LoginView: View {
                     .font(.title3.weight(.semibold))
             }
             LoginDemo()
-            Text("You talk.\nYap types.")
+            Text("You talk. Yap types.")
                 .font(.system(size: 34, weight: .semibold))
                 .tracking(-1)
-                .multilineTextAlignment(.center)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
             ErrorText(message: errorMessage)
             logInButton
                 .controlSize(.large)

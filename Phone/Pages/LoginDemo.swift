@@ -15,7 +15,7 @@ struct LoginDemo: View {
     private static let gap: CGFloat = 20
 
     // With less height than this, everything is drawn smaller.
-    private static let leastHeight: CGFloat = 400
+    private static let leastHeight: CGFloat = 430
 
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
     @Environment(\.colorScheme) private var colorScheme
@@ -254,8 +254,12 @@ private struct DemoPill: View {
     var body: some View {
         Capsule()
             .fill(Color(white: 0.09))
-            .strokeBorder(Color(white: 0.28))
             .frame(width: 104, height: 36)
+            .background {
+                Capsule()
+                    .fill(.white.opacity(0.25))
+                    .padding(-1)
+            }
             .overlay {
                 TimelineView(.animation(paused: !isListening && !isWorking)) { timeline in
                     let time = timeline.date.timeIntervalSinceReferenceDate
