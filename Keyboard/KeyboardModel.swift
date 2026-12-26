@@ -2,8 +2,8 @@ import Observation
 import UIKit
 
 
-/// What the keyboard shows and does. The app records and writes the text, because iOS
-/// gives a keyboard no microphone.
+/// What the keyboard shows and does. For a dictation, the app records and writes the text,
+/// because iOS gives a keyboard no microphone.
 @Observable
 final class KeyboardModel {
     private(set) var status: KeyboardLink.Status?
@@ -12,6 +12,8 @@ final class KeyboardModel {
     private(set) var needsGlobe = false
 
     @ObservationIgnored weak var controller: KeyboardController?
+
+    let typing = Typing()
 
     private let link = KeyboardLink()
 
@@ -27,6 +29,8 @@ final class KeyboardModel {
     func appear() {
         hasFullAccess = controller?.hasFullAccess ?? false
         needsGlobe = controller?.needsInputModeSwitchKey ?? false
+        typing.document = controller?.textDocumentProxy
+        typing.readDocument()
 
         if hasFullAccess {
             link.registerKeyboard()
@@ -87,16 +91,12 @@ final class KeyboardModel {
         link.send(.textReceived)
     }
 
-    func type(_ text: String) {
-        controller?.textDocumentProxy.insertText(text)
-    }
-
-    func deleteBackward() {
-        controller?.textDocumentProxy.deleteBackward()
-    }
-
-    func switchKeyboard() {
-        controller?.advanceToNextInputMode()
+    func press(_ key: Key) {
+        if key == .nextKeyboard {
+            controller?.advanceToNextInputMode()
+        } else {
+            typing.press(key)
+        }
     }
 
     /// iOS can close the app during a dictation, which only shows in the age of its status.

@@ -4,12 +4,17 @@ import UIKit
 
 final class KeyboardController: UIInputViewController {
     private let model = KeyboardModel()
+    private var height: NSLayoutConstraint?
+
+    override func loadView() {
+        view = ClickingInputView(frame: .zero, inputViewStyle: .keyboard)
+    }
 
     override func viewDidLoad() {
         super.viewDidLoad()
         model.controller = self
 
-        // Hides the microphone that iOS adds under a keyboard.
+        // Asks iOS not to add its own microphone.
         hasDictationKey = true
 
         let host = UIHostingController(rootView: KeyboardView(model: model))
@@ -19,13 +24,29 @@ final class KeyboardController: UIInputViewController {
         view.addSubview(host.view)
         host.didMove(toParent: self)
 
+        let height = host.view.heightAnchor.constraint(equalToConstant: 0)
+        self.height = height
+
         NSLayoutConstraint.activate([
             host.view.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             host.view.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             host.view.topAnchor.constraint(equalTo: view.topAnchor),
             host.view.bottomAnchor.constraint(equalTo: view.bottomAnchor),
-            host.view.heightAnchor.constraint(equalToConstant: 240),
+            height,
         ])
+        setHeight()
+        registerForTraitChanges([UITraitVerticalSizeClass.self]) { (controller: KeyboardController, _) in
+            controller.setHeight()
+        }
+
+        Task { [weak self] in
+            guard let lexicon = await self?.requestSupplementaryLexicon() else {
+                return
+            }
+
+            let entries = lexicon.entries.map { ($0.userInput.lowercased(), $0.documentText) }
+            self?.model.typing.speller.lexicon = Dictionary(entries) { first, _ in first }
+        }
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -33,9 +54,21 @@ final class KeyboardController: UIInputViewController {
         model.appear()
     }
 
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+
+        // The gestures of iOS hold back touches at the edge of the screen, such as on "a".
+        view.window?.gestureRecognizers?.forEach { $0.delaysTouchesBegan = false }
+    }
+
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         model.disappear()
+    }
+
+    override func textDidChange(_ textInput: (any UITextInput)?) {
+        super.textDidChange(textInput)
+        model.typing.readDocument()
     }
 
     func readContext() -> CorrectionContext {
@@ -58,5 +91,18 @@ final class KeyboardController: UIInputViewController {
 
             responder = current.next
         }
+    }
+
+    private func setHeight() {
+        let rowHeight: CGFloat = traitCollection.verticalSizeClass == .compact ? 38 : 54
+        height?.constant = KeyboardView.barHeight + 4 * rowHeight
+    }
+}
+
+
+/// Lets the keys click, if clicks are on in Settings.
+private final class ClickingInputView: UIInputView, UIInputViewAudioFeedback {
+    var enableInputClicksWhenVisible: Bool {
+        true
     }
 }

@@ -69,6 +69,15 @@
 			);
 			target = A10000000000000000000024 /* YapKeyboard */;
 		};
+		A10000000000000000000049 /* Exceptions for "Keyboard" folder in "YapPhoneTests" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				KeyLayout.swift,
+				Speller.swift,
+				Typing.swift,
+			);
+			target = A10000000000000000000023 /* YapPhoneTests */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -92,6 +101,9 @@
 		};
 		A10000000000000000000043 /* Keyboard */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				A10000000000000000000049 /* Exceptions for "Keyboard" folder in "YapPhoneTests" target */,
+			);
 			path = Keyboard;
 			sourceTree = "<group>";
 		};

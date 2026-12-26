@@ -43,6 +43,7 @@ struct PillButtonStyle: ButtonStyle {
         case brand
         case ink
         case plain
+        case key
         case quiet
         case danger
         case stop
@@ -70,7 +71,11 @@ struct PillButtonStyle: ButtonStyle {
         #if os(macOS)
         32
         #else
-        controlSize == .large ? 56 : 44
+        switch controlSize {
+        case .large: 56
+        case .small: 36
+        default: 44
+        }
         #endif
     }
 
@@ -80,7 +85,7 @@ struct PillButtonStyle: ButtonStyle {
             .onBrand
         case .ink:
             .page
-        case .plain:
+        case .plain, .key:
             .ink
         case .quiet:
             .faded
@@ -99,6 +104,8 @@ struct PillButtonStyle: ButtonStyle {
             .ink
         case .plain:
             .fill
+        case .key:
+            .key
         case .quiet:
             .clear
         case .danger:
