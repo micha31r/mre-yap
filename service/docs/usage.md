@@ -71,6 +71,9 @@ Passkeys and logging in from the apps need it:
 | `PASSKEY_RP_ID`      | The website's domain, such as `yap.example.com` |
 | `PASSKEY_ORIGIN`     | Its address, such as `https://yap.example.com`  |
 
+In your fork, write your own address and services in `service/web/src/texts/`,
+which holds the privacy policy and the help page.
+
 ### 5. Sign up
 
 Open the website, sign up and confirm your email.

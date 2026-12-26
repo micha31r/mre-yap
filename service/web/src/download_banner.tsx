@@ -7,8 +7,9 @@ const DAY_MILLISECONDS = 24 * 60 * 60 * 1000;
 const HIDDEN_DAYS = 30;
 const REMIND_AFTER_DAYS = 1;
 
-// Replace this with the address of the Mac app's zip once it can be downloaded.
-export const DOWNLOAD_URL = "#";
+// The newest release, which scripts/release.sh makes.
+export const DOWNLOAD_URL =
+  "https://github.com/micha31r/mre-yap/releases/latest/download/Yap.zip";
 
 export function DownloadBanner() {
   const [hiddenUntil, setHiddenUntil] = useStoredValue("download_banner_hidden_until");

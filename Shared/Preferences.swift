@@ -5,6 +5,7 @@ import Observation
 @Observable
 final class Preferences {
     static let defaultServer = URL(string: "https://api.yap.mre.to")!
+    static let website = URL(string: "https://yap.mre.to")!
 
     // The service refuses a request with more or longer terms than these.
     static let mostTerms = 500
@@ -33,6 +34,13 @@ final class Preferences {
     var icon: AppIcon {
         didSet {
             defaults.set(icon.rawValue, forKey: "icon")
+        }
+    }
+    #else
+    // The person agreed that companies other than Yap get their dictations.
+    var allowsSharing: Bool {
+        didSet {
+            defaults.set(allowsSharing, forKey: "allowsSharing")
         }
     }
     #endif
@@ -83,6 +91,8 @@ final class Preferences {
         hotkey = savedHotkey ?? .fn
         microphoneID = defaults.string(forKey: "microphoneID")
         icon = defaults.string(forKey: "icon").flatMap(AppIcon.init) ?? .standard
+        #else
+        allowsSharing = defaults.bool(forKey: "allowsSharing")
         #endif
         theme = defaults.string(forKey: "theme").flatMap(AppTheme.init) ?? .system
         usesNearbyText = defaults.object(forKey: "usesNearbyText") as? Bool ?? true

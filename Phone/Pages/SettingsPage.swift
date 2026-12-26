@@ -71,6 +71,16 @@ struct SettingsPage: View {
                             Task { await model.logOut() }
                         }
                         .foregroundStyle(Color.danger)
+
+                        Button("Delete account", role: .destructive) {
+                            Task { await openAccount() }
+                        }
+                        .foregroundStyle(Color.danger)
+                    }
+
+                    Section {
+                        Link("Help", destination: Preferences.website.appending(path: "support"))
+                        Link("Privacy policy", destination: Preferences.website.appending(path: "privacy"))
                     }
                 }
                 .listRowBackground(Color.card)
@@ -94,6 +104,12 @@ struct SettingsPage: View {
             callbackURLScheme: BrowserLogin.callbackScheme
         )
         await model.accountStatus.load()
+
+        // The account was deleted there.
+        if !model.session.isLoggedIn {
+            dismiss()
+            await model.logOut()
+        }
     }
 }
 

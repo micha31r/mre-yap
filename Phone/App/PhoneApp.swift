@@ -35,6 +35,7 @@ final class PhoneModel {
         dictation.cancel()
         dictation.closeMicrophone()
         recentTexts.deleteAll()
+        preferences.allowsSharing = false
         await session.logOut()
     }
 }
@@ -47,10 +48,12 @@ private struct MainView: View {
 
     var body: some View {
         Group {
-            if model.session.isLoggedIn {
-                HomePage(model: model)
-            } else {
+            if !model.session.isLoggedIn {
                 LoginView(session: model.session, preferences: model.preferences)
+            } else if !model.preferences.allowsSharing {
+                SharingPage(model: model)
+            } else {
+                HomePage(model: model)
             }
         }
         .foregroundStyle(Color.ink)

@@ -25,7 +25,7 @@ development = [
 pythonpath = ["."]
 
 [tool.uv.sources]
-mre-auth = {git = "https://github.com/micha31r/mre-core", subdirectory = "auth", tag = "v0.1.0"}
+mre-auth = {git = "https://github.com/micha31r/mre-core", subdirectory = "auth", tag = "v0.3.0"}
 
 [tool.vercel]
 entrypoint = "app.main:app"

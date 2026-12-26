@@ -1,4 +1,4 @@
-import { Button, buttonVariants } from "@heroui/react";
+import { Button, Link, buttonVariants } from "@heroui/react";
 import { openLogIn } from "mre-core/auth";
 import { HomeFeature, HomeLayout, HomeList, TypedText } from "mre-core/ui";
 
@@ -70,6 +70,16 @@ export function HomePage() {
         </>
       }
       closing="Start talking."
+      footer={
+        <>
+          <Link className="text-sm text-muted" href="/privacy">
+            Privacy
+          </Link>
+          <Link className="text-sm text-muted" href="/support">
+            Help
+          </Link>
+        </>
+      }
     />
   );
 }

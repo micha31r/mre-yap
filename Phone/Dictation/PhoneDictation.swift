@@ -60,6 +60,10 @@ final class PhoneDictation {
         phase == .listening || phase == .working
     }
 
+    private var isAllowed: Bool {
+        session.isLoggedIn && preferences.allowsSharing
+    }
+
     init(session: Session, preferences: Preferences, recentTexts: RecentTexts, system: System = System()) {
         self.session = session
         self.preferences = preferences
@@ -92,7 +96,7 @@ final class PhoneDictation {
     /// Keeps the microphone open for the keyboard, which can then start a dictation without
     /// opening the app. iOS only lets an app open it while the person sees the app.
     func getReady() {
-        if session.isLoggedIn && system.isKeyboardOn() && system.hasMicrophone() {
+        if isAllowed && system.isKeyboardOn() && system.hasMicrophone() {
             system.recorder.open()
         } else if !isBusy {
             system.recorder.close()
@@ -104,7 +108,7 @@ final class PhoneDictation {
             return
         }
 
-        if !session.isLoggedIn {
+        if !isAllowed {
             closeMicrophone()
             return
         }

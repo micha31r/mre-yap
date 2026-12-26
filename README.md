@@ -132,22 +132,37 @@ AirDrop. To allow it, do one of these:
   Security, within an hour.
 - Run `xattr -dr com.apple.quarantine /Applications/Yap.app` before opening it.
 
-### Making a release
+## Making a release
 
-A release is also notarized by Apple, so it opens on any Mac without this. Save
-the login for it once, with an app-specific password from
-[account.apple.com](https://account.apple.com):
+`scripts/release.sh` publishes both apps from `main`. Add `mac` or `phone` for
+only one of them.
 
-```bash
-xcrun notarytool store-credentials Yap --team-id F79UX4SH99
-```
+| App    | Where it goes                                                         |
+| ------ | --------------------------------------------------------------------- |
+| Mac    | A release on GitHub, notarized by Apple so that it opens on any Mac   |
+| iPhone | App Store Connect, for TestFlight and for the next App Store version  |
 
-Then raise `MARKETING_VERSION` in the project, commit it, and build
-`build/Yap.zip`:
+The website's download buttons always open the newest release on GitHub.
 
-```bash
-scripts/release.sh
-```
+Set this up once:
+
+1. Install the [GitHub CLI](https://cli.github.com) and run `gh auth login`.
+2. In App Store Connect, under Users and Access, create a team key with the App
+   Manager role. Save its file in `~/.appstoreconnect/private_keys/`.
+3. Write the key's two IDs to `.env.release`, which Git ignores:
+
+   ```bash
+   APP_STORE_KEY_ID=...
+   APP_STORE_ISSUER_ID=...
+   ```
+
+For each release:
+
+1. Raise `MARKETING_VERSION` in the project, and commit and push it. Another
+   build of an iPhone version that is not in the App Store yet can keep its
+   number.
+2. Run `scripts/release.sh`.
+3. In App Store Connect, choose the new build for the version and submit it.
 
 ## Licences
 

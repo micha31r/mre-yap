@@ -236,22 +236,40 @@ struct PhoneDictationTests {
         try await waitUntil { dictation.phase == .failed("Yap needs the microphone.", .openSettings) }
     }
 
+    @Test func nothingIsRecordedWithoutPermissionToShareIt() {
+        let dictation = makeDictation(server: makeServer(), isKeyboardOn: true, allowsSharing: false)
+        dictation.getReady()
+        dictation.start()
+        #expect(dictation.phase == .idle)
+        #expect(!recorder.isOpen)
+    }
+
     private func makeDictation(
         server: FakeServer,
         hasMicrophone: Bool = true,
-        isKeyboardOn: Bool = false
+        isKeyboardOn: Bool = false,
+        allowsSharing: Bool = true
     ) -> PhoneDictation {
-        makeDictation(session: server.makeSession(), hasMicrophone: hasMicrophone, isKeyboardOn: isKeyboardOn)
+        makeDictation(
+            session: server.makeSession(),
+            hasMicrophone: hasMicrophone,
+            isKeyboardOn: isKeyboardOn,
+            allowsSharing: allowsSharing
+        )
     }
 
     private func makeDictation(
         session: Session,
         hasMicrophone: Bool = true,
-        isKeyboardOn: Bool = false
+        isKeyboardOn: Bool = false,
+        allowsSharing: Bool = true
     ) -> PhoneDictation {
-        PhoneDictation(
+        let preferences = Preferences(defaults: UserDefaults(suiteName: UUID().uuidString)!)
+        preferences.allowsSharing = allowsSharing
+
+        return PhoneDictation(
             session: session,
-            preferences: Preferences(defaults: UserDefaults(suiteName: UUID().uuidString)!),
+            preferences: preferences,
             recentTexts: recentTexts,
             system: .init(
                 recorder: recorder,

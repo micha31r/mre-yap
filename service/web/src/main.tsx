@@ -5,6 +5,9 @@ import { createRoot } from "react-dom/client";
 import { App } from "./app";
 import { HomePage } from "./home_page";
 import { deleteRecentTexts } from "./recent_texts";
+import { TextPage } from "./text_page";
+import privacyText from "./texts/privacy.md?raw";
+import supportText from "./texts/support.md?raw";
 import "./index.css";
 
 
@@ -24,6 +27,14 @@ function Page() {
         <AccountPage />
       </RequireAuth>
     );
+  }
+
+  if (window.location.pathname === "/privacy") {
+    return <TextPage>{privacyText}</TextPage>;
+  }
+
+  if (window.location.pathname === "/support") {
+    return <TextPage>{supportText}</TextPage>;
   }
 
   return (

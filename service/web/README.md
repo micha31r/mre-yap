@@ -26,6 +26,8 @@ src/
 ├── instructions_editor.tsx  # shows instructions, and edits them
 ├── markdown_editor.tsx      # the editor, which loads when it is needed
 ├── usage_page.tsx           # today's usage, as a page and a sidebar ring
+├── text_page.tsx            # shows the files in texts/
+├── texts/                   # /privacy and /support
 ├── download_banner.tsx      # the notice about the Mac app
 └── transcription_api.ts     # the requests to the service
 ```
