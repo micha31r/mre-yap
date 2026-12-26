@@ -11,11 +11,21 @@ struct LoginDemo: View {
         case written
     }
 
-    // Around the parts and between them.
+    // The gap is around the parts and between them. With less than the least height,
+    // everything is drawn smaller.
+    #if os(macOS)
+    private static let gap: CGFloat = 24
+    private static let leastHeight: CGFloat = 400
+    private static let cornerRadius: CGFloat = 24
+    private static let speechLines = 1
+    private static let speechWidth: CGFloat = 640
+    #else
     private static let gap: CGFloat = 20
-
-    // With less height than this, everything is drawn smaller.
     private static let leastHeight: CGFloat = 430
+    private static let cornerRadius: CGFloat = 32
+    private static let speechLines = 2
+    private static let speechWidth: CGFloat = 320
+    #endif
 
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
     @Environment(\.colorScheme) private var colorScheme
@@ -32,6 +42,12 @@ struct LoginDemo: View {
                 speech
                     .opacity(phase == .idle ? 0 : 1)
                 DemoPill(isListening: phase == .listening, isWorking: phase == .working)
+                #if os(macOS)
+                    .overlay(alignment: .leading) {
+                        DemoKey(isPressed: phase == .listening)
+                            .offset(x: -48)
+                    }
+                #endif
             }
             .padding(Self.gap)
             .frame(width: space.size.width / scale, height: space.size.height / scale)
@@ -44,7 +60,7 @@ struct LoginDemo: View {
                     .colorMultiply(Color(white: colorScheme == .dark ? 0.75 : 1))
             }
         }
-        .clipShape(.rect(cornerRadius: 32))
+        .clipShape(.rect(cornerRadius: Self.cornerRadius))
         .dynamicTypeSize(.large)
         .accessibilityHidden(true)
         .task {
@@ -54,14 +70,14 @@ struct LoginDemo: View {
 
     private var speech: some View {
         Text(spokenWords)
-            .font(.footnote)
+            .font(.system(size: 13))
             .multilineTextAlignment(.center)
-            .lineLimit(2, reservesSpace: true)
+            .lineLimit(Self.speechLines, reservesSpace: true)
             .minimumScaleFactor(0.8)
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
             .background(.black.opacity(0.6), in: .rect(cornerRadius: 14))
-            .frame(maxWidth: 320)
+            .frame(maxWidth: Self.speechWidth)
     }
 
     // The words to come are there but clear, so that the others stay in their place.
@@ -157,12 +173,24 @@ private struct DemoWindow: View {
                 .fontWeight(.semibold)
                 .frame(maxWidth: .infinity)
                 .frame(height: 44)
+                #if os(macOS)
+                .overlay(alignment: .leading) {
+                    HStack(spacing: 8) {
+                        ForEach(0..<3) { _ in
+                            Circle()
+                                .fill(Color.fill)
+                                .frame(width: 12)
+                        }
+                    }
+                    .padding(.leading, 16)
+                }
+                #endif
             Color.line
                 .frame(height: 1)
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
-        .font(.subheadline)
+        .font(.system(size: 15))
         .foregroundStyle(Color.ink)
         .background {
             RoundedRectangle(cornerRadius: 20)
@@ -204,7 +232,7 @@ private struct DemoWindow: View {
         case .note:
             VStack(alignment: .leading, spacing: 10) {
                 Text("Lisbon")
-                    .font(.title2.weight(.semibold))
+                    .font(.system(size: 22, weight: .semibold))
                 DemoText(text: isWritten ? scene.written : "")
                     .lineSpacing(5)
             }
@@ -279,3 +307,27 @@ private struct DemoPill: View {
             .shadow(color: .black.opacity(0.3), radius: 6, y: 4)
     }
 }
+
+
+#if os(macOS)
+/// The hotkey, which is held while speaking.
+private struct DemoKey: View {
+    let isPressed: Bool
+
+    var body: some View {
+        Text("fn")
+            .font(.system(size: 13, weight: .medium))
+            .foregroundStyle(Color.ink)
+            .padding(6)
+            .frame(width: 36, height: 36, alignment: .bottomLeading)
+            .background(Color.key, in: .rect(cornerRadius: 8))
+            .brightness(isPressed ? -0.1 : 0)
+            .background {
+                RoundedRectangle(cornerRadius: 8)
+                    .fill(Color.faded)
+                    .offset(y: isPressed ? 0 : 3)
+            }
+            .offset(y: isPressed ? 2 : 0)
+    }
+}
+#endif

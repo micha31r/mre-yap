@@ -19,7 +19,10 @@ struct SettingsPage: View {
                     MicrophoneMenu(microphones: microphones, selectedID: $preferences.microphoneID)
                 }
                 Divider()
-                SettingRow(title: "Use nearby text", description: "Sends the app’s name and the text around the cursor.") {
+                SettingRow(
+                    title: "Use nearby text",
+                    description: Text("Sends the app’s name and the text around the cursor.")
+                ) {
                     Toggle("Use nearby text", isOn: $preferences.usesNearbyText)
                         .settingSwitch()
                 }
@@ -68,7 +71,7 @@ private struct SettingsSection<Content: View>: View {
 
 struct SettingRow<Control: View>: View {
     let title: String
-    var description: String?
+    var description: Text?
     @ViewBuilder let control: Control
 
     var body: some View {
@@ -78,7 +81,7 @@ struct SettingRow<Control: View>: View {
                     .fontWeight(.medium)
 
                 if let description {
-                    Text(description)
+                    description
                         .foregroundStyle(Color.faded)
                         .fixedSize(horizontal: false, vertical: true)
                 }

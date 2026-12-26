@@ -13,8 +13,7 @@ struct InstructionsCard: View {
                 if editor.draft != nil {
                     TextEditor(text: Binding(get: { editor.draft ?? "" }, set: { editor.draft = $0 }))
                         .font(.body.monospaced())
-                        .scrollContentBackground(.hidden)
-                        .padding(12)
+                        .editorLook()
                         .accessibilityLabel("Instructions")
                 } else {
                     ScrollView {
@@ -89,10 +88,11 @@ struct KnowledgeCard: View {
 
     var body: some View {
         TextEditor(text: $preferences.knowledge)
-            .scrollContentBackground(.hidden)
+            // Without a font, the Mac takes another one, with a small cursor.
+            .font(.body)
             .autocorrectionDisabled()
             .frame(maxHeight: .infinity)
-            .padding(12)
+            .editorLook()
             .overlay(alignment: .topLeading) {
                 if preferences.knowledge.isEmpty {
                     Text("Names, terms and facts")
@@ -109,5 +109,21 @@ struct KnowledgeCard: View {
                     preferences.knowledge = String(preferences.knowledge.prefix(Preferences.longestKnowledge))
                 }
             }
+    }
+}
+
+
+private extension View {
+    /// Puts the text 16 points from the edges. TextEditor itself leaves a part of that.
+    func editorLook() -> some View {
+        #if os(macOS)
+        let ownHeight: CGFloat = 0
+        #else
+        let ownHeight: CGFloat = 8
+        #endif
+
+        return scrollContentBackground(.hidden)
+            .padding(.horizontal, 16 - 5)
+            .padding(.vertical, 16 - ownHeight)
     }
 }

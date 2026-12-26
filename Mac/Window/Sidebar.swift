@@ -9,24 +9,14 @@ struct Sidebar: View {
 
     var body: some View {
         VStack(alignment: isCollapsed ? .center : .leading, spacing: 4) {
-            HStack(spacing: 8) {
-                if !isCollapsed {
-                    Orb()
-                        .frame(width: 20)
-                    Text("Yap")
-                        .font(.title3.weight(.semibold))
-                    Spacer()
-                }
-
-                SidebarButton(title: isCollapsed ? "Expand sidebar" : "Collapse sidebar", isCollapsed: true) {
-                    Image(systemName: "sidebar.left")
-                } action: {
-                    isCollapsed.toggle()
-                }
+            SidebarButton(title: isCollapsed ? "Expand sidebar" : "Collapse sidebar", isCollapsed: true) {
+                Image(systemName: "sidebar.left")
+            } action: {
+                isCollapsed.toggle()
             }
-            // Beside the window's buttons, or below them when the sidebar is as narrow as they are.
-            .padding(.leading, isCollapsed ? 0 : 84)
+            .frame(maxWidth: .infinity, alignment: isCollapsed ? .center : .trailing)
             .frame(height: topBarHeight)
+            // Below the window's buttons when the sidebar is as narrow as they are.
             .padding(.top, isCollapsed ? topBarHeight - 8 : 0)
 
             SidebarButton(title: "Transcribe", isCollapsed: isCollapsed, isOpen: model.page == .transcribe) {

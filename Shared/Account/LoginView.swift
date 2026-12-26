@@ -30,27 +30,26 @@ struct LoginView: View {
     #if os(macOS)
     private var content: some View {
         VStack(spacing: 24) {
-            logo
-                .frame(width: 88)
-            Text("Log in to Yap")
-                .font(.title.weight(.semibold))
+            name
+                .frame(height: topBarHeight)
+            Text("You talk. Yap types.")
+                .font(.system(size: 48, weight: .semibold))
+                .tracking(-1.5)
             logInButton
                 .keyboardShortcut(.defaultAction)
+                .frame(width: 160)
             ErrorText(message: errorMessage)
+            LoginDemo()
+                .frame(maxWidth: 1056, maxHeight: 560)
+                .padding(.top, 8)
         }
-        .frame(maxWidth: 240)
-        .padding(24)
+        .padding([.horizontal, .bottom], 24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
     #else
     private var content: some View {
         VStack(spacing: 24) {
-            HStack(spacing: 8) {
-                logo
-                    .frame(width: 28)
-                Text("Yap")
-                    .font(.title3.weight(.semibold))
-            }
+            name
             LoginDemo()
                 .frame(maxHeight: 480)
                 .layoutPriority(1)
@@ -67,16 +66,21 @@ struct LoginView: View {
     }
     #endif
 
-    private var logo: some View {
-        Orb(isMoving: true)
-            .contentShape(.rect)
-            .contextMenu {
-                Button("Change server…") {
-                    serverText = session.server.absoluteString
-                    isChoosingServer = true
+    private var name: some View {
+        HStack(spacing: 8) {
+            Orb(isMoving: true)
+                .frame(width: 28)
+                .contentShape(.rect)
+                .contextMenu {
+                    Button("Change server…") {
+                        serverText = session.server.absoluteString
+                        isChoosingServer = true
+                    }
+                    .disabled(isLoggingIn)
                 }
-                .disabled(isLoggingIn)
-            }
+            Text("Yap")
+                .font(.title3.weight(.semibold))
+        }
     }
 
     private var logInButton: some View {

@@ -139,13 +139,13 @@ private struct PermissionsCard: View {
 
     var body: some View {
         VStack(spacing: 16) {
-            SettingRow(title: "Microphone", description: "To hear you while you hold the hotkey.") {
+            SettingRow(title: "Microphone", description: Text("To hear you while you hold the hotkey.")) {
                 PermissionButton(isAllowed: permissions.hasMicrophone) {
                     Task { await permissions.requestMicrophone() }
                 }
             }
             Divider()
-            SettingRow(title: "Accessibility", description: "To notice the hotkey and type into other apps.") {
+            SettingRow(title: "Accessibility", description: Text("To notice the hotkey and type into other apps.")) {
                 PermissionButton(
                     isAllowed: permissions.hasAccessibility,
                     request: permissions.requestAccessibility

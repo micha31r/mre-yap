@@ -28,16 +28,17 @@ struct HotkeyRow: View {
         }
     }
 
-    private var hint: String {
+    private var hint: Text {
         if isChoosing {
-            return "Press a key or a shortcut, such as fn or ⌥Space."
+            return Text("Press a key or a shortcut, such as fn or ⌥Space.")
         }
 
         if model.preferences.hotkey == .fn {
-            return "If fn also opens something else, set “Press 🌐 key to” to “Do Nothing” in Keyboard settings."
+            let setting = Text("“Press \(Image(systemName: "globe")) key to”")
+            return Text("If fn also opens something else, set \(setting) to “Do Nothing” in Keyboard settings.")
         }
 
-        return "Hold it to talk. Esc cancels."
+        return Text("Hold it to talk. Esc cancels.")
     }
 
     private func startChoosing() {
