@@ -1,5 +1,6 @@
 import { Button, buttonVariants } from "@heroui/react";
-import { HomeFeature, HomeLayout, HomeList, TypedText, openLogIn } from "@mre/auth-web";
+import { openLogIn } from "mre-core/auth";
+import { HomeFeature, HomeLayout, HomeList, TypedText } from "mre-core/ui";
 
 import { DOWNLOAD_URL } from "./download_banner";
 import { HomeDemo } from "./home_demo";
@@ -14,6 +15,8 @@ const INSTRUCTION_EXAMPLES = [
 export function HomePage() {
   return (
     <HomeLayout
+      appName="Yap"
+      onLogIn={openLogIn}
       title={
         <>
           You talk. <span className="inline-block">Yap types.</span>

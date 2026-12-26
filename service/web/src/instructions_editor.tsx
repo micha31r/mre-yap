@@ -1,6 +1,6 @@
 import { Pencil } from "@gravity-ui/icons";
 import { Button, Card, EmptyState, ScrollShadow, Skeleton, Typography } from "@heroui/react";
-import { ErrorAlert, PageHeader, useAction } from "@mre/auth-web";
+import { ErrorAlert, PageHeader, useAction } from "mre-core/ui";
 import { Suspense, lazy, useState } from "react";
 import type { ReactNode } from "react";
 import Markdown from "react-markdown";

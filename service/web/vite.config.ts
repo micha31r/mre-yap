@@ -8,17 +8,6 @@ export default defineConfig({
     react(),
     tailwindcss(),
   ],
-  resolve: {
-    // auth/web imports these from this app's node_modules, so the page has one React.
-    dedupe: [
-      "react",
-      "react-dom",
-      "@gravity-ui/icons",
-      "@heroui/react",
-      "@simplewebauthn/browser",
-      "qrcode.react",
-    ],
-  },
   server: {
     proxy: {
       "/v1": "http://localhost:8000",

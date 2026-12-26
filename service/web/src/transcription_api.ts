@@ -1,4 +1,4 @@
-import { ApiError, apiRequest } from "@mre/auth-web";
+import { ApiError, apiRequest } from "mre-core/auth";
 
 
 export type CorrectionContext = {

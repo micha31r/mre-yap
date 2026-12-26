@@ -12,8 +12,9 @@ instructions and daily usage.
 The services `transcribe.py` and `correct_transcripts.py` call Deepgram and the
 LLM.
 
-The [auth library](../../auth/docs/architecture.md) is the same in every
-service, while each service has its own accounts and database.
+Accounts come from the
+[auth library](https://github.com/micha31r/mre-core/blob/main/auth/docs/architecture.md),
+and are kept in the service's own database.
 
 See [usage](usage.md) for set up and examples, and [contracts](contracts.md) for
 every request.

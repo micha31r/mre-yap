@@ -1,4 +1,16 @@
 @import "tailwindcss";
 @import "@heroui/styles";
 @import "@fontsource-variable/inter";
-@import "@mre/auth-web/theme.css";
+@import "mre-core/theme.css";
+
+:root {
+  --accent: oklch(0.6 0.265 332);
+  --accent-foreground: oklch(1 0 0);
+  --focus: oklch(0.6 0.265 332);
+}
+
+.dark {
+  --accent: oklch(0.72 0.25 332);
+  --accent-foreground: oklch(0.2 0 0);
+  --focus: oklch(0.72 0.25 332);
+}

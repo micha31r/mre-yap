@@ -1,5 +1,5 @@
 import { Card, ProgressBar, ProgressCircle, Skeleton } from "@heroui/react";
-import { ErrorAlert, PageHeader } from "@mre/auth-web";
+import { ErrorAlert, PageHeader } from "mre-core/ui";
 
 import { describeReset } from "./transcription_api";
 import type { Usage } from "./transcription_api";

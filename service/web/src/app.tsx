@@ -1,6 +1,7 @@
 import { Microphone, PencilToLine, Shield } from "@gravity-ui/icons";
-import { AppShell, DebugSettings, useAction, useAuth, useDebugMode } from "@mre/auth-web";
-import type { AppSection } from "@mre/auth-web";
+import { AppShell, useAuth } from "mre-core/auth";
+import { DebugSettings, useAction, useDebugMode } from "mre-core/ui";
+import type { AppSection } from "mre-core/ui";
 import { useEffect, useState } from "react";
 
 import { AdminPage } from "./admin_page";

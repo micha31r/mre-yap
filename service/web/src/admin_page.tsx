@@ -1,5 +1,5 @@
 import { toast } from "@heroui/react";
-import { ErrorAlert, useAction } from "@mre/auth-web";
+import { ErrorAlert, useAction } from "mre-core/ui";
 import { useEffect, useState } from "react";
 
 import { InstructionsEditor } from "./instructions_editor";

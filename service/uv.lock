@@ -536,7 +536,7 @@ wheels = [
 [[package]]
 name = "mre-auth"
 version = "0.1.0"
-source = { directory = "../auth" }
+source = { git = "https://github.com/micha31r/mre-core?subdirectory=auth&tag=v0.1.0#4cc5c6a018eaf72c473103e4c0b40d330b820ab7" }
 dependencies = [
     { name = "fastapi" },
     { name = "psycopg", extra = ["binary"] },
@@ -544,22 +544,6 @@ dependencies = [
     { name = "pynacl" },
     { name = "pyotp" },
     { name = "webauthn" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "fastapi", specifier = ">=0.121" },
-    { name = "psycopg", extras = ["binary"], specifier = ">=3.2" },
-    { name = "pydantic", specifier = ">=2.12" },
-    { name = "pynacl", specifier = ">=1.6.2" },
-    { name = "pyotp", specifier = ">=2.9" },
-    { name = "webauthn", specifier = ">=2.5" },
-]
-
-[package.metadata.requires-dev]
-development = [
-    { name = "httpx2" },
-    { name = "pytest", specifier = ">=9" },
 ]
 
 [[package]]
@@ -956,7 +940,7 @@ requires-dist = [
     { name = "deepgram-sdk", specifier = ">=7" },
     { name = "fastapi", specifier = ">=0.121" },
     { name = "httpx" },
-    { name = "mre-auth", directory = "../auth" },
+    { name = "mre-auth", git = "https://github.com/micha31r/mre-core?subdirectory=auth&tag=v0.1.0" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.2" },
     { name = "pydantic", specifier = ">=2.12" },
     { name = "python-multipart" },

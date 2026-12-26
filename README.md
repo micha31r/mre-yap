@@ -3,10 +3,13 @@
 Type by talking, on a Mac and an iPhone. Yap records what you say and turns it
 into clean text in the app you are using.
 
-It sends the recording to the transcription service in
-[mre-core](https://github.com/micha31r/mre-core), and needs an account there.
-You log in through the browser, and Yap keeps only a session token, in the
-Keychain.
+It sends the recording to the transcription service in `service/`, and needs an
+account there. You log in through the browser, and Yap keeps only a session
+token, in the Keychain.
+
+To run the service yourself, follow
+[running your own copy](service/docs/usage.md#running-your-own-copy). The
+[service's README](service/README.md) lists the rest of its docs.
 
 ```text
 mre-yap/
@@ -23,7 +26,9 @@ mre-yap/
 ├── MacTests/
 ├── PhoneTests/
 ├── Config/          # Info.plist and entitlements
-└── scripts/
+├── scripts/
+└── service/         # the transcription service
+    └── web/         # its website
 ```
 
 ## How it works
@@ -84,6 +89,13 @@ or `YapPhone` for the iPhone. The Mac's debug build is a separate app, "Yap
 Debug", with its own settings and permissions. To use a service that runs on
 `localhost`, right-click the logo on the login screen. Logging in on an iPhone
 needs an https address, because Safari keeps no login without it.
+
+To put the apps on your own devices, replace these everywhere in the repo:
+
+| Text         | With                                      |
+| ------------ | ----------------------------------------- |
+| `F79UX4SH99` | Your Apple Developer team                 |
+| `to.mre.yap` | An identifier of yours, `com.example.yap` |
 
 Run the tests:
 

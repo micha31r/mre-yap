@@ -1,6 +1,6 @@
 import { Xmark } from "@gravity-ui/icons";
 import { Button, buttonVariants } from "@heroui/react";
-import { useStoredValue } from "@mre/auth-web";
+import { useStoredValue } from "mre-core/ui";
 
 
 const DAY_MILLISECONDS = 24 * 60 * 60 * 1000;

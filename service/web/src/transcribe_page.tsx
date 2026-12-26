@@ -6,7 +6,7 @@ import {
   TrashBin,
 } from "@gravity-ui/icons";
 import { Button, Card, Chip, EmptyState, Spinner, Toolbar } from "@heroui/react";
-import { ErrorAlert, FormDialog, PageHeader, usePageHash } from "@mre/auth-web";
+import { ErrorAlert, FormDialog, PageHeader, usePageHash } from "mre-core/ui";
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
 

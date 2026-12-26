@@ -1,4 +1,4 @@
-import { AccountPage, AppLogin, AuthProvider, RequireAuth } from "@mre/auth-web";
+import { AccountPage, AppLogin, AuthProvider, RequireAuth } from "mre-core/auth";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 

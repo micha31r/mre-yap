@@ -1,6 +1,6 @@
 import { Check, Copy } from "@gravity-ui/icons";
 import { Button, Card } from "@heroui/react";
-import { useStoredValue } from "@mre/auth-web";
+import { useStoredValue } from "mre-core/ui";
 import { useEffect, useState } from "react";
 
 

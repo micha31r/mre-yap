@@ -24,9 +24,8 @@ development = [
 [tool.pytest.ini_options]
 pythonpath = ["."]
 
-# Vercel installs with uv, which takes the library from its folder here.
 [tool.uv.sources]
-mre-auth = {path = "../auth"}
+mre-auth = {git = "https://github.com/micha31r/mre-core", subdirectory = "auth", tag = "v0.1.0"}
 
 [tool.vercel]
 entrypoint = "app.main:app"

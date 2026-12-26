@@ -1,3 +1,11 @@
 .DS_Store
 build/
 xcuserdata/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.venv/
+node_modules/
+dist/
+.env*

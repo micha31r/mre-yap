@@ -1,7 +1,7 @@
 # Telemetry
 
 Each request that succeeds adds one item to the
-[telemetry service](../../telemetry/README.md):
+[telemetry service](https://github.com/micha31r/mre-telemetry):
 
 | Item                    | Added by              | Tags                    |
 | ----------------------- | --------------------- | ----------------------- |

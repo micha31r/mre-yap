@@ -1,20 +1,27 @@
 # Usage
 
-## Set up
+## Running your own copy
 
-Run these from the `transcription` folder, with
-[uv](https://docs.astral.sh/uv/) installed:
+This needs [uv](https://docs.astral.sh/uv/), `psql` and a Vercel account. Fork
+this repo on GitHub, clone your fork, and run the commands from its `service`
+folder.
+
+### 1. Create the database
+
+Create a Postgres database, such as one on Neon, and its tables:
 
 ```bash
-uv sync --group development
-cat ../auth/database/*.sql database/*.sql | psql "$DATABASE_URL"
+export DATABASE_URL="postgresql://..."
+uv run python -m mre_auth.print_tables | psql "$DATABASE_URL"
+cat database/*.sql | psql "$DATABASE_URL"
 ```
 
-The second command creates the auth library's tables, then the service's own.
-See [changing the tables](../../README.md#changing-the-tables) for a database
-that already has some of them.
+The second command creates the auth library's tables, and the third the
+service's own.
 
-Then set these environment variables:
+### 2. Get the keys and settings
+
+The service reads these environment variables:
 
 | Environment variable          | Value                                       |
 | ----------------------------- | ------------------------------------------- |
@@ -28,9 +35,10 @@ Then set these environment variables:
 | `TELEMETRY_URL`               | The telemetry service, optional             |
 | `TELEMETRY_SERVICE_KEY`       | A key for one telemetry project, optional   |
 
-Signing up sends a confirmation email, so the service also needs the email
-settings that the [auth library](../../auth/docs/usage.md#settings) lists, along
-with any it needs for passkeys and the authenticator app.
+Signing up sends a confirmation email, so the service also needs `APP_NAME` and
+the email settings that the
+[auth library](https://github.com/micha31r/mre-core/blob/main/auth/docs/usage.md#settings)
+lists.
 
 With both `TELEMETRY_` settings, the service records its use, as listed in
 [telemetry](telemetry.md).
@@ -38,18 +46,82 @@ With both `TELEMETRY_` settings, the service records its use, as listed in
 `LLM_EFFORT` is `low`, `medium`, `high`, `xhigh` or `max`. A lower effort
 returns the text sooner.
 
-Start the service:
+### 3. Deploy the service
+
+Create a Vercel project from your fork, set its root directory to `service` and
+add the environment variables.
+
+### 4. Deploy the website
+
+Create a second Vercel project from your fork with these settings:
+
+| Setting                            | Value                 |
+| ---------------------------------- | --------------------- |
+| Root directory                     | `service/web`         |
+| Framework                          | Vite                  |
+| `BACKEND_URL` environment variable | The service's address |
+
+`BACKEND_URL` is an address such as `https://transcription-api.example.com`.
+
+Then add the website's address to the service, and deploy the service again.
+Passkeys and logging in from the apps need it:
+
+| Environment variable | Value                                           |
+| -------------------- | ----------------------------------------------- |
+| `PASSKEY_RP_ID`      | The website's domain, such as `yap.example.com` |
+| `PASSKEY_ORIGIN`     | Its address, such as `https://yap.example.com`  |
+
+### 5. Sign up
+
+Open the website, sign up and confirm your email.
+
+Everyone who signs up uses your Deepgram and Anthropic keys. To keep the service
+to yourself, sign up first, then
+[close sign-up](https://github.com/micha31r/mre-core/blob/main/auth/docs/usage.md#closing-sign-up).
+
+### 6. Become an admin
+
+An admin can change the default instructions for every user. Make yourself one
+directly in the database, such as in Neon's SQL editor:
+
+```sql
+UPDATE accounts SET is_admin = true WHERE email = 'you@example.com';
+```
+
+### 7. Use it in the apps
+
+On the login screen of a Yap app, right-click the logo on a Mac, or hold it on
+an iPhone. Choose "Change server…" and enter the service's address.
+
+## Running it locally
+
+Set the same environment variables, with a database that has the tables, and
+start the service from the `service` folder:
 
 ```bash
+uv sync --group development
 uv run uvicorn app.main:app
 ```
 
-## Deploy to Vercel
+Then [start the website](../web/README.md#run-it-locally).
 
-Create a Vercel project from this repo, set its root directory to
-`transcription` and add the environment variables. Keep the setting that
-includes files outside the root directory on, because the build installs the
-library from `auth`.
+## Changing the tables
+
+The files in `database/` run in the order of their numbers, and each one runs
+once in every database. To change the tables:
+
+1. Add a file with the next number, such as `002_languages.sql`.
+2. Run it in the database of each deployed copy.
+3. Deploy the service.
+
+```bash
+psql "$DATABASE_URL" -f database/002_languages.sql
+```
+
+The auth library has
+[such files](https://github.com/micha31r/mre-core/tree/main/auth/database) too.
+When a new version of it adds one, run that file before deploying the service
+with that version.
 
 ## Example
 
@@ -120,15 +192,9 @@ the cursor. Send whatever the app has, because every field is optional.
 
 ## Changing how the text is written
 
-An admin sets the default [instructions](architecture.md#instructions) for every
-user, and each user can replace them with their own through
-`PUT /v1/instructions`.
-
-Make yourself an admin directly in the database, such as in Neon's SQL editor:
-
-```sql
-UPDATE accounts SET is_admin = true WHERE email = 'you@example.com';
-```
+[An admin](#6-become-an-admin) sets the default
+[instructions](architecture.md#instructions) for every user, and each user can
+replace them with their own through `PUT /v1/instructions`.
 
 Until an admin saves their own, the service uses
 `app/default_instructions.txt`. To change them, edit a copy of that file, log
@@ -150,7 +216,7 @@ show the transcripts as they are, so nothing that was said is lost.
 
 ## Running the tests
 
-Run these from the `transcription` folder, with any Postgres database:
+Run these from the `service` folder, with any Postgres database:
 
 ```bash
 uv sync --group development

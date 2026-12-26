@@ -7,8 +7,8 @@ and see their daily usage. Admins edit the default instructions.
 Debug mode, a switch in the settings, adds the tools for testing: uploading an
 audio file, and the context that an app would send.
 
-It uses React, HeroUI v3, and the sidebar and auth screens from
-[`auth/web`](../../auth/web/README.md).
+It uses React, HeroUI v3, and the sidebar and login screens of
+[mre-core](https://github.com/micha31r/mre-core).
 
 ```text
 src/
@@ -48,19 +48,9 @@ the local address.
 
 ## Deploy to Vercel
 
-Create a Vercel project from this repo with these settings:
-
-| Setting                                  | Value               |
-| ---------------------------------------- | ------------------- |
-| Root directory                           | `transcription/web` |
-| Framework                                | Vite                |
-| Include files outside the root directory | On                  |
-| `BACKEND_URL` environment variable       | The service         |
-
-The build installs the auth screens from `../../auth/web`, which is why it
-needs files outside the root directory. `BACKEND_URL` is an address such as
-`https://transcription-api.example.com`. `vercel.json` forwards `/v1` to it and
-sends every other path to `index.html`.
+See [running your own copy](../docs/usage.md#running-your-own-copy).
+`vercel.json` forwards `/v1` to `BACKEND_URL` and sends every other path to
+`index.html`.
 
 ## Passkeys
 

@@ -3,7 +3,8 @@
 ## Requests
 
 Signing up, logging in and every other account request come from the auth
-library, which lists them in [its contracts](../../auth/docs/contracts.md).
+library, which lists them in
+[its contracts](https://github.com/micha31r/mre-core/blob/main/auth/docs/contracts.md).
 
 Users send their session token as `Authorization: Bearer <token>`, or a browser
 sends the `__Host-session` cookie that logging in sets. Admins are the users

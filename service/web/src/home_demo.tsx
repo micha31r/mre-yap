@@ -1,4 +1,4 @@
-import { HomeDemoFrame, HomeWindow } from "@mre/auth-web";
+import { HomeDemoFrame, HomeWindow } from "mre-core/ui";
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 
