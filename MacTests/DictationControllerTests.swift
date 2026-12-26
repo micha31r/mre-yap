@@ -28,8 +28,9 @@ struct DictationControllerTests {
         var pastedTexts: [String] = []
         let recentTexts = RecentTexts()
 
-        func makeController(session: Session) -> DictationController {
-            let defaults = UserDefaults(suiteName: UUID().uuidString)!
+        func makeController(session: Session, signedVersion: String = DataAgreement.version) -> DictationController {
+            let preferences = Preferences(defaults: UserDefaults(suiteName: UUID().uuidString)!)
+            preferences.signedVersion = signedVersion
             let system = DictationController.System(
                 recorder: FakeRecorder(),
                 hasMicrophone: { true },
@@ -38,7 +39,7 @@ struct DictationControllerTests {
             )
             return DictationController(
                 session: session,
-                preferences: Preferences(defaults: defaults),
+                preferences: preferences,
                 recentTexts: recentTexts,
                 system: system
             )
@@ -177,6 +178,13 @@ struct DictationControllerTests {
         controller.handle(.pressed)
 
         #expect(controller.phase == .failed("Log in to start dictating.", .openWindow))
+    }
+
+    @Test func dictatingNeedsTheCurrentAgreement() {
+        let controller = mac.makeController(session: makeServer().makeSession(), signedVersion: "2020-01-01")
+        controller.handle(.pressed)
+
+        #expect(controller.phase == .failed("Allow data processing first.", .openWindow))
     }
 
     private func makeFocus(_ kind: FocusedElement.Kind) -> FocusedElement {

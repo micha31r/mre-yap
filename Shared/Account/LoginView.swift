@@ -96,6 +96,7 @@ struct LoginView: View {
         }
 
         errorMessage = nil
+        preferences.signedVersion = nil
         preferences.server = server
         session.changeServer(to: server)
     }
@@ -114,6 +115,9 @@ struct LoginView: View {
                 using: login.makeURL(for: session.server),
                 callbackURLScheme: BrowserLogin.callbackScheme
             )
+
+            // The last account to log in may have been another one.
+            preferences.signedVersion = nil
             try await session.logIn(with: login, callback: callback)
         } catch ASWebAuthenticationSessionError.canceledLogin {
             return

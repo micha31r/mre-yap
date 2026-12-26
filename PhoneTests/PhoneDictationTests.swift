@@ -236,8 +236,8 @@ struct PhoneDictationTests {
         try await waitUntil { dictation.phase == .failed("Yap needs the microphone.", .openSettings) }
     }
 
-    @Test func nothingIsRecordedWithoutPermissionToShareIt() {
-        let dictation = makeDictation(server: makeServer(), isKeyboardOn: true, allowsSharing: false)
+    @Test func nothingIsRecordedBeforeTheCurrentVersionIsSigned() {
+        let dictation = makeDictation(server: makeServer(), isKeyboardOn: true, allowsDataProcessing: false)
         dictation.getReady()
         dictation.start()
         #expect(dictation.phase == .idle)
@@ -248,13 +248,13 @@ struct PhoneDictationTests {
         server: FakeServer,
         hasMicrophone: Bool = true,
         isKeyboardOn: Bool = false,
-        allowsSharing: Bool = true
+        allowsDataProcessing: Bool = true
     ) -> PhoneDictation {
         makeDictation(
             session: server.makeSession(),
             hasMicrophone: hasMicrophone,
             isKeyboardOn: isKeyboardOn,
-            allowsSharing: allowsSharing
+            allowsDataProcessing: allowsDataProcessing
         )
     }
 
@@ -262,10 +262,10 @@ struct PhoneDictationTests {
         session: Session,
         hasMicrophone: Bool = true,
         isKeyboardOn: Bool = false,
-        allowsSharing: Bool = true
+        allowsDataProcessing: Bool = true
     ) -> PhoneDictation {
         let preferences = Preferences(defaults: UserDefaults(suiteName: UUID().uuidString)!)
-        preferences.allowsSharing = allowsSharing
+        preferences.signedVersion = allowsDataProcessing ? DataAgreement.version : "2020-01-01"
 
         return PhoneDictation(
             session: session,

@@ -7,7 +7,8 @@ final class MainWindow: NSObject, NSWindowDelegate {
     private let window: NSWindow
 
     init(model: AppModel) {
-        let content = NSHostingController(rootView: MainView(model: model))
+        // The window takes its smallest size from the content.
+        let content = NSHostingController(rootView: MainView(model: model).frame(minWidth: 760, minHeight: 560))
         window = NSWindow(contentViewController: content)
         window.title = "Yap"
         window.titleVisibility = .hidden
@@ -19,7 +20,6 @@ final class MainWindow: NSObject, NSWindowDelegate {
         window.titlebarSeparatorStyle = .none
         window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
         window.setContentSize(CGSize(width: 960, height: 660))
-        window.contentMinSize = CGSize(width: 680, height: 480)
         window.isReleasedWhenClosed = false
         window.center()
         window.setFrameAutosaveName("Main")

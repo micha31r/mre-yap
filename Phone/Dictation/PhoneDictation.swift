@@ -61,7 +61,7 @@ final class PhoneDictation {
     }
 
     private var isAllowed: Bool {
-        session.isLoggedIn && preferences.allowsSharing
+        session.isLoggedIn && preferences.allowsDataProcessing
     }
 
     init(session: Session, preferences: Preferences, recentTexts: RecentTexts, system: System = System()) {

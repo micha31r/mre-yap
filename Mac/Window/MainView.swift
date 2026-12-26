@@ -14,16 +14,19 @@ struct MainView: View {
 
     var body: some View {
         Group {
-            if model.session.isLoggedIn {
+            if !model.session.isLoggedIn {
+                LoginView(session: model.session, preferences: model.preferences)
+                    .background(Color.page)
+            } else if !model.preferences.allowsDataProcessing {
+                AgreementPage(agreement: model.agreement, logOut: model.logOut)
+                    .background(Color.page)
+            } else {
                 HStack(spacing: 0) {
                     Sidebar(model: model)
                     openPage
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .background(Color.page)
                 }
-            } else {
-                LoginView(session: model.session, preferences: model.preferences)
-                    .background(Color.page)
             }
         }
         .foregroundStyle(Color.ink)
@@ -34,7 +37,10 @@ struct MainView: View {
             await model.accountStatus.load()
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            Task { await model.accountStatus.load() }
+            Task {
+                try? await model.agreement.load()
+                await model.accountStatus.load()
+            }
         }
     }
 

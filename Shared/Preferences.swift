@@ -36,14 +36,19 @@ final class Preferences {
             defaults.set(icon.rawValue, forKey: "icon")
         }
     }
-    #else
-    // The person agreed that companies other than Yap get their dictations.
-    var allowsSharing: Bool {
+    #endif
+
+    // The version of the DataAgreement that the account has signed.
+    var signedVersion: String? {
         didSet {
-            defaults.set(allowsSharing, forKey: "allowsSharing")
+            defaults.set(signedVersion, forKey: "signedVersion")
         }
     }
-    #endif
+
+    // Without this, nothing is recorded or sent.
+    var allowsDataProcessing: Bool {
+        signedVersion == DataAgreement.version
+    }
 
     var theme: AppTheme {
         didSet {
@@ -91,9 +96,8 @@ final class Preferences {
         hotkey = savedHotkey ?? .fn
         microphoneID = defaults.string(forKey: "microphoneID")
         icon = defaults.string(forKey: "icon").flatMap(AppIcon.init) ?? .standard
-        #else
-        allowsSharing = defaults.bool(forKey: "allowsSharing")
         #endif
+        signedVersion = defaults.string(forKey: "signedVersion")
         theme = defaults.string(forKey: "theme").flatMap(AppTheme.init) ?? .system
         usesNearbyText = defaults.object(forKey: "usesNearbyText") as? Bool ?? true
         knowledge = defaults.string(forKey: "knowledge") ?? defaults.string(forKey: "vocabularyText") ?? ""

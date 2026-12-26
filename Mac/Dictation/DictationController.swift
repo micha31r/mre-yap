@@ -147,6 +147,11 @@ final class DictationController {
             return
         }
 
+        if !preferences.allowsDataProcessing {
+            phase = .failed("Allow data processing first.", .openWindow)
+            return
+        }
+
         if !system.hasMicrophone() {
             phase = .failed("Yap needs the microphone.", .openWindow)
             return

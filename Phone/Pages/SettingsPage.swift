@@ -8,6 +8,8 @@ struct SettingsPage: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.webAuthenticationSession) private var browser
 
+    @State private var isWithdrawing = false
+
     var body: some View {
         @Bindable var preferences = model.preferences
 
@@ -81,6 +83,10 @@ struct SettingsPage: View {
                     Section {
                         Link("Help", destination: Preferences.website.appending(path: "support"))
                         Link("Privacy policy", destination: Preferences.website.appending(path: "privacy"))
+                        Button("Stop data processing") {
+                            isWithdrawing = true
+                        }
+                        .withdrawAlert(isPresented: $isWithdrawing, agreement: model.agreement)
                     }
                 }
                 .listRowBackground(Color.card)

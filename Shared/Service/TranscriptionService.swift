@@ -65,6 +65,32 @@ nonisolated struct TranscriptionService: Sendable {
         try await send(makeRequest("PUT", "/v1/instructions", json: ["instructions": instructions]))
     }
 
+    /// Returns what the account has signed and not withdrawn.
+    func loadAgreements() async throws -> [SignedAgreement] {
+        try await send(makeRequest("GET", "/v1/agreements"))
+    }
+
+    func signAgreement(type: String, version: String) async throws {
+        #if os(macOS)
+        let platform = "Mac"
+        #else
+        let platform = "iPhone"
+        #endif
+        let info = Bundle.main.infoDictionary ?? [:]
+        let appVersion = info["CFBundleShortVersionString"] as? String ?? ""
+        let build = info["CFBundleVersion"] as? String ?? ""
+        let agreement = [
+            "type": type,
+            "version": version,
+            "app": "\(platform) \(appVersion) (\(build))",
+        ]
+        _ = try await sendForData(makeRequest("POST", "/v1/agreements", json: agreement))
+    }
+
+    func withdrawAgreement(type: String) async throws {
+        _ = try await sendForData(makeRequest("DELETE", "/v1/agreements/\(type)"))
+    }
+
     func logOut() async throws {
         _ = try await sendForData(makeRequest("POST", "/v1/logout"))
     }

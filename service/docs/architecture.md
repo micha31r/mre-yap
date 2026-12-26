@@ -96,6 +96,7 @@ The LLM's reply is limited too, by the length of the transcripts.
 | Emails and passwords | No           | No  | Yes        |
 | Instructions         | No           | Yes | Yes        |
 | Daily usage totals   | No           | No  | Yes        |
+| Signed agreements    | No           | No  | Yes        |
 
 Each request asks Deepgram not to keep the audio for training its models.
 Passwords are saved as Argon2id hashes, and session tokens as SHA-256 hashes.

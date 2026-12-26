@@ -7,6 +7,7 @@ struct SettingsPage: View {
     let model: AppModel
 
     @State private var microphones = Microphones.list()
+    @State private var isWithdrawing = false
 
     var body: some View {
         @Bindable var preferences = model.preferences
@@ -38,6 +39,18 @@ struct SettingsPage: View {
             }
             SettingsSection(title: "General") {
                 LoginItemRow()
+                Divider()
+                LinkRow(title: "Help", page: "support")
+                Divider()
+                LinkRow(title: "Privacy policy", page: "privacy")
+                Divider()
+                SettingRow(title: "Data processing") {
+                    Button("Stop") {
+                        isWithdrawing = true
+                    }
+                    .buttonStyle(.pill(.danger))
+                    .withdrawAlert(isPresented: $isWithdrawing, agreement: model.agreement)
+                }
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: .AVCaptureDeviceWasConnected)) { _ in
@@ -89,6 +102,24 @@ struct SettingRow<Control: View>: View {
             Spacer(minLength: 0)
             control
         }
+    }
+}
+
+
+/// Opens a page of the website.
+private struct LinkRow: View {
+    let title: String
+    let page: String
+
+    var body: some View {
+        Link(destination: Preferences.website.appending(path: page)) {
+            SettingRow(title: title) {
+                Image(systemName: "arrow.up.right")
+                    .foregroundStyle(Color.faded)
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
     }
 }
 

@@ -13,7 +13,7 @@ type TextPageProps = {
 export function TextPage({ children }: TextPageProps) {
   return (
     <SiteLayout {...SITE}>
-      <Typography.Prose className="mx-auto max-w-2xl pt-10 text-pretty sm:pt-14 [&_h1]:mb-6 [&_h1]:text-5xl [&_h1]:leading-none [&_h1]:font-medium [&_h1]:tracking-tighter [&_h2]:mt-10 [&_h2]:mb-3 [&_h2]:text-xl">
+      <Typography.Prose className="mx-auto max-w-2xl pt-10 text-pretty sm:pt-14 [&_h1]:mb-6 [&_h1]:text-5xl [&_h1]:leading-none [&_h1]:font-medium [&_h1]:tracking-tighter [&_h2]:mt-10 [&_h2]:mb-3 [&_h2]:text-xl [&_p+p]:mt-4">
         <Markdown>{children}</Markdown>
       </Typography.Prose>
     </SiteLayout>

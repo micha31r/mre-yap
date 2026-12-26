@@ -10,6 +10,7 @@ function openWebApp() {
 // The same parts on every page for visitors.
 export const SITE = {
   appName: "Yap",
+  repositoryUrl: "https://github.com/micha31r/mre-yap",
   onLogIn: openWebApp,
   actions: (
     <div className="flex flex-wrap justify-center gap-3">

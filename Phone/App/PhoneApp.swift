@@ -31,11 +31,14 @@ final class PhoneModel {
         dictation = PhoneDictation(session: session, preferences: preferences, recentTexts: recentTexts)
     }
 
+    var agreement: DataAgreement {
+        DataAgreement(session: session, preferences: preferences)
+    }
+
     func logOut() async {
         dictation.cancel()
         dictation.closeMicrophone()
         recentTexts.deleteAll()
-        preferences.allowsSharing = false
         await session.logOut()
     }
 }
@@ -50,8 +53,8 @@ private struct MainView: View {
         Group {
             if !model.session.isLoggedIn {
                 LoginView(session: model.session, preferences: model.preferences)
-            } else if !model.preferences.allowsSharing {
-                SharingPage(model: model)
+            } else if !model.preferences.allowsDataProcessing {
+                AgreementPage(agreement: model.agreement, logOut: model.logOut)
             } else {
                 HomePage(model: model)
             }
@@ -64,6 +67,9 @@ private struct MainView: View {
                 model.dictation.start(forKeyboard: true)
             }
         }
+        .onChange(of: model.preferences.allowsDataProcessing) {
+            model.dictation.getReady()
+        }
         .task(id: model.session.token) {
             model.dictation.getReady()
             await model.instructionsEditor.load()
@@ -75,7 +81,10 @@ private struct MainView: View {
         .onChange(of: scenePhase) {
             if scenePhase == .active {
                 model.dictation.getReady()
-                Task { await model.accountStatus.load() }
+                Task {
+                    try? await model.agreement.load()
+                    await model.accountStatus.load()
+                }
             }
         }
     }

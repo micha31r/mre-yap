@@ -17,6 +17,12 @@ nonisolated struct CreatedSession: Decodable, Sendable {
 }
 
 
+nonisolated struct SignedAgreement: Decodable, Sendable {
+    let type: String
+    let version: String
+}
+
+
 nonisolated struct Usage: Decodable, Equatable, Sendable {
     let audioMinutes: Double
     let audioMinutesLimit: Double
