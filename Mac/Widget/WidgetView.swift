@@ -11,7 +11,7 @@ struct WidgetView: View {
     var body: some View {
         content
             .foregroundStyle(Color.ink)
-            .background(Color.page.shadow(.inner(color: .white.opacity(0.14), radius: 1, y: 1.5)), in: shape)
+            .background(Color.page, in: shape)
             .overlay(shape.strokeBorder(Color.line))
             .contentShape(shape)
             .onHover { isHovered = $0 }
