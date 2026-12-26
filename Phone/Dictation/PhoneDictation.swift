@@ -32,7 +32,7 @@ final class PhoneDictation {
     }
 
     private(set) var phase = Phase.idle
-    private(set) var levels = LevelBars.emptyLevels
+    private(set) var levels = LevelTrack()
     private(set) var startDate = Date.now
 
     // The keyboard started the latest dictation and gets its text.
@@ -56,9 +56,6 @@ final class PhoneDictation {
     @ObservationIgnored private var backgroundTask = UIBackgroundTaskIdentifier.invalid
     @ObservationIgnored private var keyboardStatus = KeyboardLink.Status(phase: .ready)
 
-    // The keyboard plays the sounds of a dictation that was started on it.
-    @ObservationIgnored private var playsSounds = true
-
     private var isBusy: Bool {
         phase == .listening || phase == .working
     }
@@ -73,7 +70,7 @@ final class PhoneDictation {
         system.link.clear()
 
         system.link.observe(.start) { [weak self] in
-            self?.start(forKeyboard: true, playsSounds: false)
+            self?.start(forKeyboard: true)
         }
         system.link.observe(.finish) { [weak self] in
             self?.finish()
@@ -102,7 +99,7 @@ final class PhoneDictation {
         }
     }
 
-    func start(forKeyboard: Bool = false, playsSounds: Bool = true) {
+    func start(forKeyboard: Bool = false) {
         if isBusy {
             return
         }
@@ -116,8 +113,7 @@ final class PhoneDictation {
         dictation = newDictation
         context = CorrectionContext()
         isForKeyboard = forKeyboard
-        self.playsSounds = playsSounds
-        levels = LevelBars.emptyLevels
+        levels = LevelTrack()
         startDate = .now
         phase = .listening
 
@@ -146,8 +142,8 @@ final class PhoneDictation {
     }
 
     func cancel() {
-        if isBusy {
-            play(.cancel)
+        if phase != .idle {
+            system.play(.cancel)
         }
 
         system.recorder.stop()
@@ -193,16 +189,16 @@ final class PhoneDictation {
                 }
 
                 switch event {
-                case .level(let level):
-                    levels = levels.dropFirst() + [level]
+                case .levels(let newLevels):
+                    levels.add(newLevels)
 
                     if !isRecording {
                         isRecording = true
-                        play(.start)
+                        system.play(.start)
                     }
 
                     if isForKeyboard {
-                        tellKeyboard(.listening(since: startDate), level: level)
+                        tellKeyboard(.listening(since: startDate), levels: newLevels)
                     }
 
                     if startDate.timeIntervalSinceNow < -Self.longestDictation {
@@ -225,6 +221,7 @@ final class PhoneDictation {
 
     private func showWorking() {
         phase = .working
+        system.play(.stop)
 
         if isForKeyboard {
             tellKeyboard(.working)
@@ -285,9 +282,9 @@ final class PhoneDictation {
         messageEnd?.cancel()
 
         if text != nil {
-            play(.done)
+            system.play(.done)
         } else if case .failed = newPhase {
-            play(.cancel)
+            system.play(.cancel)
         }
 
         if case .failed(_, nil) = newPhase {
@@ -313,15 +310,8 @@ final class PhoneDictation {
         getReady()
     }
 
-    // In the background, the keyboard has taken over.
-    private func play(_ chime: Chime) {
-        if playsSounds && UIApplication.shared.applicationState != .background {
-            system.play(chime)
-        }
-    }
-
-    private func tellKeyboard(_ phase: KeyboardLink.Status.Phase, level: Float = 0) {
-        keyboardStatus = KeyboardLink.Status(phase: phase, level: level)
+    private func tellKeyboard(_ phase: KeyboardLink.Status.Phase, levels: [Float] = []) {
+        keyboardStatus = KeyboardLink.Status(phase: phase, levels: levels)
         system.link.write(keyboardStatus)
     }
 
@@ -334,7 +324,7 @@ final class PhoneDictation {
         }
 
         if !keyboardStatus.isText {
-            tellKeyboard(keyboardStatus.phase, level: keyboardStatus.level)
+            tellKeyboard(keyboardStatus.phase)
         } else if !keyboardStatus.isCurrent {
             tellKeyboard(.ready)
         }

@@ -25,7 +25,7 @@ nonisolated struct KeyboardLink: Sendable {
         }
 
         var phase: Phase
-        var level: Float = 0
+        var levels: [Float] = []
         var date = Date.now
 
         // The keyboard asks for the status every second, and the app answers while it can

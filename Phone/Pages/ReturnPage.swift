@@ -31,7 +31,7 @@ struct ReturnPage: View {
 
 /// Plays the gesture of iOS that goes back to the last app: a swipe along the bottom edge.
 private struct SwipePicture: View {
-    let levels: [Float]
+    let levels: LevelTrack
 
     private static let size = CGSize(width: 240, height: 272)
 
@@ -118,7 +118,7 @@ private struct SwipePicture: View {
 
 /// A chat with Yap's keyboard, which keeps listening.
 private struct OtherApp: View {
-    let levels: [Float]
+    let levels: LevelTrack
 
     var body: some View {
         VStack(spacing: 12) {
@@ -140,7 +140,7 @@ private struct OtherApp: View {
                         .frame(width: 2, height: 16)
                         .padding(.leading, 14)
                 }
-            LevelBars(levels: levels)
+            LevelTrackBars(track: levels)
                 .frame(maxWidth: .infinity)
                 .frame(height: 112)
                 .overlay(alignment: .top) {

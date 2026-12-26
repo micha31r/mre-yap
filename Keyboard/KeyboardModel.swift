@@ -7,7 +7,7 @@ import UIKit
 @Observable
 final class KeyboardModel {
     private(set) var status: KeyboardLink.Status?
-    private(set) var levels = LevelBars.emptyLevels
+    private(set) var levels = LevelTrack()
     private(set) var hasFullAccess = false
     private(set) var needsGlobe = false
 
@@ -65,7 +65,6 @@ final class KeyboardModel {
         if status == nil {
             controller?.open(KeyboardLink.dictationURL)
         } else {
-            Chime.start.play()
             link.send(.start)
         }
     }
@@ -80,7 +79,6 @@ final class KeyboardModel {
     }
 
     func cancel() {
-        Chime.cancel.play()
         link.send(.cancel)
     }
 
@@ -142,7 +140,6 @@ final class KeyboardModel {
     }
 
     private func readStatus() {
-        let lastPhase = status?.phase
         status = link.readStatus()
 
         if status?.isCurrent == false {
@@ -150,21 +147,10 @@ final class KeyboardModel {
             link.clear()
         }
 
-        if case .listening = status?.phase {
-            levels = levels.dropFirst() + [status?.level ?? 0]
+        if let status, case .listening = status.phase {
+            levels.add(status.levels)
         } else {
-            levels = LevelBars.emptyLevels
-        }
-
-        if lastPhase != nil && lastPhase != status?.phase {
-            switch status?.phase {
-            case .text:
-                Chime.done.play()
-            case .failed:
-                Chime.cancel.play()
-            case nil, .ready, .listening, .working:
-                break
-            }
+            levels = LevelTrack()
         }
 
         if status?.isText == true,

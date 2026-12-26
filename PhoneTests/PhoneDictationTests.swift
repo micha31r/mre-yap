@@ -23,7 +23,7 @@ nonisolated final class FakeOpenRecorder: OpenRecorder {
     func start() -> RecorderEvents {
         let (events, continuation) = RecorderEvents.makeStream()
         state.withLock { $0 = State(continuation: continuation, isOpen: true) }
-        continuation.yield(.level(0.5))
+        continuation.yield(.levels([0.5]))
         return events
     }
 
@@ -131,25 +131,20 @@ struct PhoneDictationTests {
         #expect(link.readStatus() == nil)
     }
 
-    @Test func theAppPlaysTheSoundsOfItsOwnDictations() async throws {
+    @Test func everyStepHasASound() async throws {
         let dictation = makeDictation(server: makeServer())
         dictation.start()
         try await waitUntil { speaker.played == [.start] }
         dictation.finish()
-        try await waitUntil { speaker.played == [.start, .done] }
+        try await waitUntil { speaker.played == [.start, .stop, .done] }
 
-        dictation.start()
-        try await waitUntil { speaker.played == [.start, .done, .start] }
-        dictation.cancel()
-        dictation.cancel()
-        #expect(speaker.played == [.start, .done, .start, .cancel])
-
-        // The keyboard plays them for the ones that are started on it.
+        speaker.played = []
         link.send(.start)
-        try await waitUntil { dictation.phase == .listening }
-        link.send(.finish)
-        try await waitUntil { link.readStatus()?.isText == true }
-        #expect(speaker.played.count == 4)
+        try await waitUntil { speaker.played == [.start] }
+        link.send(.cancel)
+        try await waitUntil { speaker.played == [.start, .cancel] }
+        dictation.cancel()
+        #expect(speaker.played == [.start, .cancel])
     }
 
     @Test func aFailedDictationCanBeTriedAgain() async throws {

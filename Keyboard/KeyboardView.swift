@@ -22,6 +22,9 @@ struct KeyboardView: View {
             } else {
                 dictation
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    // In the middle of what people see as the keyboard, which goes on below the keys.
+                    .padding(.top, Self.barHeight)
+                dictationBar
             }
         }
         .foregroundStyle(Color.ink)
@@ -99,21 +102,37 @@ struct KeyboardView: View {
         return nil
     }
 
+    // The buttons for a recording, in the corners.
+    @ViewBuilder
+    private var dictationBar: some View {
+        switch model.status?.phase {
+        case .listening, .working:
+            HStack {
+                Button("Cancel", action: model.cancel)
+                    .buttonStyle(.pill(.key, width: StopButton.width))
+                Spacer()
+
+                if case .listening(let startDate) = model.status?.phase {
+                    StopButton(startDate: startDate, action: model.finish)
+                }
+            }
+            .modifier(BarLayout())
+        case nil, .ready, .text, .failed:
+            EmptyView()
+        }
+    }
+
     @ViewBuilder
     private var dictation: some View {
         switch model.status?.phase {
-        case .listening(let startDate):
-            DictationStep(name: "Recording", cancel: model.cancel) {
-                LevelBars(levels: model.levels, height: 28)
-            } button: {
-                StopButton(startDate: startDate, action: model.finish)
+        case .listening:
+            DictationStep(name: "Recording") {
+                LevelTrackBars(track: model.levels)
             }
         case .working:
-            DictationStep(name: "Transcribing", cancel: model.cancel) {
+            DictationStep(name: "Transcribing") {
                 Orb(isMoving: true)
                     .frame(width: 40)
-            } button: {
-                EmptyView()
             }
         case .text(let text):
             VStack(spacing: 12) {
@@ -161,29 +180,17 @@ private struct BarLayout: ViewModifier {
 }
 
 
-/// What happens to a recording now, with the buttons for it in the corners.
-private struct DictationStep<Picture: View, CornerButton: View>: View {
+/// What happens to a recording now.
+private struct DictationStep<Picture: View>: View {
     let name: String
-    let cancel: () -> Void
     @ViewBuilder let picture: Picture
-    @ViewBuilder let button: CornerButton
 
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 8) {
             picture
                 .frame(height: 40)
             Text(name)
                 .fontWeight(.medium)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .overlay(alignment: .top) {
-            HStack {
-                Button("Cancel", action: cancel)
-                    .buttonStyle(.pill(.key, width: StopButton.width))
-                Spacer()
-                button
-            }
-            .modifier(BarLayout())
         }
     }
 }

@@ -177,8 +177,8 @@ final class DictationController {
         do {
             for try await event in system.recorder.start(microphoneID: preferences.microphoneID) {
                 switch event {
-                case .level(let level):
-                    levels = levels.dropFirst() + [level]
+                case .levels(let newLevels):
+                    levels = Array((levels + newLevels).suffix(levels.count))
                 case .piece(let audio):
                     dictation.add(audio)
                 }

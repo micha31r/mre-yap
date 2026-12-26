@@ -2,8 +2,8 @@ import Foundation
 
 
 nonisolated enum RecorderEvent: Sendable {
-    // How loud the voice is, from 0 to 1.
-    case level(Float)
+    // How loud the voice is, from 0 to 1, oldest first.
+    case levels([Float])
 
     case piece(Data)
 }
@@ -29,6 +29,9 @@ nonisolated enum RecorderError: LocalizedError {
 
 /// Turns the samples of one recording into its events.
 nonisolated final class SampleReader {
+    // As often as the microphone of a Mac hands out its sound.
+    static let levelsPerSecond = 94.0
+
     private var cutter = PieceCutter()
     private let continuation: RecorderEvents.Continuation
 
@@ -41,7 +44,7 @@ nonisolated final class SampleReader {
             return
         }
 
-        continuation.yield(.level(measureLevel(samples)))
+        continuation.yield(.levels(measureLevels(samples)))
 
         if let piece = cutter.add(samples) {
             send(piece)
@@ -64,8 +67,17 @@ nonisolated final class SampleReader {
         }
     }
 
+    private func measureLevels(_ samples: [Float]) -> [Float] {
+        let duration = Double(samples.count) / Double(PieceCutter.sampleRate)
+        let count = max(Int((duration * Self.levelsPerSecond).rounded()), 1)
+
+        return (0..<count).map { index in
+            measureLevel(samples[samples.count * index / count..<samples.count * (index + 1) / count])
+        }
+    }
+
     // Speech is mostly between -50 and -10 decibels.
-    private func measureLevel(_ samples: [Float]) -> Float {
+    private func measureLevel(_ samples: ArraySlice<Float>) -> Float {
         let meanSquare = samples.reduce(0) { $0 + $1 * $1 } / Float(samples.count)
         let decibels = 10 * log10(max(meanSquare, 1e-10))
         return min(max((decibels + 50) / 40, 0), 1)

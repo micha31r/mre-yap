@@ -5,18 +5,19 @@ import SwiftUI
 struct LevelBars: View {
     static let emptyLevels = [Float](repeating: 0, count: 12)
 
+    private static let height: CGFloat = 20
+
     let levels: [Float]
-    var height: CGFloat = 20
 
     var body: some View {
-        HStack(spacing: height * 0.2) {
+        HStack(spacing: 4) {
             // SwiftUI can draw an animation outside the main thread.
-            ForEach(levels.indices, id: \.self) { @Sendable [levels, height] index in
+            ForEach(levels.indices, id: \.self) { @Sendable [levels] index in
                 Capsule()
-                    .frame(width: height * 0.1, height: height * (0.1 + 0.9 * CGFloat(levels[index])))
+                    .frame(width: 2, height: Self.height * (0.1 + 0.9 * CGFloat(levels[index])))
             }
         }
-        .frame(height: height)
+        .frame(height: Self.height)
         .animation(.linear(duration: 0.08), value: levels)
         .accessibilityHidden(true)
     }

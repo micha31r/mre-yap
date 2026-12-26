@@ -27,6 +27,7 @@ nonisolated final class PhoneRecorder: OpenRecorder, @unchecked Sendable {
     private var isInterrupted = false
 
     init() {
+        try? setCategory()
         let center = NotificationCenter.default
 
         // A phone call or another app has taken the microphone.
@@ -103,7 +104,13 @@ nonisolated final class PhoneRecorder: OpenRecorder, @unchecked Sendable {
             engine?.stop()
             engine = nil
             isInterrupted = false
-            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        }
+
+        // Lets the sound at the end of a dictation finish.
+        queue.asyncAfter(deadline: .now() + 1) { [self] in
+            if engine == nil {
+                try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+            }
         }
     }
 
@@ -141,16 +148,20 @@ nonisolated final class PhoneRecorder: OpenRecorder, @unchecked Sendable {
         }
     }
 
+    private func setCategory() throws {
+        try AVAudioSession.sharedInstance().setCategory(
+            .playAndRecord,
+            options: [.mixWithOthers, .defaultToSpeaker, .allowBluetoothA2DP]
+        )
+    }
+
     private func startEngine() throws {
         if engine?.isRunning == true {
             return
         }
 
         let audioSession = AVAudioSession.sharedInstance()
-        try audioSession.setCategory(
-            .playAndRecord,
-            options: [.mixWithOthers, .defaultToSpeaker, .allowBluetoothA2DP]
-        )
+        try setCategory()
         try audioSession.setAllowHapticsAndSystemSoundsDuringRecording(true)
         try audioSession.setActive(true)
 
