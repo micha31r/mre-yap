@@ -52,11 +52,13 @@ struct LoginView: View {
                     .font(.title3.weight(.semibold))
             }
             LoginDemo()
+                .frame(maxHeight: 480)
+                .layoutPriority(1)
             Text("You talk. Yap types.")
                 .font(.system(size: 34, weight: .semibold))
                 .tracking(-1)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
+                .padding(.vertical, 12)
+                .frame(maxHeight: .infinity)
             ErrorText(message: errorMessage)
             logInButton
                 .controlSize(.large)
