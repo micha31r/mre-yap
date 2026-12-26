@@ -1,0 +1,34 @@
+@keyframes home-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes home-level {
+  from {
+    transform: scaleY(0.15);
+  }
+}
+
+@keyframes home-wait {
+  from {
+    opacity: 0.25;
+  }
+}
+
+@keyframes home-leave-out {
+  from {
+    opacity: 1;
+    text-decoration-color: transparent;
+  }
+}
+
+.home-leave-out {
+  opacity: 0.5;
+  animation: home-leave-out 200ms backwards;
+  animation-play-state: var(--home-play);
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}

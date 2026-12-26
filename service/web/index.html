@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link id="icon" rel="icon" href="/logo_black.svg" />
+    <title>Yap</title>
+    <script>
+      // Shows the chosen theme while the app loads.
+      const theme = localStorage.getItem("heroui-theme");
+
+      if (theme === "light" || theme === "dark") {
+        document.documentElement.className = theme;
+        document.documentElement.dataset.theme = theme;
+      }
+
+      // Safari ignores a dark mode rule inside an SVG icon, so there are two files.
+      const darkMode = matchMedia("(prefers-color-scheme: dark)");
+
+      function showIcon() {
+        const file = darkMode.matches ? "/logo_white.svg" : "/logo_black.svg";
+        document.getElementById("icon").href = file;
+      }
+
+      showIcon();
+      darkMode.addEventListener("change", showIcon);
+    </script>
+  </head>
+  <body class="bg-background text-foreground">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

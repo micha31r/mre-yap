@@ -1,0 +1,234 @@
+import { HomeDemoFrame, HomeWindow } from "@mre/auth-web";
+import { useEffect, useState } from "react";
+import type { ReactNode } from "react";
+
+import "./home_demo.css";
+
+
+type Phase = "idle" | "listening" | "working" | "written";
+
+type Scene = {
+  id: string;
+  label: string;
+  title: string;
+  spoken: string;
+  written: string;
+};
+
+const SCENES: Scene[] = [
+  {
+    id: "chat",
+    label: "Chat",
+    title: "Priya",
+    spoken: "um yeah lets do two no wait three so uh see you there",
+    written: "Let’s do three. See you there!",
+  },
+  {
+    id: "email",
+    label: "Email",
+    title: "New message",
+    spoken: "hi shivon the uh launch is now friday can you send the logo by wednesday thanks",
+    written:
+      "Hi Siobhán,\n\nThe launch is now Friday. Can you send the logo by Wednesday?\n\nThanks",
+  },
+  {
+    id: "note",
+    label: "Note",
+    title: "Notes",
+    spoken: "things to pack passports um chargers and uh a gift for mum",
+    written: "Things to pack:\n•  Passports\n•  Chargers\n•  A gift for Mum",
+  },
+];
+
+const WORD_MILLISECONDS = 230;
+
+const NEXT_PHASE: Record<Phase, Phase> = {
+  idle: "listening",
+  listening: "working",
+  working: "written",
+  written: "idle",
+};
+
+function measurePhase(phase: Phase, scene: Scene) {
+  switch (phase) {
+    case "idle":
+      return 1000;
+    case "listening":
+      return scene.spoken.split(" ").length * WORD_MILLISECONDS + 500;
+    case "working":
+      return 900;
+    case "written":
+      return 3500;
+  }
+}
+
+/**
+ * Plays how Yap is used: hold the key, speak, let go, and the text is there.
+ */
+export function HomeDemo() {
+  const [isStill] = useState(() => matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const [isPlaying, setIsPlaying] = useState(!isStill);
+  const [phase, setPhase] = useState<Phase>(isStill ? "written" : "idle");
+  const [sceneIndex, setSceneIndex] = useState(0);
+  const scene = SCENES[sceneIndex];
+
+  useEffect(() => {
+    if (!isPlaying) {
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      setPhase(NEXT_PHASE[phase]);
+
+      if (phase === "written") {
+        setSceneIndex((sceneIndex + 1) % SCENES.length);
+      }
+    }, measurePhase(phase, scene));
+
+    return () => clearTimeout(timer);
+  }, [isPlaying, phase, scene, sceneIndex]);
+
+  function showScene(id: string) {
+    setSceneIndex(SCENES.findIndex((other) => other.id === id));
+    setPhase(isPlaying ? "idle" : "written");
+  }
+
+  function togglePlaying() {
+    setIsPlaying(!isPlaying);
+    setPhase(isPlaying ? "written" : "idle");
+  }
+
+  return (
+    <HomeDemoFrame
+      scenes={SCENES}
+      openId={scene.id}
+      onOpen={showScene}
+      isPlaying={isPlaying}
+      onTogglePlaying={togglePlaying}
+    >
+      <div className="flex h-[30rem] flex-col items-center gap-4 sm:h-[33rem] sm:gap-8">
+        <HomeWindow className="min-h-0 grow sm:text-base" title={scene.title}>
+          <SceneContent id={scene.id}>
+            {phase === "written" ? <span className="home-appear">{scene.written}</span> : null}
+            <Caret />
+          </SceneContent>
+        </HomeWindow>
+        <Speech scene={scene} isSpoken={phase !== "idle"} />
+        <div aria-hidden className="relative">
+          <Key isPressed={phase === "listening"} />
+          <Widget phase={phase} />
+        </div>
+      </div>
+    </HomeDemoFrame>
+  );
+}
+
+type SceneContentProps = {
+  id: string;
+
+  // The text at the cursor.
+  children: ReactNode;
+};
+
+function SceneContent({ id, children }: SceneContentProps) {
+  switch (id) {
+    case "chat":
+      return (
+        <div className="flex grow flex-col gap-2 p-4 sm:p-6">
+          <p className="mt-auto w-fit rounded-2xl bg-default px-4 py-2">Coffee today?</p>
+          <p className="w-fit rounded-2xl bg-default px-4 py-2">What time works for you?</p>
+          <p className="mt-4 rounded-2xl px-4 py-2.5 ring-1 ring-border">{children}</p>
+        </div>
+      );
+    case "email":
+      return (
+        <div className="px-4 sm:px-6">
+          <p className="border-b border-separator py-2.5">
+            <span className="text-muted">To</span> Siobhán Byrne
+          </p>
+          <p className="border-b border-separator py-2.5">
+            <span className="text-muted">Subject</span> New launch date
+          </p>
+          <p className="py-4 whitespace-pre-line">{children}</p>
+        </div>
+      );
+    default:
+      return (
+        <div className="p-6 sm:px-12 sm:py-8">
+          <p className="mb-4 text-2xl font-semibold tracking-tight">Lisbon</p>
+          <p className="leading-relaxed whitespace-pre-line">{children}</p>
+        </div>
+      );
+  }
+}
+
+function Caret() {
+  return (
+    <span
+      aria-hidden
+      className="ml-px inline-block h-[1.2em] w-0.5 animate-[home-blink_1.1s_steps(1)_infinite] bg-focus align-[-0.22em] motion-reduce:animate-none"
+    />
+  );
+}
+
+type SpeechProps = {
+  scene: Scene;
+  isSpoken: boolean;
+};
+
+function Speech({ scene, isSpoken }: SpeechProps) {
+  return (
+    <p
+      className={`rounded-xl bg-black/60 px-4 py-2 text-center text-sm text-balance text-white sm:text-base ${isSpoken ? "" : "invisible"}`}
+    >
+      {scene.spoken.split(" ").map((word, index) => (
+        <span
+          key={index}
+          className={isSpoken ? "home-appear" : ""}
+          style={{ animationDelay: `${index * WORD_MILLISECONDS}ms` }}
+        >
+          {word}{" "}
+        </span>
+      ))}
+    </p>
+  );
+}
+
+function Key({ isPressed }: { isPressed: boolean }) {
+  return (
+    <span
+      className={`absolute right-full mr-3 flex size-9 items-end rounded-lg bg-white p-1.5 text-sm leading-none font-medium text-neutral-800 transition-all duration-100 dark:bg-neutral-700 dark:text-neutral-200 ${isPressed ? "translate-y-0.5 brightness-90" : "shadow-[0_3px_0_var(--color-neutral-400)] dark:shadow-[0_3px_0_var(--color-neutral-900)]"}`}
+    >
+      fn
+    </span>
+  );
+}
+
+const LEVELS = [0.35, 0.6, 0.45, 0.9, 0.7, 0.5, 1, 0.8, 0.45, 0.9, 0.6, 0.75, 0.4, 0.55, 0.3];
+
+const LEVEL_ANIMATIONS: Record<Phase, string> = {
+  idle: "opacity-50",
+  listening: "animate-[home-level_300ms_ease-in-out_infinite_alternate]",
+  working: "animate-[home-wait_500ms_ease-in-out_infinite_alternate]",
+  written: "opacity-50",
+};
+
+/**
+ * The widget of the Mac app, which is always dark.
+ */
+function Widget({ phase }: { phase: Phase }) {
+  return (
+    <div className="flex h-9 w-26 items-center justify-center gap-[3px] rounded-full bg-neutral-900 shadow-[inset_0_1.5px_1px_rgb(255_255_255/0.14),0_4px_12px_rgb(0_0_0/0.3)] ring-1 ring-white/25">
+      {LEVELS.map((level, index) => (
+        <span
+          key={index}
+          className={`w-0.5 rounded-full bg-neutral-300 ${LEVEL_ANIMATIONS[phase]}`}
+          style={{
+            height: phase === "listening" ? `${level * 20}px` : "2px",
+            animationDelay: `${index * (phase === "listening" ? -170 : 60)}ms`,
+          }}
+        />
+      ))}
+    </div>
+  );
+}
