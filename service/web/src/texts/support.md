@@ -1,8 +1,5 @@
 # Help
 
-Write to [hey@michaelren.dev](mailto:hey@michaelren.dev), or
-[report a problem](https://github.com/micha31r/mre-yap/issues) on GitHub.
-
 ## The iPhone keyboard does not show up
 
 Open Settings, then Apps, Yap and Keyboards. Turn on Yap and Allow Full Access.
@@ -30,3 +27,7 @@ page shows it in your own time.
 ## Delete your account
 
 Log in, open the settings, and choose Delete account under Account.
+
+> For any other questions, please
+> [report a problem](https://github.com/micha31r/mre-yap/issues) on GitHub or
+> email [hey@michaelren.dev](mailto:hey@michaelren.dev).

@@ -42,17 +42,19 @@ struct AgreementPage: View {
             VStack(spacing: 32) {
                 explanation
                 companies
+                VStack(spacing: 24) {
+                    privacyPolicy
+                    ErrorText(message: errorMessage)
+                    HStack(spacing: 8) {
+                        refuseButton
+                        allowButton
+                            .keyboardShortcut(.defaultAction)
+                    }
+                }
             }
             .frame(maxHeight: .infinity)
-            privacyPolicy
-            ErrorText(message: errorMessage)
-            HStack(spacing: 8) {
-                refuseButton
-                allowButton
-                    .keyboardShortcut(.defaultAction)
-            }
         }
-        .frame(maxWidth: 400)
+        .frame(maxWidth: 480)
         .padding([.horizontal, .bottom], 24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -81,13 +83,16 @@ struct AgreementPage: View {
     #endif
 
     private var explanation: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 16) {
             Text("Data processing")
-                .font(.title.weight(.semibold))
+                .font(.agreementTitle)
                 .accessibilityAddTraits(.isHeader)
             Text("Yap sends your data to the companies below to turn your speech into text.")
+                .font(.agreementText)
                 .foregroundStyle(Color.faded)
                 .fixedSize(horizontal: false, vertical: true)
+                // Breaks into two lines of a similar length.
+                .frame(maxWidth: 350)
         }
         .multilineTextAlignment(.center)
         .padding(.horizontal, 16)
@@ -113,8 +118,16 @@ struct AgreementPage: View {
 
     private var privacyPolicy: some View {
         Link("Privacy policy", destination: Preferences.website.appending(path: "privacy"))
-            .font(.subheadline)
+            .font(.agreementNote)
             .foregroundStyle(Color.faded)
+    }
+
+    private var buttonHeight: CGFloat? {
+        #if os(macOS)
+        40
+        #else
+        nil
+        #endif
     }
 
     private var allowButton: some View {
@@ -124,7 +137,8 @@ struct AgreementPage: View {
             Text("Allow")
                 .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.pill(.ink))
+        .font(.agreementText)
+        .buttonStyle(.pill(.ink, height: buttonHeight))
         .disabled(isSigning)
     }
 
@@ -135,7 +149,8 @@ struct AgreementPage: View {
             Text("Don’t allow")
                 .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.pill())
+        .font(.agreementText)
+        .buttonStyle(.pill(height: buttonHeight))
         .disabled(isSigning)
     }
 
@@ -163,16 +178,30 @@ private struct CompanyRow: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
                 Text(name)
-                    .fontWeight(.medium)
+                    .font(.agreementText.weight(.medium))
                 Spacer()
                 Text(task)
-                    .font(.subheadline)
+                    .font(.agreementNote)
                     .foregroundStyle(Color.faded)
             }
             Text(data)
-                .font(.subheadline)
+                .font(.agreementNote)
                 .foregroundStyle(Color.faded)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
+}
+
+
+/// The Mac's own text styles are too small for a page that only has a few words.
+private extension Font {
+    #if os(macOS)
+    static let agreementTitle = system(size: 34, weight: .semibold)
+    static let agreementText = system(size: 17)
+    static let agreementNote = system(size: 15)
+    #else
+    static let agreementTitle = title.weight(.semibold)
+    static let agreementText = body
+    static let agreementNote = subheadline
+    #endif
 }
