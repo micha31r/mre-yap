@@ -2,7 +2,8 @@ import SwiftUI
 
 
 struct KeyboardView: View {
-    static let barHeight: CGFloat = 52
+    static let barHeight: CGFloat = 61
+    static let buttonHeight: CGFloat = 48
 
     let model: KeyboardModel
 
@@ -79,7 +80,7 @@ struct KeyboardView: View {
             .lineLimit(1)
             .frame(maxWidth: .infinity)
             Button("Start recording", systemImage: "mic", action: model.talk)
-                .buttonStyle(.pill(.brand, width: 48, height: 48))
+                .buttonStyle(.pill(.brand, width: Self.buttonHeight, height: Self.buttonHeight))
                 .font(.title3)
                 .disabled(!model.hasFullAccess)
         }
@@ -151,9 +152,10 @@ private struct BarLayout: ViewModifier {
     func body(content: Content) -> some View {
         content
             .labelStyle(.iconOnly)
+            .frame(height: KeyboardView.buttonHeight)
             .padding(.horizontal, 7)
-            // Most apps have more space above the keyboard, but Safari has none.
-            .padding(.top, 3)
+            // After a change from Apple's keyboard, iOS leaves another 17 points above this one.
+            .padding(.top, 12)
             .frame(height: KeyboardView.barHeight, alignment: .top)
     }
 }
