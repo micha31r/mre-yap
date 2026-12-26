@@ -1,10 +1,12 @@
 import AVFoundation
 
 
-/// A recorder that keeps the microphone open between dictations until `close` is called,
-/// because iOS does not let an app in the background open it.
+/// A recorder that keeps the microphone open between dictations until `close` is called.
+/// It throws away what it hears between them.
 nonisolated protocol OpenRecorder: Sendable {
     var isOpen: Bool { get }
+
+    func open()
 
     /// Records until `stop` is called, then ends the stream after the last piece.
     func start() -> RecorderEvents
@@ -22,6 +24,7 @@ nonisolated final class PhoneRecorder: OpenRecorder, @unchecked Sendable {
 
     // Nil while the microphone should be closed.
     private var engine: AVAudioEngine?
+    private var isInterrupted = false
 
     init() {
         let center = NotificationCenter.default
@@ -35,9 +38,20 @@ nonisolated final class PhoneRecorder: OpenRecorder, @unchecked Sendable {
             let type = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
 
             if type == AVAudioSession.InterruptionType.began.rawValue {
-                self?.stop()
-                self?.close()
+                self?.interrupt()
+            } else {
+                self?.resume()
             }
+        }
+
+        // The audio system of iOS has restarted, and the engine no longer works.
+        center.addObserver(
+            forName: AVAudioSession.mediaServicesWereResetNotification,
+            object: nil,
+            queue: nil
+        ) { [weak self] _ in
+            self?.interrupt()
+            self?.resume()
         }
 
         // The engine stops when headphones are connected or removed.
@@ -54,6 +68,12 @@ nonisolated final class PhoneRecorder: OpenRecorder, @unchecked Sendable {
         queue.sync { engine?.isRunning ?? false }
     }
 
+    func open() {
+        queue.async { [self] in
+            try? startEngine()
+        }
+    }
+
     func start() -> RecorderEvents {
         let (events, continuation) = RecorderEvents.makeStream()
 
@@ -61,7 +81,7 @@ nonisolated final class PhoneRecorder: OpenRecorder, @unchecked Sendable {
             reader = SampleReader(continuation: continuation)
 
             do {
-                try open()
+                try startEngine()
             } catch {
                 reader = nil
                 continuation.finish(throwing: error)
@@ -82,7 +102,27 @@ nonisolated final class PhoneRecorder: OpenRecorder, @unchecked Sendable {
         queue.async { [self] in
             engine?.stop()
             engine = nil
+            isInterrupted = false
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        }
+    }
+
+    private func interrupt() {
+        queue.async { [self] in
+            reader?.finish()
+            reader = nil
+            isInterrupted = isInterrupted || engine != nil
+            engine?.stop()
+            engine = nil
+        }
+    }
+
+    // iOS may refuse this in the background. The microphone then opens with the app.
+    private func resume() {
+        queue.async { [self] in
+            if isInterrupted {
+                try? startEngine()
+            }
         }
     }
 
@@ -93,7 +133,7 @@ nonisolated final class PhoneRecorder: OpenRecorder, @unchecked Sendable {
             }
 
             do {
-                try open()
+                try startEngine()
             } catch {
                 reader?.finish()
                 reader = nil
@@ -101,7 +141,7 @@ nonisolated final class PhoneRecorder: OpenRecorder, @unchecked Sendable {
         }
     }
 
-    private func open() throws {
+    private func startEngine() throws {
         if engine?.isRunning == true {
             return
         }
@@ -128,6 +168,7 @@ nonisolated final class PhoneRecorder: OpenRecorder, @unchecked Sendable {
         }
         try engine.start()
         self.engine = engine
+        isInterrupted = false
     }
 
     private func add(_ samples: [Float]) {

@@ -64,7 +64,9 @@ The last 100 texts stay on the phone until you clear them or log out. Swipe one
 right to copy or share it, and left to delete it. Swiping all the way copies or
 deletes it at once.
 
-iOS gives a keyboard no microphone, so the app records for it:
+iOS gives a keyboard no microphone, so the app records for it. Once the keyboard
+is turned on, Yap keeps the microphone open until you close the app, also while
+you use other apps. When Yap is closed, the keyboard opens it:
 
 ```text
  Start on the keyboard  -->  Yap opens and records  -->  Swipe back
@@ -72,8 +74,7 @@ iOS gives a keyboard no microphone, so the app records for it:
  Text in the text box   <--  Stop on the keyboard  <---------+
 ```
 
-Yap then keeps the microphone open for 5 minutes, so the next dictation starts
-without opening the app. The keyboard needs Full Access to reach the app.
+The keyboard needs Full Access to reach the app.
 
 ## Developing
 

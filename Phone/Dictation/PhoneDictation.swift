@@ -22,7 +22,9 @@ final class PhoneDictation {
     struct System {
         var recorder: any OpenRecorder = PhoneRecorder()
         var requestMicrophone: () async -> Bool = { await AVAudioApplication.requestRecordPermission() }
+        var hasMicrophone: () -> Bool = { AVAudioApplication.shared.recordPermission == .granted }
         var link = KeyboardLink()
+        var isKeyboardOn: () -> Bool = { KeyboardLink().isKeyboardOn }
 
         // How long a message stays that needs no answer.
         var messageDuration = Duration.seconds(5)
@@ -34,12 +36,6 @@ final class PhoneDictation {
 
     // The keyboard started the latest dictation and gets its text.
     private(set) var isForKeyboard = false
-
-    // While this is set, the keyboard can start a dictation without opening the app.
-    private(set) var readyUntil: Date?
-
-    // How long the microphone stays open after a dictation from the keyboard.
-    private static let readyDuration: TimeInterval = 5 * 60
 
     // Ends a dictation that someone has walked away from.
     private static let longestDictation: TimeInterval = 20 * 60
@@ -55,10 +51,13 @@ final class PhoneDictation {
     @ObservationIgnored private var dictation: Dictation?
     @ObservationIgnored private var context = CorrectionContext()
     @ObservationIgnored private var work: Task<Void, Never>?
-    @ObservationIgnored private var readiness: Task<Void, Never>?
     @ObservationIgnored private var messageEnd: Task<Void, Never>?
     @ObservationIgnored private var backgroundTask = UIBackgroundTaskIdentifier.invalid
     @ObservationIgnored private var keyboardStatus = KeyboardLink.Status(phase: .ready)
+
+    private var isBusy: Bool {
+        phase == .listening || phase == .working
+    }
 
     init(session: Session, preferences: Preferences, recentTexts: RecentTexts, system: System = System()) {
         self.session = session
@@ -84,15 +83,28 @@ final class PhoneDictation {
         system.link.observe(.textReceived) { [weak self] in
             self?.tellKeyboard(.ready)
         }
+        system.link.observe(.statusWanted) { [weak self] in
+            self?.answerKeyboard()
+        }
+    }
+
+    /// Keeps the microphone open for the keyboard, which can then start a dictation without
+    /// opening the app. iOS only lets an app open it while the person sees the app.
+    func getReady() {
+        if session.isLoggedIn && system.isKeyboardOn() && system.hasMicrophone() {
+            system.recorder.open()
+        } else if !isBusy {
+            system.recorder.close()
+        }
     }
 
     func start(forKeyboard: Bool = false) {
-        if phase == .listening || phase == .working {
+        if isBusy {
             return
         }
 
         if !session.isLoggedIn {
-            stopBeingReady()
+            closeMicrophone()
             return
         }
 
@@ -105,8 +117,9 @@ final class PhoneDictation {
         phase = .listening
 
         if forKeyboard {
-            stayReady()
             tellKeyboard(.listening)
+        } else if !keyboardStatus.isText {
+            keyboardStatus = KeyboardLink.Status(phase: .ready)
         }
 
         work = Task { await record(newDictation) }
@@ -146,19 +159,9 @@ final class PhoneDictation {
         }
     }
 
-    /// Closes the microphone that waits for the keyboard.
-    func stopBeingReady() {
-        closeMicrophone()
+    func closeMicrophone() {
+        system.recorder.close()
         system.link.clear()
-    }
-
-    private func closeMicrophone() {
-        readiness?.cancel()
-        readyUntil = nil
-
-        if phase != .listening {
-            system.recorder.close()
-        }
     }
 
     private func record(_ dictation: Dictation) async {
@@ -280,46 +283,26 @@ final class PhoneDictation {
             }
         }
 
-        if readyUntil == nil {
-            system.recorder.close()
-        } else if isForKeyboard {
-            readyUntil = .now + Self.readyDuration
-        }
+        getReady()
     }
 
     private func tellKeyboard(_ phase: KeyboardLink.Status.Phase, level: Float = 0) {
-        if readyUntil != nil {
-            keyboardStatus = KeyboardLink.Status(phase: phase, level: level)
-            system.link.write(keyboardStatus)
-        }
+        keyboardStatus = KeyboardLink.Status(phase: phase, level: level)
+        system.link.write(keyboardStatus)
     }
 
-    private func stayReady() {
-        readyUntil = .now + Self.readyDuration
-        readiness?.cancel()
-        readiness = Task {
-            while true {
-                try? await Task.sleep(for: .seconds(1))
+    /// Without an answer, the keyboard opens the app for the next dictation.
+    private func answerKeyboard() {
+        let canAnswer = isBusy ? isForKeyboard : system.recorder.isOpen
 
-                if Task.isCancelled {
-                    return
-                }
+        if !canAnswer {
+            return
+        }
 
-                let isBusy = phase == .listening || phase == .working
-                let isOver = !system.recorder.isOpen || (readyUntil ?? .distantPast) < .now
-
-                if isOver && !isBusy {
-                    closeMicrophone()
-
-                    if !keyboardStatus.isText {
-                        system.link.clear()
-                    }
-
-                    return
-                }
-
-                tellKeyboard(keyboardStatus.phase, level: keyboardStatus.level)
-            }
+        if !keyboardStatus.isText {
+            tellKeyboard(keyboardStatus.phase, level: keyboardStatus.level)
+        } else if !keyboardStatus.isCurrent {
+            tellKeyboard(.ready)
         }
     }
 }

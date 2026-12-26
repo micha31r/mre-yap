@@ -21,8 +21,8 @@ struct KeyboardView: View {
         .sensoryFeedback(.impact, trigger: model.status?.phase == .listening)
         .task {
             while !Task.isCancelled {
+                model.checkApp()
                 try? await Task.sleep(for: .seconds(1))
-                model.dropOldStatus()
             }
         }
     }

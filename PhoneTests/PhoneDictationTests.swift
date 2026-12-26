@@ -16,6 +16,10 @@ nonisolated final class FakeOpenRecorder: OpenRecorder {
         state.withLock { $0.isOpen }
     }
 
+    func open() {
+        state.withLock { $0.isOpen = true }
+    }
+
     func start() -> RecorderEvents {
         let (events, continuation) = RecorderEvents.makeStream()
         state.withLock { $0 = State(continuation: continuation, isOpen: true) }
@@ -72,17 +76,51 @@ struct PhoneDictationTests {
         #expect(recentTexts.texts.map(\.text) == ["Corrected."])
         #expect(server.requests.last?.body.contains("Dear Priya,") == true)
 
-        // The microphone stays open, so the next one needs no visit to the app.
-        #expect(recorder.isOpen)
         link.send(.textReceived)
         try await waitUntil { link.readStatus()?.phase == .ready }
         link.send(.start)
         try await waitUntil { dictation.phase == .listening && dictation.isForKeyboard }
         link.send(.cancel)
         try await waitUntil { link.readStatus()?.phase == .ready }
+    }
 
-        dictation.stopBeingReady()
+    @Test func theMicrophoneStaysOpenForTheKeyboard() async throws {
+        let dictation = makeDictation(server: makeServer(), isKeyboardOn: true)
+        dictation.getReady()
+        #expect(recorder.isOpen)
+        link.send(.statusWanted)
+        try await waitUntil { link.readStatus()?.phase == .ready }
+
+        dictation.start()
+        dictation.finish()
+        try await waitUntil { dictation.phase == .idle }
+        #expect(recorder.isOpen)
+
+        dictation.closeMicrophone()
         #expect(!recorder.isOpen)
+        #expect(link.readStatus() == nil)
+    }
+
+    @Test func theMicrophoneStaysClosedWithoutTheKeyboardOrALogin() async throws {
+        makeDictation(server: makeServer()).getReady()
+        #expect(!recorder.isOpen)
+
+        let session = makeServer().makeSession()
+        await session.logOut()
+        makeDictation(session: session, isKeyboardOn: true).getReady()
+        #expect(!recorder.isOpen)
+    }
+
+    @Test func theAppAnswersOnlyWhenItCanRecordForTheKeyboard() async throws {
+        let dictation = makeDictation(server: makeServer(), isKeyboardOn: true)
+        link.send(.statusWanted)
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(link.readStatus() == nil)
+
+        dictation.start()
+        try await waitUntil { recorder.isOpen }
+        link.send(.statusWanted)
+        try await Task.sleep(for: .milliseconds(200))
         #expect(link.readStatus() == nil)
     }
 
@@ -127,7 +165,9 @@ struct PhoneDictationTests {
         recorder.stop()
         recorder.close()
 
-        try await waitUntil { dictation.readyUntil == nil }
+        try await waitUntil { link.readStatus()?.isText == true }
+        link.send(.statusWanted)
+        try await Task.sleep(for: .milliseconds(200))
         #expect(link.readStatus()?.phase == .text("Corrected."))
     }
 
@@ -173,11 +213,19 @@ struct PhoneDictationTests {
         try await waitUntil { dictation.phase == .failed("Yap needs the microphone.", .openSettings) }
     }
 
-    private func makeDictation(server: FakeServer, hasMicrophone: Bool = true) -> PhoneDictation {
-        makeDictation(session: server.makeSession(), hasMicrophone: hasMicrophone)
+    private func makeDictation(
+        server: FakeServer,
+        hasMicrophone: Bool = true,
+        isKeyboardOn: Bool = false
+    ) -> PhoneDictation {
+        makeDictation(session: server.makeSession(), hasMicrophone: hasMicrophone, isKeyboardOn: isKeyboardOn)
     }
 
-    private func makeDictation(session: Session, hasMicrophone: Bool = true) -> PhoneDictation {
+    private func makeDictation(
+        session: Session,
+        hasMicrophone: Bool = true,
+        isKeyboardOn: Bool = false
+    ) -> PhoneDictation {
         PhoneDictation(
             session: session,
             preferences: Preferences(defaults: UserDefaults(suiteName: UUID().uuidString)!),
@@ -185,7 +233,9 @@ struct PhoneDictationTests {
             system: .init(
                 recorder: recorder,
                 requestMicrophone: { hasMicrophone },
+                hasMicrophone: { hasMicrophone },
                 link: link,
+                isKeyboardOn: { isKeyboardOn },
                 messageDuration: .milliseconds(200)
             )
         )

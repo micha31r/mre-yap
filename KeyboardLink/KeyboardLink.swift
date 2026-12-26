@@ -7,6 +7,7 @@ import notify
 nonisolated struct KeyboardLink: Sendable {
     enum Signal: String {
         case statusChanged
+        case statusWanted
         case start
         case finish
         case cancel
@@ -27,8 +28,8 @@ nonisolated struct KeyboardLink: Sendable {
         var level: Float = 0
         var date = Date.now
 
-        // The app writes every second while it can take a dictation. A text stays for a
-        // while after that.
+        // The keyboard asks for the status every second, and the app answers while it can
+        // take a dictation. A text waits for longer.
         var isCurrent: Bool {
             date.timeIntervalSinceNow > (isText ? -5 * 60 : -3)
         }

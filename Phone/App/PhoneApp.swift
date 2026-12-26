@@ -33,7 +33,7 @@ final class PhoneModel {
 
     func logOut() async {
         dictation.cancel()
-        dictation.stopBeingReady()
+        dictation.closeMicrophone()
         recentTexts.deleteAll()
         await session.logOut()
     }
@@ -62,6 +62,7 @@ private struct MainView: View {
             }
         }
         .task(id: model.session.token) {
+            model.dictation.getReady()
             await model.instructionsEditor.load()
             await model.accountStatus.load()
         }
@@ -70,6 +71,7 @@ private struct MainView: View {
         }
         .onChange(of: scenePhase) {
             if scenePhase == .active {
+                model.dictation.getReady()
                 Task { await model.accountStatus.load() }
             }
         }

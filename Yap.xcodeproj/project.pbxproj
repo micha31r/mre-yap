@@ -574,7 +574,7 @@
 				INFOPLIST_FILE = Config/Phone.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Yap;
 				INFOPLIST_KEY_NSContactsUsageDescription = "Yap sends the names you choose with your recordings, to spell them right.";
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Yap records your voice while you talk.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Yap records your voice while you talk, and keeps the microphone open for its keyboard.";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -598,7 +598,7 @@
 				INFOPLIST_FILE = Config/Phone.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Yap;
 				INFOPLIST_KEY_NSContactsUsageDescription = "Yap sends the names you choose with your recordings, to spell them right.";
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Yap records your voice while you talk.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Yap records your voice while you talk, and keeps the microphone open for its keyboard.";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				LD_RUNPATH_SEARCH_PATHS = (

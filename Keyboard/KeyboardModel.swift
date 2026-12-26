@@ -99,11 +99,13 @@ final class KeyboardModel {
         }
     }
 
-    /// iOS can close the app during a dictation, which only shows in the age of its status.
-    func dropOldStatus() {
+    /// Asks the app whether it is still open. When it is not, its last status gets old.
+    func checkApp() {
         if status?.isCurrent == false {
             readStatus()
         }
+
+        link.send(.statusWanted)
     }
 
     private func readStatus() {

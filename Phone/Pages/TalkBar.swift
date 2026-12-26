@@ -13,12 +13,6 @@ struct TalkBar: View {
         VStack(spacing: 12) {
             switch dictation.phase {
             case .idle:
-                if dictation.readyUntil != nil {
-                    Note(text: "Ready for the keyboard") {
-                        Button("Stop", action: dictation.stopBeingReady)
-                    }
-                }
-
                 startBar
             case .listening:
                 ListeningBar(dictation: dictation)
