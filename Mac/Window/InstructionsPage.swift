@@ -8,14 +8,10 @@ struct InstructionsPage: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             InstructionsCard(editor: editor)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Names and terms")
-                    .font(.headline)
-                    .accessibilityAddTraits(.isHeader)
-                Text("One on each line.")
-                    .foregroundStyle(Color.faded)
-            }
-            VocabularyCard(preferences: preferences)
+            Text("Custom knowledge")
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
+            KnowledgeCard(preferences: preferences)
                 .frame(height: 96)
         }
         .pageColumn()

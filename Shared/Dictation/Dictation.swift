@@ -13,13 +13,15 @@ final class Dictation {
 
     private let session: Session
     private let vocabulary: [String]
+    private let knowledge: String
     private var audioPieces: [Data] = []
     private var transcriptions: [Task<String, Error>] = []
     private var isCancelled = false
 
-    init(session: Session, vocabulary: [String]) {
+    init(session: Session, preferences: Preferences) {
         self.session = session
-        self.vocabulary = vocabulary
+        vocabulary = preferences.vocabulary
+        knowledge = preferences.knowledge
 
         // Wakes the server while the person speaks, so the first piece does not wait.
         Task { try? await session.request { try await $0.loadUsage() } }
@@ -54,6 +56,7 @@ final class Dictation {
 
         var context = context
         context.vocabulary = vocabulary
+        context.knowledge = knowledge
 
         do {
             let text = try await session.request { [context] service in

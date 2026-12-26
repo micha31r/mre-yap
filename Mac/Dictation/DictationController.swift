@@ -152,7 +152,7 @@ final class DictationController {
             return
         }
 
-        let newDictation = Dictation(session: session, vocabulary: preferences.vocabulary)
+        let newDictation = Dictation(session: session, preferences: preferences)
         dictation = newDictation
         isInWindow = inWindow
         focusSearch = nil

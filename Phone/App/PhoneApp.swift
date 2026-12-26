@@ -65,9 +65,21 @@ private struct MainView: View {
             await model.instructionsEditor.load()
             await model.accountStatus.load()
         }
+        .onChange(of: model.preferences.theme, initial: true) {
+            showTheme()
+        }
         .onChange(of: scenePhase) {
             if scenePhase == .active {
                 Task { await model.accountStatus.load() }
+            }
+        }
+    }
+
+    // On the window, so that an open sheet follows too.
+    private func showTheme() {
+        for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+            for window in scene.windows {
+                window.overrideUserInterfaceStyle = model.preferences.theme.interfaceStyle
             }
         }
     }

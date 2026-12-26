@@ -19,12 +19,16 @@ struct TextTests {
         #expect(TextSpacing.addSpaces(to: text, before: before, after: after) == expected)
     }
 
-    @Test func vocabularyKeepsOnlyTermsTheServiceAccepts() {
+    @Test func vocabularyKeepsOnlyTermsTheServiceAccepts() throws {
         let longTerm = String(repeating: "a", count: 101)
-        #expect(Preferences.readTerms(" Nguyen \n\n\(longTerm)\nKubernetes") == ["Nguyen", "Kubernetes"])
+        let knowledge = " Nguyen \n\n\(longTerm)\nKubernetes, Anaïs\nNguyen runs the Friday meeting."
+        let preferences = Preferences(defaults: try #require(UserDefaults(suiteName: UUID().uuidString)))
+        preferences.knowledge = knowledge
+        preferences.contactNames = ["Kate Bell"]
+        #expect(preferences.vocabulary == ["Nguyen", "Kubernetes", "Anaïs", "Kate Bell"])
 
-        let manyTerms = (0..<600).map(String.init).joined(separator: "\n")
-        #expect(Preferences.readTerms(manyTerms).count == 500)
+        preferences.contactNames = (0..<600).map(String.init)
+        #expect(preferences.vocabulary.count == 500)
     }
 
     @Test func serversNeedHTTPSUnlessTheyAreLocal() {

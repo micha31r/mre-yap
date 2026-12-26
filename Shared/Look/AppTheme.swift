@@ -1,4 +1,4 @@
-import AppKit
+import SwiftUI
 
 
 enum AppTheme: String, CaseIterable {
@@ -6,6 +6,7 @@ enum AppTheme: String, CaseIterable {
     case light
     case dark
 
+    #if os(macOS)
     // Nil follows the Mac.
     var appearance: NSAppearance? {
         switch self {
@@ -17,4 +18,16 @@ enum AppTheme: String, CaseIterable {
             NSAppearance(named: .darkAqua)
         }
     }
+    #else
+    var interfaceStyle: UIUserInterfaceStyle {
+        switch self {
+        case .system:
+            .unspecified
+        case .light:
+            .light
+        case .dark:
+            .dark
+        }
+    }
+    #endif
 }

@@ -96,7 +96,7 @@ final class PhoneDictation {
             return
         }
 
-        let newDictation = Dictation(session: session, vocabulary: preferences.vocabulary)
+        let newDictation = Dictation(session: session, preferences: preferences)
         dictation = newDictation
         context = CorrectionContext()
         isForKeyboard = forKeyboard

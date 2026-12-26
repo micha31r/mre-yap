@@ -9,9 +9,13 @@ struct UsagePage: View {
             ErrorText(message: accountStatus.errorMessage)
 
             if let usage = accountStatus.usage {
-                SettingsSection(title: Usage.describeReset()) {
-                    UsageMeters(usage: usage)
-                }
+                UsageMeters(usage: usage)
+                    .card()
+                Text(Usage.describeReset())
+                    .font(.footnote)
+                    .foregroundStyle(Color.faded)
+                    .padding(.horizontal, 16)
+                    .padding(.top, -8)
             }
         }
         .task {

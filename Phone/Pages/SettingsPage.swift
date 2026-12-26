@@ -1,3 +1,4 @@
+import AuthenticationServices
 import SwiftUI
 
 
@@ -5,6 +6,7 @@ struct SettingsPage: View {
     let model: PhoneModel
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.webAuthenticationSession) private var browser
 
     var body: some View {
         @Bindable var preferences = model.preferences
@@ -26,13 +28,8 @@ struct SettingsPage: View {
                             }
                             .settingPage("Instructions")
                         }
-                        NavigationLink("Names and terms") {
-                            VStack(alignment: .leading, spacing: 12) {
-                                Text("One on each line.")
-                                    .foregroundStyle(Color.faded)
-                                VocabularyCard(preferences: preferences)
-                            }
-                            .settingPage("Names and terms")
+                        NavigationLink("Custom knowledge") {
+                            KnowledgePage(preferences: preferences)
                         }
                         Toggle("Use nearby text", isOn: $preferences.usesNearbyText)
                             .tint(.brand)
@@ -42,13 +39,30 @@ struct SettingsPage: View {
                     }
 
                     Section {
-                        if let email = model.accountStatus.account?.email {
-                            HStack(spacing: 12) {
-                                AccountAvatar(email: email, size: 28)
-                                Text(email)
-                                    .lineLimit(1)
-                                    .truncationMode(.middle)
+                        Picker("Theme", selection: $preferences.theme) {
+                            ForEach(AppTheme.allCases, id: \.self) { theme in
+                                Text(theme.rawValue.capitalized)
                             }
+                        }
+                    }
+
+                    Section {
+                        if let email = model.accountStatus.account?.email {
+                            Button {
+                                Task { await openAccount() }
+                            } label: {
+                                HStack(spacing: 12) {
+                                    AccountAvatar(email: email, size: 28)
+                                    Text(email)
+                                        .lineLimit(1)
+                                        .truncationMode(.middle)
+                                    Spacer()
+                                    Image(systemName: "arrow.up.right")
+                                        .font(.footnote.weight(.semibold))
+                                        .foregroundStyle(Color.faded)
+                                }
+                            }
+                            .accessibilityHint("Manage account")
                             .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
                         }
 
@@ -57,9 +71,6 @@ struct SettingsPage: View {
                             Task { await model.logOut() }
                         }
                         .foregroundStyle(Color.danger)
-                    } footer: {
-                        Text("Your texts are deleted from this iPhone.")
-                            .foregroundStyle(Color.faded)
                     }
                 }
                 .listRowBackground(Color.card)
@@ -74,6 +85,15 @@ struct SettingsPage: View {
                 }
             }
         }
+    }
+
+    // The browser is still logged in from logging in to the app.
+    private func openAccount() async {
+        _ = try? await browser.authenticate(
+            using: model.session.server.appending(path: "/v1/app_account"),
+            callbackURLScheme: BrowserLogin.callbackScheme
+        )
+        await model.accountStatus.load()
     }
 }
 

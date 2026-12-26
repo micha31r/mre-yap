@@ -84,16 +84,30 @@ struct InstructionsButtons: View {
 }
 
 
-struct VocabularyCard: View {
+struct KnowledgeCard: View {
     @Bindable var preferences: Preferences
 
     var body: some View {
-        TextEditor(text: $preferences.vocabularyText)
+        TextEditor(text: $preferences.knowledge)
             .scrollContentBackground(.hidden)
             .autocorrectionDisabled()
             .frame(maxHeight: .infinity)
             .padding(12)
+            .overlay(alignment: .topLeading) {
+                if preferences.knowledge.isEmpty {
+                    Text("Names, terms and facts")
+                        .foregroundStyle(Color.faded)
+                        .padding(16)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+            }
             .card(padding: 0)
-            .accessibilityLabel("Names and terms")
+            .accessibilityLabel("Custom knowledge")
+            .onChange(of: preferences.knowledge) {
+                if preferences.knowledge.count > Preferences.longestKnowledge {
+                    preferences.knowledge = String(preferences.knowledge.prefix(Preferences.longestKnowledge))
+                }
+            }
     }
 }

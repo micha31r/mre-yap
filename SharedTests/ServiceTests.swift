@@ -32,7 +32,8 @@ struct ServiceTests {
             textBeforeCursor: "Dear",
             selectedText: "x",
             textAfterCursor: "bye",
-            vocabulary: ["Anaïs"]
+            vocabulary: ["Anaïs"],
+            knowledge: "Anaïs runs the shop."
         )
         _ = try await session.request { try await $0.correct(["hi"], context: context) }
 
@@ -44,6 +45,7 @@ struct ServiceTests {
             "selected_text": "x",
             "text_after_cursor": "bye",
             "vocabulary": ["Anaïs"],
+            "knowledge": "Anaïs runs the shop.",
         ]
         #expect(body == ["transcripts": ["hi"], "context": fullContext] as NSDictionary)
     }

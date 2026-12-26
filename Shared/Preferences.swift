@@ -6,6 +6,16 @@ import Observation
 final class Preferences {
     static let defaultServer = URL(string: "https://api.yap.mre.to")!
 
+    // The service refuses a request with more or longer terms than these.
+    static let mostTerms = 500
+    nonisolated static let longestTerm = 100
+
+    // Leaves room for the names and terms in the knowledge.
+    static let mostContacts = 400
+
+    // The knowledge goes along with every dictation and counts towards the daily limit.
+    static let longestKnowledge = 10_000
+
     #if os(macOS)
     var hotkey: Hotkey {
         didSet {
@@ -20,12 +30,6 @@ final class Preferences {
         }
     }
 
-    var theme: AppTheme {
-        didSet {
-            defaults.set(theme.rawValue, forKey: "theme")
-        }
-    }
-
     var icon: AppIcon {
         didSet {
             defaults.set(icon.rawValue, forKey: "icon")
@@ -33,16 +37,27 @@ final class Preferences {
     }
     #endif
 
+    var theme: AppTheme {
+        didSet {
+            defaults.set(theme.rawValue, forKey: "theme")
+        }
+    }
+
     var usesNearbyText: Bool {
         didSet {
             defaults.set(usesNearbyText, forKey: "usesNearbyText")
         }
     }
 
-    // One name or term on each line.
-    var vocabularyText: String {
+    var knowledge: String {
         didSet {
-            defaults.set(vocabularyText, forKey: "vocabularyText")
+            defaults.set(knowledge, forKey: "knowledge")
+        }
+    }
+
+    var contactNames: [String] {
+        didSet {
+            defaults.set(contactNames, forKey: "contactNames")
         }
     }
 
@@ -54,8 +69,9 @@ final class Preferences {
 
     private let defaults: UserDefaults
 
+    // The first ones matter most, because only they fit into the speech model's request.
     var vocabulary: [String] {
-        Self.readTerms(vocabularyText)
+        Array((Self.readTerms(knowledge) + contactNames).prefix(Self.mostTerms))
     }
 
     init(defaults: UserDefaults = .standard) {
@@ -66,21 +82,24 @@ final class Preferences {
         }
         hotkey = savedHotkey ?? .fn
         microphoneID = defaults.string(forKey: "microphoneID")
-        theme = defaults.string(forKey: "theme").flatMap(AppTheme.init) ?? .system
         icon = defaults.string(forKey: "icon").flatMap(AppIcon.init) ?? .standard
         #endif
+        theme = defaults.string(forKey: "theme").flatMap(AppTheme.init) ?? .system
         usesNearbyText = defaults.object(forKey: "usesNearbyText") as? Bool ?? true
-        vocabularyText = defaults.string(forKey: "vocabularyText") ?? ""
+        knowledge = defaults.string(forKey: "knowledge") ?? defaults.string(forKey: "vocabularyText") ?? ""
+        contactNames = defaults.stringArray(forKey: "contactNames") ?? []
         server = defaults.string(forKey: "server").flatMap(URL.init) ?? Self.defaultServer
     }
 
-    // The service refuses a request with more or longer terms than these.
-    static func readTerms(_ text: String) -> [String] {
-        let terms = text
-            .split(whereSeparator: \.isNewline)
+    /// Finds the names and terms in the knowledge, which are the parts of a few words.
+    static func readTerms(_ knowledge: String) -> [String] {
+        knowledge
+            .split { $0.isNewline || $0 == "," }
             .map { $0.trimmingCharacters(in: .whitespaces) }
-            .filter { !$0.isEmpty && $0.unicodeScalars.count <= 100 }
-        return Array(terms.prefix(500))
+            .filter { term in
+                let wordCount = term.split(separator: " ").count
+                return (1...4).contains(wordCount) && term.unicodeScalars.count <= longestTerm
+            }
     }
 
     /// Returns nil unless the address keeps the session token private on its way.

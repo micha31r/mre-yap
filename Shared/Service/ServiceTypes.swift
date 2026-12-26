@@ -39,6 +39,7 @@ nonisolated struct CorrectionContext: Codable, Equatable, Sendable {
     var selectedText = ""
     var textAfterCursor = ""
     var vocabulary: [String] = []
+    var knowledge = ""
 }
 
 

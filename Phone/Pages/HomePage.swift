@@ -33,10 +33,13 @@ struct HomePage: View {
                     }
                 }
                 .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
+                .listRowInsets(EdgeInsets(top: 6, leading: 8, bottom: 6, trailing: 8))
                 .listRowSeparator(.hidden)
             }
             .listStyle(.plain)
+            // With half of the margin here and half in the rows, the buttons of a swiped card
+            // are as far from the screen's edge as from the card.
+            .contentMargins(.horizontal, 8, for: .scrollContent)
             .scrollContentBackground(.hidden)
             .animation(.snappy, value: model.recentTexts.texts)
             .overlay {

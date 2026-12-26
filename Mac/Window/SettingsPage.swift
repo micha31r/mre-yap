@@ -47,7 +47,7 @@ struct SettingsPage: View {
 }
 
 
-struct SettingsSection<Content: View>: View {
+private struct SettingsSection<Content: View>: View {
     let title: String
     @ViewBuilder let content: Content
 
