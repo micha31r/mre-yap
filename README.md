@@ -18,7 +18,7 @@ mre-yap/
 ├── Mac/             # the hotkey, the widget and the main window
 ├── Phone/           # the iPhone app
 ├── Keyboard/        # its keyboard
-├── KeyboardLink/    # how the iPhone app and the keyboard talk
+├── KeyboardLink/    # what the iPhone app and the keyboard share
 ├── SharedTests/     # run with the tests of both apps
 ├── MacTests/
 ├── PhoneTests/

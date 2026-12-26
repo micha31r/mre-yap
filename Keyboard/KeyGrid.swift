@@ -361,7 +361,7 @@ private final class KeyCap: UILabel {
         case .nextKeyboard:
             showIcon("globe", name: "Next keyboard")
         case .space:
-            show("", size: 17, name: "space")
+            show("Yap", size: 17, name: "space")
         case .enter:
             let returnKey = model.emoji.query == nil
                 ? typing.returnKey

@@ -25,6 +25,7 @@ final class PhoneDictation {
         var hasMicrophone: () -> Bool = { AVAudioApplication.shared.recordPermission == .granted }
         var link = KeyboardLink()
         var isKeyboardOn: () -> Bool = { KeyboardLink().isKeyboardOn }
+        var play: (Chime) -> Void = { $0.play() }
 
         // How long a message stays that needs no answer.
         var messageDuration = Duration.seconds(5)
@@ -55,6 +56,9 @@ final class PhoneDictation {
     @ObservationIgnored private var backgroundTask = UIBackgroundTaskIdentifier.invalid
     @ObservationIgnored private var keyboardStatus = KeyboardLink.Status(phase: .ready)
 
+    // The keyboard plays the sounds of a dictation that was started on it.
+    @ObservationIgnored private var playsSounds = true
+
     private var isBusy: Bool {
         phase == .listening || phase == .working
     }
@@ -69,7 +73,7 @@ final class PhoneDictation {
         system.link.clear()
 
         system.link.observe(.start) { [weak self] in
-            self?.start(forKeyboard: true)
+            self?.start(forKeyboard: true, playsSounds: false)
         }
         system.link.observe(.finish) { [weak self] in
             self?.finish()
@@ -98,7 +102,7 @@ final class PhoneDictation {
         }
     }
 
-    func start(forKeyboard: Bool = false) {
+    func start(forKeyboard: Bool = false, playsSounds: Bool = true) {
         if isBusy {
             return
         }
@@ -112,12 +116,13 @@ final class PhoneDictation {
         dictation = newDictation
         context = CorrectionContext()
         isForKeyboard = forKeyboard
+        self.playsSounds = playsSounds
         levels = LevelBars.emptyLevels
         startDate = .now
         phase = .listening
 
         if forKeyboard {
-            tellKeyboard(.listening)
+            tellKeyboard(.listening(since: startDate))
         } else if !keyboardStatus.isText {
             keyboardStatus = KeyboardLink.Status(phase: .ready)
         }
@@ -141,6 +146,10 @@ final class PhoneDictation {
     }
 
     func cancel() {
+        if isBusy {
+            play(.cancel)
+        }
+
         system.recorder.stop()
         work?.cancel()
         dictation?.cancel()
@@ -174,14 +183,26 @@ final class PhoneDictation {
             return
         }
 
+        var isRecording = false
+
         do {
             for try await event in system.recorder.start() {
+                // The last event can still arrive after the dictation is cancelled.
+                if Task.isCancelled {
+                    return
+                }
+
                 switch event {
                 case .level(let level):
                     levels = levels.dropFirst() + [level]
 
+                    if !isRecording {
+                        isRecording = true
+                        play(.start)
+                    }
+
                     if isForKeyboard {
-                        tellKeyboard(.listening, level: level)
+                        tellKeyboard(.listening(since: startDate), level: level)
                     }
 
                     if startDate.timeIntervalSinceNow < -Self.longestDictation {
@@ -263,6 +284,12 @@ final class PhoneDictation {
         phase = newPhase
         messageEnd?.cancel()
 
+        if text != nil {
+            play(.done)
+        } else if case .failed = newPhase {
+            play(.cancel)
+        }
+
         if case .failed(_, nil) = newPhase {
             messageEnd = Task {
                 try? await Task.sleep(for: system.messageDuration)
@@ -284,6 +311,13 @@ final class PhoneDictation {
         }
 
         getReady()
+    }
+
+    // In the background, the keyboard has taken over.
+    private func play(_ chime: Chime) {
+        if playsSounds && UIApplication.shared.applicationState != .background {
+            system.play(chime)
+        }
     }
 
     private func tellKeyboard(_ phase: KeyboardLink.Status.Phase, level: Float = 0) {

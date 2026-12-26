@@ -51,6 +51,7 @@ struct PillButtonStyle: ButtonStyle {
 
     let look: Look
     let width: CGFloat?
+    let customHeight: CGFloat?
 
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.controlSize) private var controlSize
@@ -69,13 +70,9 @@ struct PillButtonStyle: ButtonStyle {
 
     private var height: CGFloat {
         #if os(macOS)
-        32
+        customHeight ?? 32
         #else
-        switch controlSize {
-        case .large: 56
-        case .small: 40
-        default: 44
-        }
+        customHeight ?? (controlSize == .large ? 56 : 44)
         #endif
     }
 
@@ -118,8 +115,12 @@ struct PillButtonStyle: ButtonStyle {
 
 
 extension ButtonStyle where Self == PillButtonStyle {
-    static func pill(_ look: PillButtonStyle.Look = .plain, width: CGFloat? = nil) -> PillButtonStyle {
-        PillButtonStyle(look: look, width: width)
+    static func pill(
+        _ look: PillButtonStyle.Look = .plain,
+        width: CGFloat? = nil,
+        height: CGFloat? = nil
+    ) -> PillButtonStyle {
+        PillButtonStyle(look: look, width: width, customHeight: height)
     }
 }
 

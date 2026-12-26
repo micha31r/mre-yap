@@ -111,25 +111,14 @@ private struct Note<Action: View>: View {
 struct ListeningBar: View {
     let dictation: PhoneDictation
 
-    // The same for both buttons, which keeps the level bars in the middle.
-    private let buttonWidth: CGFloat = 112
-
     var body: some View {
         HStack(spacing: 0) {
             Button("Cancel", action: dictation.cancel)
-                .buttonStyle(.pill(width: buttonWidth))
+                .buttonStyle(.pill(width: StopButton.width))
             LevelBars(levels: dictation.levels)
                 .foregroundStyle(Color.faded)
                 .frame(maxWidth: .infinity)
-            Button(action: dictation.finish) {
-                HStack(spacing: 8) {
-                    Image(systemName: "stop.fill")
-                    Text(dictation.startDate, style: .timer)
-                        .monospacedDigit()
-                }
-            }
-            .buttonStyle(.pill(.stop, width: buttonWidth))
-            .accessibilityLabel("Stop")
+            StopButton(startDate: dictation.startDate, action: dictation.finish)
         }
         .bar()
     }

@@ -23,6 +23,7 @@ nonisolated final class FakeOpenRecorder: OpenRecorder {
     func start() -> RecorderEvents {
         let (events, continuation) = RecorderEvents.makeStream()
         state.withLock { $0 = State(continuation: continuation, isOpen: true) }
+        continuation.yield(.level(0.5))
         return events
     }
 
@@ -38,12 +39,18 @@ nonisolated final class FakeOpenRecorder: OpenRecorder {
 }
 
 
+private final class FakeSpeaker {
+    var played: [Chime] = []
+}
+
+
 /// The signals between the app and the keyboard reach every link, so these tests run one
 /// after the other.
 @Suite(.serialized)
 struct PhoneDictationTests {
     private let recorder = FakeOpenRecorder()
     private let recentTexts = RecentTexts()
+    private let speaker = FakeSpeaker()
     private let link: KeyboardLink
 
     init() throws {
@@ -68,7 +75,7 @@ struct PhoneDictationTests {
         let server = makeServer()
         let dictation = makeDictation(server: server)
         dictation.start(forKeyboard: true)
-        #expect(link.readStatus()?.phase == .listening)
+        #expect(link.readStatus()?.phase == .listening(since: dictation.startDate))
         link.write(CorrectionContext(textBeforeCursor: "Dear Priya,"))
         link.send(.finish)
 
@@ -122,6 +129,27 @@ struct PhoneDictationTests {
         link.send(.statusWanted)
         try await Task.sleep(for: .milliseconds(200))
         #expect(link.readStatus() == nil)
+    }
+
+    @Test func theAppPlaysTheSoundsOfItsOwnDictations() async throws {
+        let dictation = makeDictation(server: makeServer())
+        dictation.start()
+        try await waitUntil { speaker.played == [.start] }
+        dictation.finish()
+        try await waitUntil { speaker.played == [.start, .done] }
+
+        dictation.start()
+        try await waitUntil { speaker.played == [.start, .done, .start] }
+        dictation.cancel()
+        dictation.cancel()
+        #expect(speaker.played == [.start, .done, .start, .cancel])
+
+        // The keyboard plays them for the ones that are started on it.
+        link.send(.start)
+        try await waitUntil { dictation.phase == .listening }
+        link.send(.finish)
+        try await waitUntil { link.readStatus()?.isText == true }
+        #expect(speaker.played.count == 4)
     }
 
     @Test func aFailedDictationCanBeTriedAgain() async throws {
@@ -236,6 +264,7 @@ struct PhoneDictationTests {
                 hasMicrophone: { hasMicrophone },
                 link: link,
                 isKeyboardOn: { isKeyboardOn },
+                play: { speaker.played.append($0) },
                 messageDuration: .milliseconds(200)
             )
         )

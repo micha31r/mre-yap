@@ -140,15 +140,20 @@ private struct OtherApp: View {
                         .frame(width: 2, height: 16)
                         .padding(.leading, 14)
                 }
-            LevelBars(levels: levels, height: 32)
+            LevelBars(levels: levels)
                 .frame(maxWidth: .infinity)
                 .frame(height: 112)
                 .overlay(alignment: .top) {
                     HStack {
-                        dot("xmark", color: .key)
+                        Capsule()
+                            .fill(Color.key)
+                            .frame(width: 44, height: 20)
                         Spacer()
-                        dot("stop.fill", color: .stop)
+                        Image(systemName: "stop.fill")
+                            .font(.system(size: 8))
                             .foregroundStyle(.white)
+                            .frame(width: 44, height: 20)
+                            .background(Color.stop, in: .capsule)
                     }
                     .padding(8)
                 }
@@ -157,12 +162,5 @@ private struct OtherApp: View {
         }
         .padding(.horizontal, 12)
         .background(Color.card)
-    }
-
-    private func dot(_ icon: String, color: Color) -> some View {
-        Image(systemName: icon)
-            .font(.system(size: 9, weight: .semibold))
-            .frame(width: 24, height: 24)
-            .background(color, in: .circle)
     }
 }

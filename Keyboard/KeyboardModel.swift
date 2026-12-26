@@ -65,6 +65,7 @@ final class KeyboardModel {
         if status == nil {
             controller?.open(KeyboardLink.dictationURL)
         } else {
+            Chime.start.play()
             link.send(.start)
         }
     }
@@ -79,6 +80,7 @@ final class KeyboardModel {
     }
 
     func cancel() {
+        Chime.cancel.play()
         link.send(.cancel)
     }
 
@@ -96,6 +98,7 @@ final class KeyboardModel {
         controller.textDocumentProxy.insertText(
             TextSpacing.addSpaces(to: text, before: context.textBeforeCursor, after: context.textAfterCursor)
         )
+        readDocument()
         dismissText()
     }
 
@@ -139,6 +142,7 @@ final class KeyboardModel {
     }
 
     private func readStatus() {
+        let lastPhase = status?.phase
         status = link.readStatus()
 
         if status?.isCurrent == false {
@@ -146,10 +150,21 @@ final class KeyboardModel {
             link.clear()
         }
 
-        if status?.phase == .listening {
+        if case .listening = status?.phase {
             levels = levels.dropFirst() + [status?.level ?? 0]
         } else {
             levels = LevelBars.emptyLevels
+        }
+
+        if lastPhase != nil && lastPhase != status?.phase {
+            switch status?.phase {
+            case .text:
+                Chime.done.play()
+            case .failed:
+                Chime.cancel.play()
+            case nil, .ready, .listening, .working:
+                break
+            }
         }
 
         if status?.isText == true,

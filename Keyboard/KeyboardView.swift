@@ -2,7 +2,7 @@ import SwiftUI
 
 
 struct KeyboardView: View {
-    static let barHeight: CGFloat = 46
+    static let barHeight: CGFloat = 52
 
     let model: KeyboardModel
 
@@ -24,13 +24,22 @@ struct KeyboardView: View {
             }
         }
         .foregroundStyle(Color.ink)
-        .sensoryFeedback(.impact, trigger: model.status?.phase == .listening)
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+        .sensoryFeedback(.impact, trigger: isRecording)
         .task {
             while !Task.isCancelled {
                 model.checkApp()
                 try? await Task.sleep(for: .seconds(1))
             }
         }
+    }
+
+    private var isRecording: Bool {
+        if case .listening = model.status?.phase {
+            return true
+        }
+
+        return false
     }
 
     private var isTyping: Bool {
@@ -58,7 +67,7 @@ struct KeyboardView: View {
                             .labelStyle(.titleAndIcon)
                             .foregroundStyle(Color.faded)
                             .padding(.horizontal, 14)
-                            .frame(maxWidth: .infinity, maxHeight: 40, alignment: .leading)
+                            .frame(maxWidth: .infinity, maxHeight: 44, alignment: .leading)
                             .background(Color.key.opacity(0.5), in: .capsule)
                             .contentShape(.capsule)
                     }
@@ -70,7 +79,8 @@ struct KeyboardView: View {
             .lineLimit(1)
             .frame(maxWidth: .infinity)
             Button("Start recording", systemImage: "mic", action: model.talk)
-                .buttonStyle(.pill(.brand, width: 40))
+                .buttonStyle(.pill(.brand, width: 48, height: 48))
+                .font(.title3)
                 .disabled(!model.hasFullAccess)
         }
         .modifier(BarLayout())
@@ -91,24 +101,19 @@ struct KeyboardView: View {
     @ViewBuilder
     private var dictation: some View {
         switch model.status?.phase {
-        case .listening:
-            LevelBars(levels: model.levels, height: 72)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .overlay(alignment: .top) {
-                    HStack {
-                        Button("Cancel", systemImage: "xmark", action: model.cancel)
-                            .buttonStyle(.pill(.key, width: 40))
-                        Spacer()
-                        Button("Stop", systemImage: "stop.fill", action: model.finish)
-                            .buttonStyle(.pill(.stop, width: 40))
-                    }
-                    .modifier(BarLayout())
-                }
+        case .listening(let startDate):
+            DictationStep(name: "Recording", cancel: model.cancel) {
+                LevelBars(levels: model.levels, height: 28)
+            } button: {
+                StopButton(startDate: startDate, action: model.finish)
+            }
         case .working:
-            Orb(isMoving: true)
-                .frame(width: 56)
-                .accessibilityHidden(false)
-                .accessibilityLabel("Writing")
+            DictationStep(name: "Transcribing", cancel: model.cancel) {
+                Orb(isMoving: true)
+                    .frame(width: 40)
+            } button: {
+                EmptyView()
+            }
         case .text(let text):
             VStack(spacing: 12) {
                 Text(text)
@@ -146,11 +151,38 @@ private struct BarLayout: ViewModifier {
     func body(content: Content) -> some View {
         content
             .labelStyle(.iconOnly)
-            .controlSize(.small)
             .padding(.horizontal, 7)
             // Most apps have more space above the keyboard, but Safari has none.
             .padding(.top, 3)
             .frame(height: KeyboardView.barHeight, alignment: .top)
+    }
+}
+
+
+/// What happens to a recording now, with the buttons for it in the corners.
+private struct DictationStep<Picture: View, CornerButton: View>: View {
+    let name: String
+    let cancel: () -> Void
+    @ViewBuilder let picture: Picture
+    @ViewBuilder let button: CornerButton
+
+    var body: some View {
+        VStack(spacing: 12) {
+            picture
+                .frame(height: 40)
+            Text(name)
+                .fontWeight(.medium)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .overlay(alignment: .top) {
+            HStack {
+                Button("Cancel", action: cancel)
+                    .buttonStyle(.pill(.key, width: StopButton.width))
+                Spacer()
+                button
+            }
+            .modifier(BarLayout())
+        }
     }
 }
 
@@ -201,7 +233,7 @@ private struct EmojiSearch: View {
                     .truncationMode(.head)
             }
             .padding(.horizontal, 14)
-            .frame(width: 136, height: 40, alignment: .leading)
+            .frame(width: 136, height: 44, alignment: .leading)
             .background(Color.key.opacity(0.5), in: .capsule)
             ScrollView(.horizontal) {
                 HStack(spacing: 0) {
@@ -210,7 +242,7 @@ private struct EmojiSearch: View {
                             model.pick(emoji)
                         }
                         .font(.system(size: 30))
-                        .frame(width: 44, height: 40)
+                        .frame(width: 44, height: 44)
                     }
                 }
             }

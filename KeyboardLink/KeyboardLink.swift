@@ -18,7 +18,7 @@ nonisolated struct KeyboardLink: Sendable {
     struct Status: Codable, Equatable {
         enum Phase: Codable, Equatable {
             case ready
-            case listening
+            case listening(since: Date)
             case working
             case text(String)
             case failed(String, canTryAgain: Bool)
