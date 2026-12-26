@@ -67,20 +67,15 @@ struct LoginView: View {
     #endif
 
     private var name: some View {
-        HStack(spacing: 8) {
-            Orb(isMoving: true)
-                .frame(width: 28)
-                .contentShape(.rect)
-                .contextMenu {
-                    Button("Change server…") {
-                        serverText = session.server.absoluteString
-                        isChoosingServer = true
-                    }
-                    .disabled(isLoggingIn)
+        AppName()
+            .contentShape(.rect)
+            .contextMenu {
+                Button("Change server…") {
+                    serverText = session.server.absoluteString
+                    isChoosingServer = true
                 }
-            Text("Yap")
-                .font(.title3.weight(.semibold))
-        }
+                .disabled(isLoggingIn)
+            }
     }
 
     private var logInButton: some View {

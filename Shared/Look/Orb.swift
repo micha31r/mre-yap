@@ -51,3 +51,16 @@ struct Orb: View {
         context.fill(Path(ellipseIn: slice), with: .foreground)
     }
 }
+
+
+/// The logo with the name, as on the pages before the app itself.
+struct AppName: View {
+    var body: some View {
+        HStack(spacing: 8) {
+            Orb(isMoving: true)
+                .frame(width: 28)
+            Text("Yap")
+                .font(.title3.weight(.semibold))
+        }
+    }
+}

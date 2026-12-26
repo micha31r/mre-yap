@@ -7,16 +7,16 @@ track you.
 ## When you dictate
 
 - **Your recording** goes to our server, and from there to
-  [Deepgram](https://deepgram.com/privacy), which writes it down. Neither keeps
-  it once the text is ready.
+  [Deepgram](https://deepgram.com/privacy), which writes it down. Our server
+  does not keep it.
 - **The text** goes to [Anthropic](https://www.anthropic.com/legal/privacy),
   whose AI corrects it. So do your instructions, the names and knowledge you
   added, the text around your cursor and the name of the app it is in, so that
-  the result fits. Our server does not keep them. Anthropic deletes them within
-  30 days, or later when the law or its rules against misuse require it.
+  the result fits. Our server does not keep them.
 
-Neither company trains AI on it. The apps send this only when you dictate. What
-you type on the iPhone's keyboard stays on your iPhone.
+Their privacy policies, linked above, say how they use this data and how long
+they keep it. The apps send it only when you dictate. What you type on the
+iPhone's keyboard stays on your iPhone.
 
 ## What our server keeps
 
@@ -43,8 +43,8 @@ deletes the texts.
 - [Resend](https://resend.com/legal/privacy-policy) sends the emails with your
   codes.
 
-They, Deepgram and Anthropic use your data only to provide Yap, and have to
-protect it as well as this page says.
+They, Deepgram and Anthropic have to protect your data as well as this page
+says.
 
 ## Your choices
 

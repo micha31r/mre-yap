@@ -6,38 +6,48 @@ struct SharingPage: View {
     let model: PhoneModel
 
     var body: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: 24) {
+            AppName()
             ScrollView {
-                VStack(alignment: .leading, spacing: 8) {
-                    Orb(isMoving: true)
-                        .frame(width: 64)
-                        .padding(.vertical, 24)
-                    Text("Allow Yap to send what you say?")
-                        .font(.largeTitle.weight(.semibold))
-                    Text("Two companies turn your speech into text. Neither trains AI on it.")
-                        .foregroundStyle(Color.faded)
-                    VStack(alignment: .leading, spacing: 20) {
+                VStack(spacing: 32) {
+                    VStack(spacing: 8) {
+                        Text("Data processing")
+                            .font(.title.weight(.semibold))
+                            .accessibilityAddTraits(.isHeader)
+                        Text("Yap sends your data to the companies below to turn your speech into text.")
+                            .foregroundStyle(Color.faded)
+                    }
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 16)
+                    VStack(spacing: 16) {
                         CompanyRow(
                             name: "Deepgram",
-                            icon: "waveform",
-                            task: "Gets your recordings and names, and writes them down."
+                            task: "Speech to text",
+                            data: "Receives your recordings and saved names."
                         )
                         Divider()
                         CompanyRow(
                             name: "Anthropic",
-                            icon: "text.badge.checkmark",
-                            task: "Gets the text, what is around your cursor, your knowledge and "
-                                + "instructions, and corrects it with AI."
+                            task: "AI correction",
+                            data: "Receives the text, what is around your cursor, and your names, "
+                                + "knowledge and instructions."
                         )
+                        Divider()
+                        Link(destination: Preferences.website.appending(path: "privacy")) {
+                            HStack {
+                                Text("Privacy policy")
+                                Spacer()
+                                Image(systemName: "arrow.up.right")
+                                    .foregroundStyle(Color.faded)
+                            }
+                            .contentShape(.rect)
+                        }
                     }
                     .card()
-                    .padding(.top, 16)
                 }
+                .padding(.top, 24)
             }
             .scrollBounceBehavior(.basedOnSize)
-            Link("Privacy policy", destination: Preferences.website.appending(path: "privacy"))
-                .font(.footnote)
-                .foregroundStyle(Color.faded)
             VStack(spacing: 8) {
                 Button {
                     model.preferences.allowsSharing = true
@@ -64,20 +74,23 @@ struct SharingPage: View {
 
 private struct CompanyRow: View {
     let name: String
-    let icon: String
     let task: String
+    let data: String
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Image(systemName: icon)
-                .foregroundStyle(Color.faded)
-                .frame(width: 24)
-            VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
                 Text(name)
                     .fontWeight(.medium)
+                Spacer()
                 Text(task)
+                    .font(.subheadline)
                     .foregroundStyle(Color.faded)
             }
+            Text(data)
+                .font(.subheadline)
+                .foregroundStyle(Color.faded)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 }
