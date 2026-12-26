@@ -53,8 +53,8 @@ struct LoginView: View {
             }
             LoginDemo()
             Text("You talk.\nYap types.")
-                .font(.system(size: 44, weight: .semibold))
-                .tracking(-1.5)
+                .font(.system(size: 34, weight: .semibold))
+                .tracking(-1)
                 .multilineTextAlignment(.center)
             ErrorText(message: errorMessage)
             logInButton

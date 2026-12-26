@@ -11,8 +11,11 @@ struct LoginDemo: View {
         case written
     }
 
-    // Everything is laid out in this size, and then scaled to the space there is.
-    private static let size = CGSize(width: 362, height: 440)
+    // Around the parts and between them.
+    private static let gap: CGFloat = 20
+
+    // With less height than this, everything is drawn smaller.
+    private static let leastHeight: CGFloat = 400
 
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
     @Environment(\.colorScheme) private var colorScheme
@@ -22,20 +25,17 @@ struct LoginDemo: View {
 
     var body: some View {
         GeometryReader { space in
-            VStack(spacing: 0) {
+            let scale = min(space.size.height / Self.leastHeight, 1)
+
+            VStack(spacing: Self.gap) {
                 DemoWindow(scene: scene, isWritten: phase == .written)
-                    .frame(height: 272)
-                Color.clear
-                    .frame(height: 84)
-                    .overlay {
-                        speech
-                    }
+                speech
+                    .opacity(phase == .idle ? 0 : 1)
                 DemoPill(isListening: phase == .listening, isWorking: phase == .working)
-                    .frame(height: 44)
             }
-            .padding(20)
-            .frame(width: Self.size.width, height: Self.size.height)
-            .scaleEffect(min(space.size.width / Self.size.width, space.size.height / Self.size.height))
+            .padding(Self.gap)
+            .frame(width: space.size.width / scale, height: space.size.height / scale)
+            .scaleEffect(scale)
             .frame(width: space.size.width, height: space.size.height)
             .background {
                 Image(.loginBackdrop)
@@ -52,16 +52,16 @@ struct LoginDemo: View {
         }
     }
 
-    @ViewBuilder
     private var speech: some View {
-        if phase == .listening {
-            Text(spokenWords)
-                .font(.footnote)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 8)
-                .background(.black.opacity(0.6), in: .rect(cornerRadius: 14))
-        }
+        Text(spokenWords)
+            .font(.footnote)
+            .multilineTextAlignment(.center)
+            .lineLimit(2, reservesSpace: true)
+            .minimumScaleFactor(0.8)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            .background(.black.opacity(0.6), in: .rect(cornerRadius: 14))
+            .frame(maxWidth: 320)
     }
 
     // The words to come are there but clear, so that the others stay in their place.
@@ -126,9 +126,9 @@ private enum DemoScene: CaseIterable {
     var words: [Substring] {
         switch self {
         case .chat:
-            "um yeah lets do two no wait three".split(separator: " ")
+            "um yeah lets do two no wait three so uh see you there".split(separator: " ")
         case .email:
-            "hi shivon the uh launch is now friday can you send the the final logo by wednesday thanks".split(separator: " ")
+            "hi shivon the uh launch is now friday can you send the logo by wednesday thanks".split(separator: " ")
         case .note:
             "things to pack passports um chargers and uh a gift for mum".split(separator: " ")
         }
@@ -137,9 +137,9 @@ private enum DemoScene: CaseIterable {
     var written: String {
         switch self {
         case .chat:
-            "Yeah, let’s do three"
+            "Let’s do three. See you there!"
         case .email:
-            "Hi Siobhán,\n\nThe launch is now Friday. Can you send the final logo by Wednesday?\n\nThanks"
+            "Hi Siobhán,\n\nThe launch is now Friday. Can you send the logo by Wednesday?\n\nThanks"
         case .note:
             "Things to pack:\n•  Passports\n•  Chargers\n•  A gift for Mum"
         }
@@ -252,26 +252,22 @@ private struct DemoPill: View {
     private static let levels = [0.35, 0.6, 0.45, 0.9, 0.7, 0.5, 1, 0.8, 0.45, 0.9, 0.6, 0.75, 0.4, 0.55, 0.3]
 
     var body: some View {
-        let isOpen = isListening || isWorking
-
         Capsule()
             .fill(Color(white: 0.09))
             .strokeBorder(Color(white: 0.28))
-            .frame(width: isOpen ? 104 : 48, height: isOpen ? 36 : 12)
+            .frame(width: 104, height: 36)
             .overlay {
-                if isOpen {
-                    TimelineView(.animation) { timeline in
-                        let time = timeline.date.timeIntervalSinceReferenceDate
+                TimelineView(.animation(paused: !isListening && !isWorking)) { timeline in
+                    let time = timeline.date.timeIntervalSinceReferenceDate
 
-                        HStack(spacing: 3) {
-                            ForEach(Self.levels.indices, id: \.self) { index in
-                                let wave = abs(sin(time * 5 + Double(index) * 1.8))
+                    HStack(spacing: 3) {
+                        ForEach(Self.levels.indices, id: \.self) { index in
+                            let wave = abs(sin(time * 5 + Double(index) * 1.8))
 
-                                Capsule()
-                                    .fill(Color(white: 0.83))
-                                    .frame(width: 2, height: isListening ? 20 * Self.levels[index] * (0.15 + 0.85 * wave) : 2)
-                                    .opacity(isListening ? 1 : 0.25 + 0.75 * wave)
-                            }
+                            Capsule()
+                                .fill(Color(white: 0.83))
+                                .frame(width: 2, height: isListening ? 20 * Self.levels[index] * (0.15 + 0.85 * wave) : 2)
+                                .opacity(isListening ? 1 : isWorking ? 0.25 + 0.75 * wave : 0.5)
                         }
                     }
                 }
