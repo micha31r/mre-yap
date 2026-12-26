@@ -62,6 +62,7 @@ Every field is optional. Each text holds up to 20,000 characters.
 | `text_after_cursor`  | text  | The text just after the cursor          |
 | `screen_text`        | text  | Other text on screen, such as a chat    |
 | `vocabulary`         | texts | Names and unusual terms the person uses |
+| `knowledge`          | text  | Facts to get right, in any form         |
 
 ## Instructions
 

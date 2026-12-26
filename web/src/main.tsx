@@ -1,4 +1,4 @@
-import { AppLogin, AuthProvider, RequireAuth } from "@mre/auth-web";
+import { AccountPage, AppLogin, AuthProvider, RequireAuth } from "@mre/auth-web";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
@@ -8,20 +8,35 @@ import { deleteRecentTexts } from "./recent_texts";
 import "./index.css";
 
 
-const isAppLogin = window.location.pathname === "/connect";
+// The apps for the Mac and iPhone open the first two.
+function Page() {
+  if (window.location.pathname === "/connect") {
+    return (
+      <RequireAuth>
+        <AppLogin appName="Yap" callbackUrl="mreyap://login" />
+      </RequireAuth>
+    );
+  }
+
+  if (window.location.pathname === "/account") {
+    return (
+      <RequireAuth>
+        <AccountPage />
+      </RequireAuth>
+    );
+  }
+
+  return (
+    <RequireAuth home={<HomePage />}>
+      <App />
+    </RequireAuth>
+  );
+}
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <AuthProvider appName="Yap" onLogOut={deleteRecentTexts}>
-      {isAppLogin ? (
-        <RequireAuth>
-          <AppLogin appName="Yap" callbackUrl="mreyap://login" />
-        </RequireAuth>
-      ) : (
-        <RequireAuth home={<HomePage />}>
-          <App />
-        </RequireAuth>
-      )}
+      <Page />
     </AuthProvider>
   </StrictMode>,
 );

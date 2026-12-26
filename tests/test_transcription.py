@@ -41,6 +41,7 @@ def test_transcripts_are_corrected_together_with_the_context(client, session_tok
         "text_after_cursor": "Best, Jason",
         "screen_text": "John: are you free on Friday? 明日",
         "vocabulary": ["John"],
+        "knowledge": "John runs the Friday meetings.",
     }
     response = client.correct(session_token, transcripts, context)
 

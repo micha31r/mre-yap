@@ -56,6 +56,7 @@ export function App() {
       label: "Admin",
       icon: <Shield />,
       content: <AdminPage />,
+      isExtra: true,
     });
   }
 
@@ -65,7 +66,7 @@ export function App() {
     icon: <UsageDonut usage={usage} />,
     tooltip: <UsageTooltip usage={usage} />,
     content: <UsagePage usage={usage} error={loadingUsage.error} />,
-    isAtBottom: true,
+    isStatus: true,
   });
 
   return (

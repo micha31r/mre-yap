@@ -25,6 +25,7 @@ class Context(BaseModel):
     text_after_cursor: ContextText = ""
     screen_text: ContextText = ""
     vocabulary: Vocabulary = []
+    knowledge: ContextText = ""
 
 
 class Transcription(BaseModel):
