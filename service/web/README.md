@@ -45,14 +45,14 @@ npm run dev
 
 Open `http://localhost:5173`. Browsers allow the microphone on `localhost`
 without HTTPS. Vite forwards `/v1` to `http://localhost:8000`, where the
-[transcription service](../docs/usage.md) runs, so the session cookie belongs to
+[transcription service](../../docs/service/usage.md) runs, so the session cookie belongs to
 the local address.
 
 `npm run build` checks the types and builds the page into `dist`.
 
 ## Deploy to Vercel
 
-See [running your own copy](../docs/usage.md#running-your-own-copy).
+See [running your own copy](../../docs/service/usage.md#running-your-own-copy).
 `vercel.json` forwards `/v1` to `BACKEND_URL` and sends every other path to
 `index.html`.
 

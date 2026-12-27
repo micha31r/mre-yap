@@ -41,7 +41,7 @@ the email settings that the
 lists.
 
 With both `TELEMETRY_` settings, the service records its use, as listed in
-[telemetry](telemetry.md).
+[usage statistics](../data-collection/usage-statistics.md).
 
 `LLM_EFFORT` is `low`, `medium`, `high`, `xhigh` or `max`. A lower effort
 returns the text sooner.
@@ -112,7 +112,7 @@ uv sync --group development
 uv run uvicorn app.main:app
 ```
 
-Then [start the website](../web/README.md#run-it-locally).
+Then [start the website](../../service/web/README.md#run-it-locally).
 
 ## Changing the tables
 

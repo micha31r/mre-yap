@@ -39,8 +39,9 @@ Bodies are JSON, except for `/v1/transcribe`, which takes a form.
 A successful request returns `200`, or `204` without a body. `transcript` and
 `text` are empty if nobody speaks.
 
-`/v1/transcribe` and `/v1/correct` add an item to [telemetry](telemetry.md),
-unless their address ends in `?share_statistics=false`.
+`/v1/transcribe` and `/v1/correct` add an item to
+[telemetry](../data-collection/usage-statistics.md) when their address ends in
+`?share_statistics=true`.
 
 ## Transcribe
 
@@ -108,7 +109,7 @@ the day can take the audio past its limit.
 
 | Field             | Type   | Rule                                            |
 | ----------------- | ------ | ----------------------------------------------- |
-| `name`            | text   | Required, one of [these items](telemetry.md)    |
+| `name`            | text   | Required, one of [these items](../data-collection/usage-statistics.md)    |
 | `platform`        | text   | Required, `iphone` or `mac`                     |
 | `app_version`     | text   | Required, digits and dots                       |
 | `system_version`  | text   | Required, digits and dots                       |

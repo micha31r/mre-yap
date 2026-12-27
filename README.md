@@ -7,9 +7,14 @@ It sends the recording to the transcription service in `service/`, and needs an
 account there. You log in through the browser, and Yap keeps only a session
 token, in the Keychain.
 
+- [Data collection](docs/data-collection): what is collected about a person, and
+  when
+- [Prerelease checklist](docs/prerelease-checklist): what to test before a
+  release
+- [Service](docs/service): how the service works, and its requests
+
 To run the service yourself, follow
-[running your own copy](service/docs/usage.md#running-your-own-copy). The
-[service's README](service/README.md) lists the rest of its docs.
+[running your own copy](docs/service/usage.md#running-your-own-copy).
 
 ```text
 mre-yap/
@@ -26,6 +31,7 @@ mre-yap/
 ├── MacTests/
 ├── PhoneTests/
 ├── Config/          # Info.plist and entitlements
+├── docs/
 ├── scripts/
 └── service/         # the transcription service
     └── web/         # its website
@@ -163,7 +169,7 @@ For each release:
    build of an iPhone version that is not in the App Store yet can keep its
    number.
 2. Run `scripts/release.sh`.
-3. Test the new build with the [checklists](prerelease-checklist).
+3. Test the new build with the [checklists](docs/prerelease-checklist).
 4. In App Store Connect, choose the new build for the version and submit it.
 
 ## Licences

@@ -118,7 +118,7 @@ uses that deployment's keys, so whoever runs it pays for the use.
 
 With `TELEMETRY_URL` and `TELEMETRY_SERVICE_KEY` set, the service records how it
 and the apps are used in one telemetry project, as listed in
-[telemetry](telemetry.md).
+[usage statistics](../data-collection/usage-statistics.md).
 
 ## If something leaks
 

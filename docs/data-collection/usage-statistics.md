@@ -1,4 +1,4 @@
-# Telemetry
+# Usage statistics
 
 The service adds items to one project of the
 [telemetry service](https://github.com/micha31r/mre-telemetry).
@@ -44,15 +44,18 @@ The service refuses an event with any other field or value.
 ## Privacy
 
 An item has the time it was added, and the account's ID as its visitor, which
-telemetry only keeps as a hash. Audio, transcripts, context, instructions,
-corrected text, emails and IP addresses are never recorded.
+telemetry only keeps as a hash. The hash is always the same for one account, so
+the items count as linked to the person. Audio, transcripts, context,
+instructions, corrected text, emails and IP addresses are never recorded.
 
 "Share usage statistics" in the settings turns all of this off for one device.
-The apps then send no events, and send `share_statistics=false` with the two
-requests above. The iPhone app asks on its first page, before it sends anything.
+The apps then send no events, and the service adds an item for the two requests
+above only when their address ends in `?share_statistics=true`. The iPhone app
+also shows the switch on the page where a person allows data processing, and
+sends no event before that.
 
-When you change what is recorded, change the privacy policy, the iPhone app's
-`PrivacyInfo.xcprivacy` and the answers in App Store Connect too.
+When you change what is recorded, follow
+[this list](README.md#when-this-changes).
 
 Telemetry deletes the items after 90 days, which `LIFESPAN_DAYS` in
 `app/services/metrics.py` sets. Items are sent after the reply, so nobody waits

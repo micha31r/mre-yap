@@ -5,12 +5,7 @@
 - [ ] Set a spending limit at Deepgram and at Anthropic
 - [ ] Make a demo account on the website, without two-factor authentication
 - [ ] App Review Information: name, phone, email and the demo account
-- [ ] App Privacy, all linked to the person and none of it for tracking:
-  - [ ] App functionality: email address, audio data, other user content,
-        contacts
-  - [ ] App functionality and analytics: user ID, other usage data, performance
-        data, other diagnostic data
-  - [ ] Analytics: product interaction, coarse location
+- [ ] App Privacy: give [these answers](../data-collection/app-store-privacy.md)
 
 ## Every release
 
@@ -19,7 +14,8 @@
 - [ ] "What's New" says what changed
 - [ ] The description and pictures still match the app
 - [ ] The demo account can log in
-- [ ] App Privacy still matches what the app does
+- [ ] App Privacy still matches
+      [what Yap collects](../data-collection/README.md)
 - [ ] Submit for review
 
 ## After the release
