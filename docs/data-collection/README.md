@@ -33,13 +33,14 @@ Only the iPhone app asks for this.
 
 ## Dictating
 
-The service passes these on and stores none of them, except the instructions:
+The service passes these on. It stores only the instructions and the custom
+knowledge:
 
 | What                                           | Deepgram | Anthropic |
 | ---------------------------------------------- | -------- | --------- |
 | The voice recording                            | Yes      |           |
 | Names and terms from the custom knowledge      | Yes      | Yes       |
-| Names imported from the contacts, iPhone only  | Yes      | Yes       |
+| Names imported from the contacts               | Yes      | Yes       |
 | The rest of the custom knowledge               |          | Yes       |
 | The transcript                                 |          | Yes       |
 | The text around the cursor                     |          | Yes       |
@@ -50,7 +51,7 @@ The service passes these on and stores none of them, except the instructions:
   right.
 - Anthropic corrects the text, and uses the rest to get it right.
 - Neither gets the account or its email address.
-- Contact names leave the iPhone only with a dictation. Phone numbers and other
+- Contact names leave the device only with a dictation. Phone numbers and other
   details are never read.
 - How long they keep it follows from their own rules:
   [Deepgram](https://deepgram.com/privacy) and
@@ -73,10 +74,12 @@ used and what goes wrong:
 - The seconds and characters of each dictation, also from the website
 - A hash of the account's ID with each of these, to count people
 
-## Saving instructions
+## Saving instructions and custom knowledge
 
 - The person's own instructions: to correct their texts the way they want.
   Stored until they are reset.
+- The custom knowledge: to have it on all their devices. Stored until they
+  delete the text.
 
 ## With every request
 
@@ -86,7 +89,7 @@ used and what goes wrong:
 ## What stays on the device
 
 - The last 100 texts
-- Custom knowledge and imported names, apart from what a dictation sends
+- Names imported from the contacts, apart from what a dictation sends
 - What is typed on the keyboard, apart from the text around the cursor in a
   dictation, and the recent emoji
 - Settings, and the session token

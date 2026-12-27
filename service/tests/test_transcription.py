@@ -247,6 +247,24 @@ def test_the_admin_sets_the_default_and_users_can_replace_it(client, llm):
     assert client.send("PUT", "/v1/instructions", alice_token, json=too_long).status_code == 422
 
 
+def test_custom_knowledge_belongs_to_the_account(client, session_token):
+    other_token = client.log_in_as_new_account("other@example.com")
+    path = "/v1/knowledge"
+    assert client.send("GET", path, session_token).json() == {"knowledge": ""}
+
+    for text in ["Nguyen", "Nguyen\nMy sister is called Zoe.", ""]:
+        saved = {"knowledge": text}
+        assert client.send("PUT", path, session_token, json=saved).json() == saved
+        assert client.send("GET", path, session_token).json() == saved
+
+    client.send("PUT", path, session_token, json={"knowledge": "Nguyen"})
+    assert client.send("GET", path, other_token).json() == {"knowledge": ""}
+    assert client.send("GET", path).status_code == 401
+
+    too_long = {"knowledge": "x" * 20_001}
+    assert client.send("PUT", path, session_token, json=too_long).status_code == 422
+
+
 def dictate(client, session_token, query):
     audio = {"audio": b"recording"}
     client.send("POST", f"/v1/transcribe{query}", session_token, files=audio)

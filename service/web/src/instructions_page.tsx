@@ -3,6 +3,7 @@ import { ErrorAlert, FormDialog, useAction } from "mre-core/ui";
 import { useEffect, useState } from "react";
 
 import { InstructionsEditor } from "./instructions_editor";
+import { KnowledgeSection } from "./knowledge_section";
 import { loadInstructions, saveInstructions } from "./transcription_api";
 import type { UserInstructions } from "./transcription_api";
 
@@ -36,23 +37,26 @@ export function InstructionsPage() {
   }
 
   return (
-    <InstructionsEditor
-      title="Edit instructions"
-      instructions={instructions}
-      onSave={save}
-    >
-      <FormDialog
-        trigger={
-          <Button size="sm" variant="danger-soft" isDisabled={isDefault}>
-            Reset
-          </Button>
-        }
-        title="Reset to default?"
-        description="Your own instructions will be deleted."
-        submitLabel="Reset"
-        submitVariant="danger"
-        onSubmit={reset}
-      />
-    </InstructionsEditor>
+    <div className="flex grow flex-col gap-6">
+      <InstructionsEditor
+        title="Edit instructions"
+        instructions={instructions}
+        onSave={save}
+      >
+        <FormDialog
+          trigger={
+            <Button size="sm" variant="danger-soft" isDisabled={isDefault}>
+              Reset
+            </Button>
+          }
+          title="Reset to default?"
+          description="Your own instructions will be deleted."
+          submitLabel="Reset"
+          submitVariant="danger"
+          onSubmit={reset}
+        />
+      </InstructionsEditor>
+      <KnowledgeSection />
+    </div>
   );
 }

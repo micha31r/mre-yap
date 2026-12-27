@@ -10,6 +10,7 @@ export type CorrectionContext = {
   text_after_cursor: string;
   screen_text: string;
   vocabulary: string[];
+  knowledge: string;
 };
 
 export type UserInstructions = {
@@ -26,6 +27,10 @@ export type Usage = {
   audio_minutes_limit: number;
   corrected_characters: number;
   corrected_characters_limit: number;
+};
+
+type CustomKnowledge = {
+  knowledge: string;
 };
 
 type Transcription = {
@@ -88,6 +93,16 @@ export function loadInstructions(): Promise<UserInstructions> {
 
 export function saveInstructions(instructions: string): Promise<UserInstructions> {
   return apiRequest<UserInstructions>("PUT", "/v1/instructions", { instructions });
+}
+
+export async function loadKnowledge(): Promise<string> {
+  const saved = await apiRequest<CustomKnowledge>("GET", "/v1/knowledge");
+  return saved.knowledge;
+}
+
+export async function saveKnowledge(knowledge: string): Promise<string> {
+  const saved = await apiRequest<CustomKnowledge>("PUT", "/v1/knowledge", { knowledge });
+  return saved.knowledge;
 }
 
 export function loadDefaultInstructions(): Promise<DefaultInstructions> {

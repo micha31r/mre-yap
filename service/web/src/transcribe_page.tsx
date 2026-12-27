@@ -10,12 +10,18 @@ import { ErrorAlert, FormDialog, PageHeader, usePageHash } from "mre-core/ui";
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
 
-import { ContextCard, EMPTY_CONTEXT_FORM, buildContext, readVocabulary } from "./context_card";
+import {
+  ContextCard,
+  EMPTY_CONTEXT_FORM,
+  buildContext,
+  readTerms,
+  readVocabulary,
+} from "./context_card";
 import { correctInBatches } from "./correct_in_batches";
 import { startPieceRecorder } from "./piece_recorder";
 import type { PieceListener, PieceRecorder } from "./piece_recorder";
 import { RecentTextCard, useRecentTexts } from "./recent_texts";
-import { transcribeAudio } from "./transcription_api";
+import { loadKnowledge, transcribeAudio } from "./transcription_api";
 
 
 type PieceStatus = "recording" | "transcribing" | "transcribed" | "failed" | "discarded";
@@ -70,6 +76,7 @@ export function TranscribePage({ isDebugMode, onUsageChanged }: TranscribePagePr
   const [correctionProgress, setCorrectionProgress] = useState("");
   const [correctionError, setCorrectionError] = useState<unknown>(null);
   const recorderRef = useRef<PieceRecorder | null>(null);
+  const knowledgeRef = useRef(Promise.resolve(""));
   const fileInputRef = useRef<HTMLInputElement>(null);
   const isUnmountedRef = useRef(false);
   const pageRef = useRef<HTMLDivElement>(null);
@@ -169,7 +176,6 @@ export function TranscribePage({ isDebugMode, onUsageChanged }: TranscribePagePr
   }
 
   async function transcribePiece(pieceNumber: number, audio: Blob) {
-    const vocabulary = readVocabulary(latestContextForm.current);
     updatePiece(pieceNumber, {
       status: "transcribing",
       audio,
@@ -177,6 +183,8 @@ export function TranscribePage({ isDebugMode, onUsageChanged }: TranscribePagePr
     });
 
     try {
+      const terms = readTerms(await knowledgeRef.current);
+      const vocabulary = [...terms, ...readVocabulary(latestContextForm.current)];
       const transcript = await transcribeAudio(audio, vocabulary);
       updatePiece(pieceNumber, {
         status: "transcribed",
@@ -209,7 +217,7 @@ export function TranscribePage({ isDebugMode, onUsageChanged }: TranscribePagePr
   async function correctPieces() {
     const transcribedPieces = pieces.filter((piece) => piece.status === "transcribed");
     const transcripts = transcribedPieces.map((piece) => piece.transcript);
-    const context = buildContext(contextForm);
+    const context = buildContext(contextForm, await knowledgeRef.current);
     setIsCorrecting(true);
     setCorrectionProgress("");
     setCorrectionError(null);
@@ -235,7 +243,9 @@ export function TranscribePage({ isDebugMode, onUsageChanged }: TranscribePagePr
     }
   }
 
-  function clearResults() {
+  function startOver() {
+    // A dictation also works without it.
+    knowledgeRef.current = loadKnowledge().catch(() => "");
     setPieces([]);
     setRecordingError(null);
     setWasSilent(false);
@@ -244,7 +254,7 @@ export function TranscribePage({ isDebugMode, onUsageChanged }: TranscribePagePr
   }
 
   async function startRecording() {
-    clearResults();
+    startOver();
     setRecordingStatus("starting");
 
     const listener: PieceListener = {
@@ -303,7 +313,7 @@ export function TranscribePage({ isDebugMode, onUsageChanged }: TranscribePagePr
       return;
     }
 
-    clearResults();
+    startOver();
 
     if (file.size > MOST_UPLOAD_BYTES) {
       const message = "This file is over 4 MB. Choose a smaller one, or record it here.";

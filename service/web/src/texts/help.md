@@ -24,7 +24,8 @@ Drag it to any side of the screen.
 
 ## A word comes out wrong
 
-Add it under Custom knowledge in the settings of the app.
+Add it under Custom knowledge, on the page with your instructions or in the
+settings of the iPhone app. It is there on all your devices.
 
 ## The daily limit
 

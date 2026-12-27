@@ -12,10 +12,13 @@ import {
 import type { CorrectionContext } from "./transcription_api";
 
 
-// The same fields as CorrectionContext, with the vocabulary as one term per line.
-export type ContextForm = Omit<CorrectionContext, "vocabulary"> & {
+// The fields of CorrectionContext to test with, and the vocabulary as one term per line.
+export type ContextForm = Omit<CorrectionContext, "vocabulary" | "knowledge"> & {
   vocabulary: string;
 };
+
+// The service refuses more, and the vocabulary for testing needs some room.
+const MOST_TERMS = 400;
 
 export const EMPTY_CONTEXT_FORM: ContextForm = {
   app: "",
@@ -41,11 +44,21 @@ export function readVocabulary(contextForm: ContextForm): string[] {
   return terms;
 }
 
-export function buildContext(contextForm: ContextForm): CorrectionContext {
+export function buildContext(contextForm: ContextForm, knowledge: string): CorrectionContext {
   return {
     ...contextForm,
     vocabulary: readVocabulary(contextForm),
+    knowledge,
   };
+}
+
+/**
+ * Finds the names and terms in the custom knowledge, which are the parts of a few words.
+ */
+export function readTerms(knowledge: string): string[] {
+  const parts = knowledge.split(/[\n,]/).map((part) => part.trim());
+  const terms = parts.filter((part) => /^\S+( +\S+){0,3}$/.test(part) && part.length <= 100);
+  return terms.slice(0, MOST_TERMS);
 }
 
 type ContextFieldProps = {

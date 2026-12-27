@@ -2,8 +2,8 @@ from fastapi import APIRouter
 from mre_auth.authentication import AdminAccountId, LoggedInAccountId
 from mre_auth.database import DatabaseConnection
 
-from app.schemas import CorrectionInstructions, Usage, UserInstructions
-from app.services import instructions, usage
+from app.schemas import CorrectionInstructions, CustomKnowledge, Usage, UserInstructions
+from app.services import instructions, knowledge, usage
 
 
 router = APIRouter()
@@ -43,6 +43,21 @@ def save_instructions(
         instructions=request.instructions,
         default_instructions=instructions.find_default_instructions(connection),
     )
+
+
+@router.get("/v1/knowledge")
+def get_knowledge(account_id: LoggedInAccountId, connection: DatabaseConnection) -> CustomKnowledge:
+    return CustomKnowledge(knowledge=knowledge.find_knowledge(connection, account_id))
+
+
+@router.put("/v1/knowledge")
+def save_knowledge(
+    request: CustomKnowledge,
+    account_id: LoggedInAccountId,
+    connection: DatabaseConnection,
+) -> CustomKnowledge:
+    knowledge.save_knowledge(connection, account_id, request.knowledge)
+    return request
 
 
 @router.get("/v1/admin/instructions")

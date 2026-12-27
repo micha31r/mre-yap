@@ -12,6 +12,7 @@ LONGEST_TRANSCRIPTS_CHARACTERS = 50_000
 ContextText = Annotated[str, Field(max_length=20_000)]
 VocabularyTerm = Annotated[str, Field(min_length=1, max_length=100)]
 Instructions = Annotated[Text, Field(max_length=10_000)]
+Knowledge = Annotated[Text, Field(max_length=20_000)]
 Vocabulary = Annotated[list[VocabularyTerm], Field(max_length=500)]
 VersionNumber = Annotated[str, Field(pattern=r"^[0-9.]{1,20}$")]
 
@@ -102,6 +103,10 @@ class UserInstructions(BaseModel):
     # The admin's default, which applies while the user's own are empty. Users see
     # it so that they can start their own from a copy.
     default_instructions: str
+
+
+class CustomKnowledge(BaseModel):
+    knowledge: Knowledge
 
 
 class Usage(BaseModel):

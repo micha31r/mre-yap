@@ -31,9 +31,9 @@ stopping data processing in the settings of the iPhone app, or by no longer dict
 `;
 
 const RETENTION = `
-We do not keep your recordings or transcripts on our server. We keep your account, instructions
-and daily usage until you delete your account, which you can do in the settings of the website or
-the iPhone app.
+We do not keep your recordings or transcripts on our server. We keep your account, instructions,
+custom knowledge and daily usage until you delete your account, which you can do in the settings
+of the website or the iPhone app.
 
 Statistics about how you use Yap never include what you say or your email address. They are
 deleted after 90 days, even if you delete your account before that. You can turn them off in the

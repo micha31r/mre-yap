@@ -16,6 +16,8 @@ that the developer marked with `is_admin` in the database.
 | `POST /v1/correct`           | A user   | Joins and corrects transcripts   |
 | `GET /v1/instructions`       | A user   | Their own and the default        |
 | `PUT /v1/instructions`       | A user   | Saves or clears them             |
+| `GET /v1/knowledge`          | A user   | Their custom knowledge           |
+| `PUT /v1/knowledge`          | A user   | Saves or clears it               |
 | `GET /v1/usage`              | A user   | Their usage and limits today     |
 | `POST /v1/app_events`        | A user   | Counts an event for telemetry    |
 | `GET /v1/admin/instructions` | An admin | Returns the default instructions |
@@ -31,6 +33,8 @@ Bodies are JSON, except for `/v1/transcribe`, which takes a form.
 | `POST /v1/correct`           | `transcripts`, `context` | `text`         |
 | `GET /v1/instructions`       | Nothing                  | Both           |
 | `PUT /v1/instructions`       | `instructions`           | Both           |
+| `GET /v1/knowledge`          | Nothing                  | `knowledge`    |
+| `PUT /v1/knowledge`          | `knowledge`              | `knowledge`    |
 | `GET /v1/usage`              | Nothing                  | The usage      |
 | `POST /v1/app_events`        | An event                 | Nothing        |
 | `GET /v1/admin/instructions` | Nothing                  | `instructions` |
