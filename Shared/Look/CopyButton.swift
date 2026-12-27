@@ -7,11 +7,22 @@ struct CopyButton: View {
     @State private var isCopied = false
 
     var body: some View {
-        Button(isCopied ? "Copied" : "Copy", systemImage: isCopied ? "checkmark" : "square.on.square") {
+        Button {
             copy()
             isCopied = true
+        } label: {
+            // A label in a list has a larger icon that is further away from the text.
+            HStack(spacing: 6) {
+                Image(systemName: isCopied ? "checkmark" : "square.on.square")
+                    .imageScale(.small)
+                Text(isCopied ? "Copied" : "Copy")
+            }
         }
         .buttonStyle(.pill())
+        .controlSize(.small)
+        #if os(iOS)
+        .font(.subheadline)
+        #endif
         .sensoryFeedback(.success, trigger: isCopied) { _, isCopied in isCopied }
         .task(id: isCopied) {
             if isCopied, (try? await Task.sleep(for: .seconds(2))) != nil {

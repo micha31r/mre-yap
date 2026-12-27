@@ -80,7 +80,7 @@ struct AgreementPage: View {
             CompanyRow(
                 name: "Deepgram",
                 task: "Speech to text",
-                data: "Receives your recordings and the names and terms you add."
+                data: "Receives your recordings, names and terms."
             )
             Divider()
             CompanyRow(

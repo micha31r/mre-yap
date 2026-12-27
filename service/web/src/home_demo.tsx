@@ -218,7 +218,7 @@ const LEVEL_ANIMATIONS: Record<Phase, string> = {
  */
 function Widget({ phase }: { phase: Phase }) {
   return (
-    <div className="flex h-9 w-26 items-center justify-center gap-[3px] rounded-full bg-neutral-900 shadow-[0_4px_12px_rgb(0_0_0/0.3)] ring-1 ring-white/25">
+    <div className="flex h-9 w-26 items-center justify-center gap-[3px] rounded-full bg-neutral-800 shadow-[0_4px_12px_rgb(0_0_0/0.3)] ring-1 ring-white/25">
       {LEVELS.map((level, index) => (
         <span
           key={index}

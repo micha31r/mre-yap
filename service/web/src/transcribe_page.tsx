@@ -33,6 +33,8 @@ type RecordingStatus = "idle" | "starting" | "recording" | "stopping";
 // Vercel accepts up to 4.5 MB in one request, and the form adds a little.
 const MOST_UPLOAD_BYTES = 4 * 1024 * 1024;
 
+const NOTE_MILLISECONDS = 5000;
+
 const STATUS_LABELS: Record<PieceStatus, string> = {
   recording: "Recording",
   transcribing: "Transcribing",
@@ -62,6 +64,7 @@ export function TranscribePage({ isDebugMode, onUsageChanged }: TranscribePagePr
   const [pieces, setPieces] = useState<Piece[]>([]);
   const [recordingStatus, setRecordingStatus] = useState<RecordingStatus>("idle");
   const [recordingError, setRecordingError] = useState<unknown>(null);
+  const [wasSilent, setWasSilent] = useState(false);
   const [isWaitingToCorrect, setIsWaitingToCorrect] = useState(false);
   const [isCorrecting, setIsCorrecting] = useState(false);
   const [correctionProgress, setCorrectionProgress] = useState("");
@@ -89,6 +92,16 @@ export function TranscribePage({ isDebugMode, onUsageChanged }: TranscribePagePr
       recorderRef.current?.stop();
     };
   }, []);
+
+  useEffect(() => {
+    if (!wasSilent) {
+      return;
+    }
+
+    const timer = setTimeout(() => setWasSilent(false), NOTE_MILLISECONDS);
+
+    return () => clearTimeout(timer);
+  }, [wasSilent]);
 
   const isTranscribing = pieces.some((piece) => piece.status === "transcribing");
   const hasTranscribedPiece = pieces.some((piece) => piece.status === "transcribed");
@@ -210,7 +223,7 @@ export function TranscribePage({ isDebugMode, onUsageChanged }: TranscribePagePr
       }
 
       if (text === "") {
-        setRecordingError(new Error("No speech was heard."));
+        setWasSilent(true);
       } else {
         addRecentText(text);
       }
@@ -225,6 +238,7 @@ export function TranscribePage({ isDebugMode, onUsageChanged }: TranscribePagePr
   function clearResults() {
     setPieces([]);
     setRecordingError(null);
+    setWasSilent(false);
     setIsWaitingToCorrect(false);
     setCorrectionError(null);
   }
@@ -360,6 +374,13 @@ export function TranscribePage({ isDebugMode, onUsageChanged }: TranscribePagePr
         <ErrorAlert error={recordingError} />
       </div>
       <div className="sticky bottom-0 -mx-1 -mb-8 bg-linear-to-t from-background from-60% px-1 pt-6 pb-4 max-md:bottom-14">
+        <div className="absolute inset-x-0 bottom-full -mb-4 flex justify-center" role="status">
+          {wasSilent ? (
+            <p className="rounded-full border border-separator bg-surface px-4 py-2 text-sm">
+              No speech was heard.
+            </p>
+          ) : null}
+        </div>
         <Toolbar
           isAttached
           aria-label="Recording"

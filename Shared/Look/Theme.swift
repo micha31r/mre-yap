@@ -64,7 +64,8 @@ struct PillButtonStyle: ButtonStyle {
             .frame(width: width, height: height)
             .foregroundStyle(foreground)
             .background(background, in: .capsule)
-            .contentShape(.capsule)
+            // A small button reacts to touches just outside it.
+            .contentShape(Capsule().inset(by: controlSize == .small ? -6 : 0))
             .opacity(isEnabled ? (configuration.isPressed ? 0.75 : 1) : 0.4)
     }
 
@@ -72,7 +73,18 @@ struct PillButtonStyle: ButtonStyle {
         #if os(macOS)
         customHeight ?? 32
         #else
-        customHeight ?? (controlSize == .large ? 56 : 44)
+        if let customHeight {
+            return customHeight
+        }
+
+        return switch controlSize {
+        case .small:
+            32
+        case .large:
+            56
+        default:
+            44
+        }
         #endif
     }
 

@@ -32,7 +32,7 @@ Test the TestFlight build on a real iPhone.
 
 ## Sound and microphones
 
-- [ ] The sounds play, and stay quiet with the silent switch on
+- [ ] The sounds play, also in silent mode
 - [ ] AirPods
 - [ ] Connect and disconnect AirPods while talking
 - [ ] Take a call while talking
