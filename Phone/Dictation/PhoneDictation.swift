@@ -51,6 +51,7 @@ final class PhoneDictation {
 
     @ObservationIgnored private var dictation: Dictation?
     @ObservationIgnored private var context = CorrectionContext()
+    @ObservationIgnored private var workStart = ContinuousClock.now
     @ObservationIgnored private var work: Task<Void, Never>?
     @ObservationIgnored private var messageEnd: Task<Void, Never>?
     @ObservationIgnored private var backgroundTask = UIBackgroundTaskIdentifier.invalid
@@ -146,6 +147,10 @@ final class PhoneDictation {
     }
 
     func cancel() {
+        if isBusy {
+            record(.dictationCancelled)
+        }
+
         if phase != .idle {
             system.play(.cancel)
         }
@@ -181,6 +186,7 @@ final class PhoneDictation {
 
     private func record(_ dictation: Dictation) async {
         if await !system.requestMicrophone() {
+            record(.dictationFailed, problem: .noPermission)
             end(.failed("Yap needs the microphone.", .openSettings))
             return
         }
@@ -231,6 +237,7 @@ final class PhoneDictation {
 
     private func showWorking() {
         phase = .working
+        workStart = .now
         system.play(.stop)
 
         if isForKeyboard {
@@ -263,10 +270,12 @@ final class PhoneDictation {
             try Task.checkCancellation()
 
             guard let result else {
+                record(.dictationFailed, problem: .noSpeech)
                 end(.failed("No speech was heard.", nil))
                 return
             }
 
+            record(.dictationFinished, waitingSeconds: workStart.secondsAgo)
             recentTexts.add(result)
             end(.idle, text: result.text)
         } catch {
@@ -279,7 +288,18 @@ final class PhoneDictation {
             return
         }
 
+        record(.dictationFailed, problem: .init(error))
         end(.failed(error.localizedDescription, remedy))
+    }
+
+    private func record(
+        _ name: AppEvent.Name,
+        waitingSeconds: Double? = nil,
+        problem: AppEvent.Problem? = nil
+    ) {
+        let source = isForKeyboard ? AppEvent.Source.keyboard : .button
+        UsageStatistics(session: session, preferences: preferences)
+            .record(AppEvent(name: name, source: source, waitingSeconds: waitingSeconds, problem: problem))
     }
 
     private func endBackgroundTask() {

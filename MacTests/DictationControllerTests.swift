@@ -30,12 +30,11 @@ struct DictationControllerTests {
         var played: [Chime] = []
         let recentTexts = RecentTexts()
 
-        func makeController(session: Session, signedVersion: String = DataAgreement.version) -> DictationController {
+        func makeController(session: Session, hasMicrophone: Bool = true) -> DictationController {
             let preferences = Preferences(defaults: UserDefaults(suiteName: UUID().uuidString)!)
-            preferences.signedVersion = signedVersion
             let system = DictationController.System(
                 recorder: FakeRecorder(),
-                hasMicrophone: { true },
+                hasMicrophone: { hasMicrophone },
                 findFocus: { self.focus },
                 paste: { self.pastedTexts.append($0) },
                 play: { self.played.append($0) }
@@ -266,11 +265,38 @@ struct DictationControllerTests {
         #expect(controller.phase == .failed("Log in to start dictating.", .openWindow))
     }
 
-    @Test func dictatingNeedsTheCurrentAgreement() {
-        let controller = mac.makeController(session: makeServer().makeSession(), signedVersion: "2020-01-01")
-        controller.handle(.pressed)
+    @Test func theStatisticsKnowHowADictationWent() async throws {
+        let server = makeServer()
+        let controller = mac.makeController(session: server.makeSession())
+        try await dictate(with: controller)
+        try await waitUntil { server.readEvents() == ["dictation.finished hotkey"] }
 
-        #expect(controller.phase == .failed("Allow data processing first.", .openWindow))
+        controller.dismiss()
+        controller.startInWindow()
+        controller.cancel()
+        try await waitUntil {
+            server.readEvents() == ["dictation.finished hotkey", "dictation.cancelled button"]
+        }
+    }
+
+    @Test func theStatisticsKnowWhyADictationFailed() async throws {
+        let server = makeServer()
+        let controller = mac.makeController(session: server.makeSession(), hasMicrophone: false)
+        controller.handle(.pressed)
+        try await waitUntil { server.readEvents() == ["dictation.failed hotkey no_permission"] }
+    }
+
+    @Test func aSlipOfTheHotkeyIsNoDictation() async throws {
+        let server = makeServer()
+        let controller = mac.makeController(session: server.makeSession())
+        controller.handle(.pressed)
+        controller.handle(.released)
+        try await waitUntil { controller.phase == .idle }
+
+        controller.handle(.pressed)
+        controller.handle(.interrupted)
+        #expect(controller.phase == .idle)
+        #expect(server.readEvents().isEmpty)
     }
 
     private func makeFocus(_ kind: FocusedElement.Kind) -> FocusedElement {

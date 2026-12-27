@@ -7,7 +7,6 @@ struct SettingsPage: View {
     let model: AppModel
 
     @State private var microphones = Microphones.list()
-    @State private var isWithdrawing = false
 
     var body: some View {
         @Bindable var preferences = model.preferences
@@ -44,12 +43,12 @@ struct SettingsPage: View {
                 Divider()
                 LinkRow(title: "Privacy policy", page: "privacy")
                 Divider()
-                SettingRow(title: "Data processing") {
-                    Button("Stop") {
-                        isWithdrawing = true
-                    }
-                    .buttonStyle(.pill(.danger))
-                    .withdrawAlert(isPresented: $isWithdrawing, agreement: model.agreement)
+                SettingRow(
+                    title: "Share usage statistics",
+                    description: Text(UsageStatistics.explanation)
+                ) {
+                    Toggle("Share usage statistics", isOn: $preferences.sharesStatistics)
+                        .settingSwitch()
                 }
             }
         }

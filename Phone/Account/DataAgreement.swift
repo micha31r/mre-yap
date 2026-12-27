@@ -6,9 +6,8 @@ import Foundation
 struct DataAgreement {
     static let type = "data_processing"
 
-    // Change it with the text on the AgreementPage and in the web app's data_agreement.tsx,
-    // and Yap asks everybody again.
-    static let version = "2026-12-27-2"
+    // Change it with the text on the AgreementPage, and Yap asks everybody again.
+    static let version = "2026-12-27-3"
 
     let session: Session
     let preferences: Preferences
@@ -28,5 +27,13 @@ struct DataAgreement {
     func withdraw() async throws {
         try await session.request { try await $0.withdrawAgreement(type: Self.type) }
         preferences.signedVersion = nil
+    }
+}
+
+
+extension Preferences {
+    // Without this, nothing is recorded or sent.
+    var allowsDataProcessing: Bool {
+        signedVersion == DataAgreement.version
     }
 }

@@ -12,6 +12,7 @@ nonisolated final class FakeServer: Sendable {
 
     struct ReceivedRequest {
         let path: String
+        let query: String?
         let authorization: String?
         let body: String
     }
@@ -33,6 +34,14 @@ nonisolated final class FakeServer: Sendable {
 
     func countRequests(to path: String) -> Int {
         requests.count { $0.path == path }
+    }
+
+    /// Returns what the statistics got, such as "dictation.failed button no_speech".
+    func readEvents() -> [String] {
+        requests.filter { $0.path == "/v1/app_events" }.map { request in
+            let event = try? JSONSerialization.jsonObject(with: Data(request.body.utf8)) as? [String: Any]
+            return ["name", "source", "problem"].compactMap { event?[$0] as? String }.joined(separator: " ")
+        }
     }
 
     func answer(_ request: ReceivedRequest) -> Reply {
@@ -71,6 +80,7 @@ nonisolated final class FakeServerProtocol: URLProtocol, @unchecked Sendable {
 
         let received = FakeServer.ReceivedRequest(
             path: url.path(),
+            query: url.query(),
             authorization: request.value(forHTTPHeaderField: "Authorization"),
             body: String(decoding: readBody(), as: UTF8.self)
         )

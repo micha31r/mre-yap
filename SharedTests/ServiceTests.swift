@@ -11,7 +11,7 @@ struct ServiceTests {
         }
         let session = server.makeSession()
         let transcript = try await session.request { service in
-            try await service.transcribe(Data("sound".utf8), vocabulary: ["Nguyen", "Kubernetes"])
+            try await service.transcribe(Data("sound".utf8), vocabulary: ["Nguyen", "Kubernetes"], sharesStatistics: true)
         }
 
         #expect(transcript == "hi")
@@ -36,7 +36,7 @@ struct ServiceTests {
             vocabulary: ["Anaïs"],
             knowledge: "Anaïs runs the shop."
         )
-        _ = try await session.request { try await $0.correct(["hi"], context: context) }
+        _ = try await session.request { try await $0.correct(["hi"], context: context, sharesStatistics: true) }
 
         let request = try #require(server.requests.last)
         let body = try JSONSerialization.jsonObject(with: Data(request.body.utf8)) as? NSDictionary
@@ -124,31 +124,49 @@ struct ServiceTests {
         #expect(!session.isLoggedIn)
     }
 
-    @Test func anAgreementFollowsTheAccount() async throws {
-        let isSigned = OSAllocatedUnfairLock(initialState: false)
-        let signed = #"[{"type": "data_processing", "version": "\#(DataAgreement.version)"}]"#
-        let server = FakeServer { _ in
-            .init(body: isSigned.withLock { $0 } ? signed : "[]")
-        }
-        let preferences = Preferences(defaults: try #require(UserDefaults(suiteName: UUID().uuidString)))
-        let agreement = DataAgreement(session: server.makeSession(), preferences: preferences)
+    @Test func eventsSayHowTheAppIsUsed() async throws {
+        let server = FakeServer { _ in .init(status: 204, body: "") }
+        let preferences = makePreferences()
+        let statistics = UsageStatistics(session: server.makeSession(), preferences: preferences)
 
-        try await agreement.sign()
-        #expect(preferences.allowsDataProcessing)
+        statistics.record(AppEvent(name: .dictationFinished, source: .button, waitingSeconds: 1.25))
+        try await waitUntil { server.countRequests(to: "/v1/app_events") == 1 }
+
         let body = try #require(server.requests.first?.body)
-        #expect(body.contains("\"type\":\"data_processing\""))
-        #expect(body.contains("\"version\":\"\(DataAgreement.version)\""))
+        let event = try #require(JSONSerialization.jsonObject(with: Data(body.utf8)) as? [String: Any])
+        #expect(Set(event.keys) == [
+            "name", "source", "waiting_seconds", "platform", "app_version", "system_version", "device",
+        ])
+        #expect(event["name"] as? String == "dictation.finished")
+        #expect(event["waiting_seconds"] as? Double == 1.25)
 
-        // Withdrawn on another device, then signed there again.
-        try await agreement.load()
-        #expect(!preferences.allowsDataProcessing)
-        isSigned.withLock { $0 = true }
-        try await agreement.load()
-        #expect(preferences.allowsDataProcessing)
+        // The service refuses anything longer or with other characters.
+        #expect(try #require(event["device"] as? String).wholeMatch(of: /[A-Za-z0-9_,]{1,40}/) != nil)
+        #expect(try #require(event["system_version"] as? String).wholeMatch(of: /[0-9.]{1,20}/) != nil)
+    }
 
-        try await agreement.withdraw()
-        #expect(!preferences.allowsDataProcessing)
-        #expect(server.requests.last?.path == "/v1/agreements/data_processing")
+    @Test func nothingIsSentWithoutTheStatistics() async throws {
+        let server = FakeServer { _ in .init(body: #"{"transcript": "hi", "text": "hi"}"#) }
+        let preferences = makePreferences()
+        preferences.sharesStatistics = false
+        let session = server.makeSession()
+        UsageStatistics(session: session, preferences: preferences).record(AppEvent(name: .opened))
+
+        let dictation = Dictation(session: session, preferences: preferences)
+        dictation.add(Data("sound".utf8))
+        _ = try await dictation.correct(try await dictation.readTranscripts(), in: CorrectionContext())
+
+        #expect(server.countRequests(to: "/v1/app_events") == 0)
+        let queries = server.requests.filter { $0.path != "/v1/usage" }.map(\.query)
+        #expect(queries == ["share_statistics=false", "share_statistics=false"])
+    }
+
+    private func makePreferences() -> Preferences {
+        let preferences = Preferences(defaults: UserDefaults(suiteName: UUID().uuidString)!)
+        #if os(iOS)
+        preferences.signedVersion = DataAgreement.version
+        #endif
+        return preferences
     }
 
     @Test func errorsShowWhatTheServiceSays() async throws {

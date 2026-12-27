@@ -51,16 +51,20 @@ final class Preferences {
         }
     }
 
+    #if os(iOS)
     // The version of the DataAgreement that the account has signed.
     var signedVersion: String? {
         didSet {
             defaults.set(signedVersion, forKey: "signedVersion")
         }
     }
+    #endif
 
-    // Without this, nothing is recorded or sent.
-    var allowsDataProcessing: Bool {
-        signedVersion == DataAgreement.version
+    // See UsageStatistics.
+    var sharesStatistics: Bool {
+        didSet {
+            defaults.set(sharesStatistics, forKey: "sharesStatistics")
+        }
     }
 
     var theme: AppTheme {
@@ -110,9 +114,11 @@ final class Preferences {
         microphoneID = defaults.string(forKey: "microphoneID")
         icon = defaults.string(forKey: "icon").flatMap(AppIcon.init) ?? .standard
         widgetSide = defaults.string(forKey: "widgetSide").flatMap(WidgetSide.init) ?? .bottom
+        #else
+        signedVersion = defaults.string(forKey: "signedVersion")
         #endif
         accountID = defaults.string(forKey: "accountID")
-        signedVersion = defaults.string(forKey: "signedVersion")
+        sharesStatistics = defaults.object(forKey: "sharesStatistics") as? Bool ?? true
         theme = defaults.string(forKey: "theme").flatMap(AppTheme.init) ?? .system
         usesNearbyText = defaults.object(forKey: "usesNearbyText") as? Bool ?? true
         knowledge = defaults.string(forKey: "knowledge") ?? defaults.string(forKey: "vocabularyText") ?? ""

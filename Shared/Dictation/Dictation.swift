@@ -14,6 +14,7 @@ final class Dictation {
     private let session: Session
     private let vocabulary: [String]
     private let knowledge: String
+    private let sharesStatistics: Bool
     private var audioPieces: [Data] = []
     private var transcriptions: [Task<String, Error>] = []
     private var isCancelled = false
@@ -22,6 +23,7 @@ final class Dictation {
         self.session = session
         vocabulary = preferences.vocabulary
         knowledge = preferences.knowledge
+        sharesStatistics = preferences.sharesStatistics
 
         // Wakes the server while the person speaks, so the first piece does not wait.
         Task { try? await session.request { try await $0.loadUsage() } }
@@ -60,7 +62,7 @@ final class Dictation {
 
         do {
             let text = try await session.request { [context] service in
-                try await service.correct(transcripts, context: context)
+                try await service.correct(transcripts, context: context, sharesStatistics: sharesStatistics)
             }
             return text.isEmpty ? nil : Result(text: text, isCorrected: true)
         } catch is ServiceError {
@@ -85,9 +87,13 @@ final class Dictation {
     }
 
     private func transcribe(_ audio: Data) -> Task<String, Error> {
-        Task { [session, vocabulary] in
+        Task { [session, vocabulary, sharesStatistics] in
             try await session.request { service in
-                try await service.transcribe(audio, vocabulary: vocabulary)
+                try await service.transcribe(
+                    audio,
+                    vocabulary: vocabulary,
+                    sharesStatistics: sharesStatistics
+                )
             }
         }
     }

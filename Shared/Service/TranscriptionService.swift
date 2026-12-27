@@ -18,7 +18,7 @@ nonisolated struct TranscriptionService: Sendable {
         return URLSession(configuration: configuration)
     }
 
-    func transcribe(_ audio: Data, vocabulary: [String]) async throws -> String {
+    func transcribe(_ audio: Data, vocabulary: [String], sharesStatistics: Bool) async throws -> String {
         var form = MultipartForm()
         form.addFile(name: "audio", fileName: "piece.m4a", contentType: "audio/mp4", data: audio)
 
@@ -26,21 +26,30 @@ nonisolated struct TranscriptionService: Sendable {
             form.addText(name: "vocabulary", value: term)
         }
 
-        var request = makeRequest("POST", "/v1/transcribe")
+        var request = makeRequest("POST", "/v1/transcribe", sharesStatistics: sharesStatistics)
         request.setValue(form.contentType, forHTTPHeaderField: "Content-Type")
         request.httpBody = form.body
         let transcription: Transcription = try await sendTwice(request)
         return transcription.transcript
     }
 
-    func correct(_ transcripts: [String], context: CorrectionContext) async throws -> String {
+    func correct(
+        _ transcripts: [String],
+        context: CorrectionContext,
+        sharesStatistics: Bool
+    ) async throws -> String {
         let correction = CorrectionRequest(transcripts: transcripts, context: context)
-        var request = try makeRequest("POST", "/v1/correct", json: correction)
+        var request = makeRequest("POST", "/v1/correct", sharesStatistics: sharesStatistics)
+        try setBody(of: &request, to: correction)
 
         // The service allows itself five minutes for a long correction.
         request.timeoutInterval = 300
         let corrected: CorrectedText = try await sendTwice(request)
         return corrected.text
+    }
+
+    func record(_ event: AppEvent) async throws {
+        _ = try await sendForData(makeRequest("POST", "/v1/app_events", json: event))
     }
 
     func finishLogin(code: String, verifier: String) async throws -> String {
@@ -71,18 +80,10 @@ nonisolated struct TranscriptionService: Sendable {
     }
 
     func signAgreement(type: String, version: String) async throws {
-        #if os(macOS)
-        let platform = "Mac"
-        #else
-        let platform = "iPhone"
-        #endif
-        let info = Bundle.main.infoDictionary ?? [:]
-        let appVersion = info["CFBundleShortVersionString"] as? String ?? ""
-        let build = info["CFBundleVersion"] as? String ?? ""
         let agreement = [
             "type": type,
             "version": version,
-            "app": "\(platform) \(appVersion) (\(build))",
+            "app": "\(Device.platform) \(Device.appVersion) (\(Device.build))",
         ]
         _ = try await sendForData(makeRequest("POST", "/v1/agreements", json: agreement))
     }
@@ -96,7 +97,17 @@ nonisolated struct TranscriptionService: Sendable {
     }
 
     private func makeRequest(_ method: String, _ path: String) -> URLRequest {
-        var request = URLRequest(url: server.appending(path: path))
+        makeRequest(method, to: server.appending(path: path))
+    }
+
+    /// The service itself also counts seconds and characters for the statistics.
+    private func makeRequest(_ method: String, _ path: String, sharesStatistics: Bool) -> URLRequest {
+        let choice = URLQueryItem(name: "share_statistics", value: String(sharesStatistics))
+        return makeRequest(method, to: server.appending(path: path).appending(queryItems: [choice]))
+    }
+
+    private func makeRequest(_ method: String, to url: URL) -> URLRequest {
+        var request = URLRequest(url: url)
         request.httpMethod = method
 
         if let token {
@@ -108,9 +119,13 @@ nonisolated struct TranscriptionService: Sendable {
 
     private func makeRequest(_ method: String, _ path: String, json: some Encodable) throws -> URLRequest {
         var request = makeRequest(method, path)
+        try setBody(of: &request, to: json)
+        return request
+    }
+
+    private func setBody(of request: inout URLRequest, to json: some Encodable) throws {
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try JSONEncoder.snakeCase.encode(json)
-        return request
     }
 
     private func sendTwice<Response: Decodable>(_ request: URLRequest) async throws -> Response {

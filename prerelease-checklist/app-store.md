@@ -8,7 +8,9 @@
 - [ ] App Privacy, all linked to the person and none of it for tracking:
   - [ ] App functionality: email address, audio data, other user content,
         contacts
-  - [ ] App functionality and analytics: user ID, other usage data
+  - [ ] App functionality and analytics: user ID, other usage data, performance
+        data, other diagnostic data
+  - [ ] Analytics: product interaction, coarse location
 
 ## Every release
 

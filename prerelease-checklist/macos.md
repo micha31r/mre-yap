@@ -6,7 +6,7 @@ Test the build that ships, on a real Mac with a real microphone.
 
 - [ ] Download Yap from the website and open it without a warning
 - [ ] Log in through the browser and come back to the app
-- [ ] Allow data processing, the microphone and accessibility
+- [ ] Allow the microphone and accessibility
 
 ## Dictate
 
@@ -37,7 +37,7 @@ Test the build that ships, on a real Mac with a real microphone.
 - [ ] Custom knowledge: a name you add is spelled right
 - [ ] Edit the instructions: the next text follows them
 - [ ] Theme, icon and Open at login
-- [ ] Stop data processing: Yap asks again before the next dictation
+- [ ] Turn off Share usage statistics, dictate: nothing new in Telemetry
 
 ## When something goes wrong
 

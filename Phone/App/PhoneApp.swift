@@ -53,6 +53,9 @@ private struct MainView: View {
 
     @Environment(\.scenePhase) private var scenePhase
 
+    // Starts out like this, so that a launch counts as opening the app.
+    @State private var wasInBackground = true
+
     var body: some View {
         Group {
             if !model.session.isLoggedIn {
@@ -62,7 +65,11 @@ private struct MainView: View {
                     personalData: model.personalData
                 )
             } else if !model.preferences.allowsDataProcessing {
-                AgreementPage(agreement: model.agreement, logOut: model.logOut)
+                AgreementPage(
+                    agreement: model.agreement,
+                    preferences: model.preferences,
+                    logOut: model.logOut
+                )
             } else {
                 HomePage(model: model)
             }
@@ -87,7 +94,15 @@ private struct MainView: View {
             showTheme()
         }
         .onChange(of: scenePhase) {
-            if scenePhase == .active {
+            if scenePhase == .background {
+                wasInBackground = true
+            } else if scenePhase == .active {
+                if wasInBackground {
+                    wasInBackground = false
+                    UsageStatistics(session: model.session, preferences: model.preferences)
+                        .record(AppEvent(name: .opened))
+                }
+
                 model.dictation.getReady()
                 Task {
                     try? await model.agreement.load()

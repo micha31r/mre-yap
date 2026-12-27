@@ -4,6 +4,7 @@ import SwiftUI
 /// Asks before Yap sends anything to the companies that turn speech into text.
 struct AgreementPage: View {
     let agreement: DataAgreement
+    @Bindable var preferences: Preferences
     let logOut: () async -> Void
 
     @State private var isLoading = true
@@ -34,38 +35,16 @@ struct AgreementPage: View {
             }
     }
 
-    #if os(macOS)
-    private var content: some View {
-        VStack(spacing: 24) {
-            AppName()
-                .frame(height: topBarHeight)
-            VStack(spacing: 32) {
-                explanation
-                companies
-                VStack(spacing: 24) {
-                    privacyPolicy
-                    ErrorText(message: errorMessage)
-                    HStack(spacing: 8) {
-                        refuseButton
-                        allowButton
-                            .keyboardShortcut(.defaultAction)
-                    }
-                }
-            }
-            .frame(maxHeight: .infinity)
-        }
-        .frame(maxWidth: 480)
-        .padding([.horizontal, .bottom], 24)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-    #else
     private var content: some View {
         VStack(spacing: 24) {
             AppName()
             ScrollView {
                 VStack(spacing: 32) {
                     explanation
-                    companies
+                    VStack(spacing: 16) {
+                        companies
+                        statistics
+                    }
                 }
                 .padding(.top, 24)
             }
@@ -80,15 +59,13 @@ struct AgreementPage: View {
         }
         .padding(16)
     }
-    #endif
 
     private var explanation: some View {
         VStack(spacing: 16) {
             Text("Data processing")
-                .font(.agreementTitle)
+                .font(.title.weight(.semibold))
                 .accessibilityAddTraits(.isHeader)
             Text("Yap sends your data to the companies below to turn your speech into text.")
-                .font(.agreementText)
                 .foregroundStyle(Color.faded)
                 .fixedSize(horizontal: false, vertical: true)
                 // Breaks into two lines of a similar length.
@@ -116,18 +93,25 @@ struct AgreementPage: View {
         .card()
     }
 
-    private var privacyPolicy: some View {
-        Link("Privacy policy", destination: Preferences.website.appending(path: "privacy"))
-            .font(.agreementNote)
-            .foregroundStyle(Color.faded)
+    private var statistics: some View {
+        Toggle(isOn: $preferences.sharesStatistics) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Share usage statistics")
+                    .fontWeight(.medium)
+                Text(UsageStatistics.explanation)
+                    .font(.subheadline)
+                    .foregroundStyle(Color.faded)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .tint(.brand)
+        .card()
     }
 
-    private var buttonHeight: CGFloat? {
-        #if os(macOS)
-        40
-        #else
-        nil
-        #endif
+    private var privacyPolicy: some View {
+        Link("Privacy policy", destination: Preferences.website.appending(path: "privacy"))
+            .font(.subheadline)
+            .foregroundStyle(Color.faded)
     }
 
     private var allowButton: some View {
@@ -137,8 +121,7 @@ struct AgreementPage: View {
             Text("Allow")
                 .frame(maxWidth: .infinity)
         }
-        .font(.agreementText)
-        .buttonStyle(.pill(.ink, height: buttonHeight))
+        .buttonStyle(.pill(.ink))
         .disabled(isSigning)
     }
 
@@ -149,8 +132,7 @@ struct AgreementPage: View {
             Text("Don’t allow")
                 .frame(maxWidth: .infinity)
         }
-        .font(.agreementText)
-        .buttonStyle(.pill(height: buttonHeight))
+        .buttonStyle(.pill())
         .disabled(isSigning)
     }
 
@@ -178,30 +160,16 @@ private struct CompanyRow: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
                 Text(name)
-                    .font(.agreementText.weight(.medium))
+                    .fontWeight(.medium)
                 Spacer()
                 Text(task)
-                    .font(.agreementNote)
+                    .font(.subheadline)
                     .foregroundStyle(Color.faded)
             }
             Text(data)
-                .font(.agreementNote)
+                .font(.subheadline)
                 .foregroundStyle(Color.faded)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
-}
-
-
-/// The Mac's own text styles are too small for a page that only has a few words.
-private extension Font {
-    #if os(macOS)
-    static let agreementTitle = system(size: 34, weight: .semibold)
-    static let agreementText = system(size: 17)
-    static let agreementNote = system(size: 15)
-    #else
-    static let agreementTitle = title.weight(.semibold)
-    static let agreementText = body
-    static let agreementNote = subheadline
-    #endif
 }

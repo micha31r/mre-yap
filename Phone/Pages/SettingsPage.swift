@@ -81,6 +81,14 @@ struct SettingsPage: View {
                     }
 
                     Section {
+                        Toggle("Share usage statistics", isOn: $preferences.sharesStatistics)
+                            .tint(.brand)
+                    } footer: {
+                        Text(UsageStatistics.explanation)
+                            .foregroundStyle(Color.faded)
+                    }
+
+                    Section {
                         Link("Help", destination: Preferences.website.appending(path: "support"))
                         Link("Privacy policy", destination: Preferences.website.appending(path: "privacy"))
                         Button("Stop data processing") {

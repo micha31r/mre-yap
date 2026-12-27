@@ -19,10 +19,6 @@ final class AppModel {
 
     @ObservationIgnored private lazy var mainWindow = MainWindow(model: self)
 
-    var agreement: DataAgreement {
-        DataAgreement(session: session, preferences: preferences)
-    }
-
     init() {
         let bundleID = Bundle.main.bundleIdentifier ?? "to.mre.yap"
         let folder = URL.applicationSupportDirectory.appending(path: bundleID)
@@ -79,9 +75,11 @@ final class AppModel {
             }
         }
 
-        if !session.isLoggedIn || !preferences.allowsDataProcessing || !permissions.hasAll {
+        if !session.isLoggedIn || !permissions.hasAll {
             openWindow()
         }
+
+        UsageStatistics(session: session, preferences: preferences).record(AppEvent(name: .opened))
 
         // Remembers the account even when the window stays closed.
         Task { await accountStatus.load() }

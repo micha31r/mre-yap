@@ -97,9 +97,15 @@ struct LoginView: View {
         }
 
         errorMessage = nil
-        preferences.signedVersion = nil
+        forgetAgreement()
         preferences.server = server
         session.changeServer(to: server)
+    }
+
+    private func forgetAgreement() {
+        #if os(iOS)
+        preferences.signedVersion = nil
+        #endif
     }
 
     private func logIn() async {
@@ -118,7 +124,7 @@ struct LoginView: View {
             )
 
             // The last account to log in may have been another one.
-            preferences.signedVersion = nil
+            forgetAgreement()
             try await session.logIn(with: login, callback: callback, prepare: personalData.handOver)
         } catch ASWebAuthenticationSessionError.canceledLogin {
             return

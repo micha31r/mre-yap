@@ -21,9 +21,6 @@ struct MainView: View {
                     personalData: model.personalData
                 )
                 .background(Color.page)
-            } else if !model.preferences.allowsDataProcessing {
-                AgreementPage(agreement: model.agreement, logOut: model.logOut)
-                    .background(Color.page)
             } else {
                 HStack(spacing: 0) {
                     Sidebar(model: model)
@@ -41,10 +38,7 @@ struct MainView: View {
             await model.accountStatus.load()
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            Task {
-                try? await model.agreement.load()
-                await model.accountStatus.load()
-            }
+            Task { await model.accountStatus.load() }
         }
     }
 

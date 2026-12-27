@@ -44,10 +44,12 @@ Test the TestFlight build on a real iPhone.
 - [ ] Import contacts
 - [ ] Edit the instructions: the next text follows them
 - [ ] Stop data processing: Yap asks again before the next dictation
+- [ ] Turn off Share usage statistics, dictate: nothing new in Telemetry
 
 ## When something goes wrong
 
-- [ ] Turn on airplane mode while talking: the error is clear, and Try again works
+- [ ] Turn on airplane mode while talking: the error is clear, and Try again
+      works
 - [ ] Lock the iPhone while talking, and unlock it
 - [ ] Log out: the history and custom knowledge are gone
 - [ ] Delete a test account: it can no longer log in

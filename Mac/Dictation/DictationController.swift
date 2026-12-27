@@ -85,6 +85,8 @@ final class DictationController {
     // Set when the person finishes talking.
     @ObservationIgnored private var focusSearch: Task<FocusedElement?, Never>?
 
+    @ObservationIgnored private var workStart = ContinuousClock.now
+
     @ObservationIgnored private var work: Task<Void, Never>?
     @ObservationIgnored private var dismissal: Task<Void, Never>?
 
@@ -118,7 +120,7 @@ final class DictationController {
         }
 
         if dictation.startTime.duration(to: .now) < Self.shortestPress {
-            cancel()
+            stop()
             return
         }
 
@@ -155,6 +157,20 @@ final class DictationController {
     }
 
     func cancel() {
+        if phase == .listening || phase == .working {
+            record(.dictationCancelled)
+            stop()
+        }
+    }
+
+    /// Also removes a text or a failed dictation that is still showing.
+    func discard() {
+        stop()
+        dismiss()
+    }
+
+    /// Ends the dictation without a text, such as after a slip of the hotkey.
+    private func stop() {
         guard phase == .listening || phase == .working else {
             return
         }
@@ -167,12 +183,6 @@ final class DictationController {
         system.recorder.stop()
         work?.cancel()
         dictation?.cancel()
-        dismiss()
-    }
-
-    /// Also removes a text or a failed dictation that is still showing.
-    func discard() {
-        cancel()
         dismiss()
     }
 
@@ -209,7 +219,7 @@ final class DictationController {
                 try? await Task.sleep(for: Self.secondPressWindow)
 
                 if !Task.isCancelled {
-                    cancel()
+                    stop()
                 }
             }
         case .talking, .finishing:
@@ -224,7 +234,7 @@ final class DictationController {
         switch press {
         case .talking, .startingHandsFree:
             if pressTime.duration(to: .now) < Self.shortcutWindow {
-                cancel()
+                stop()
             }
         case .finishing:
             // A shortcut with the hotkey, such as fn+Delete, does not end a hands-free dictation.
@@ -240,18 +250,16 @@ final class DictationController {
         }
 
         dismissal?.cancel()
+        isInWindow = inWindow
+        isHandsFree = inWindow
 
         if !session.isLoggedIn {
             phase = .failed(ServiceError.loggedOut.localizedDescription, .openWindow)
             return
         }
 
-        if !preferences.allowsDataProcessing {
-            phase = .failed("Allow data processing first.", .openWindow)
-            return
-        }
-
         if !system.hasMicrophone() {
+            record(.dictationFailed, problem: .noPermission)
             phase = .failed("Yap needs the microphone.", .openWindow)
             return
         }
@@ -259,8 +267,6 @@ final class DictationController {
         let newDictation = Dictation(session: session, preferences: preferences)
         dictation = newDictation
         isMicrophoneOpen = false
-        isInWindow = inWindow
-        isHandsFree = inWindow
         slip = nil
         focusSearch = nil
         startDate = .now
@@ -286,7 +292,7 @@ final class DictationController {
             }
         } catch {
             if !Task.isCancelled {
-                fail(error.localizedDescription)
+                fail(error.localizedDescription, problem: .init(error))
             }
 
             return
@@ -302,6 +308,7 @@ final class DictationController {
 
     private func showWorking() {
         phase = .working
+        workStart = .now
         system.play(.stop)
     }
 
@@ -317,10 +324,11 @@ final class DictationController {
             try Task.checkCancellation()
 
             guard let result else {
-                fail("No speech was heard.")
+                fail("No speech was heard.", problem: .noSpeech)
                 return
             }
 
+            record(.dictationFinished, waitingSeconds: workStart.secondsAgo)
             recentTexts.add(result)
 
             if isInWindow {
@@ -336,6 +344,7 @@ final class DictationController {
                 return
             }
 
+            record(.dictationFailed, problem: .init(error))
             system.play(.cancel)
             phase = .failed(error.localizedDescription, .tryAgain)
         }
@@ -380,7 +389,18 @@ final class DictationController {
         await system.paste(spacedText)
     }
 
-    private func fail(_ message: String) {
+    private func record(
+        _ name: AppEvent.Name,
+        waitingSeconds: Double? = nil,
+        problem: AppEvent.Problem? = nil
+    ) {
+        let source = isInWindow ? AppEvent.Source.button : isHandsFree ? .handsFree : .hotkey
+        UsageStatistics(session: session, preferences: preferences)
+            .record(AppEvent(name: name, source: source, waitingSeconds: waitingSeconds, problem: problem))
+    }
+
+    private func fail(_ message: String, problem: AppEvent.Problem) {
+        record(.dictationFailed, problem: problem)
         system.play(.cancel)
         dictation = nil
         showBriefly(.failed(message, nil))

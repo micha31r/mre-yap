@@ -81,7 +81,7 @@ struct PhoneDictationTests {
 
         try await waitUntil { link.readStatus()?.phase == .text("Corrected.") }
         #expect(recentTexts.texts.map(\.text) == ["Corrected."])
-        #expect(server.requests.last?.body.contains("Dear Priya,") == true)
+        #expect(server.requests.last { $0.path == "/v1/correct" }?.body.contains("Dear Priya,") == true)
 
         link.send(.textReceived)
         try await waitUntil { link.readStatus()?.phase == .ready }
@@ -177,7 +177,7 @@ struct PhoneDictationTests {
         isBroken.withLock { $0 = false }
         link.send(.tryAgain)
         try await waitUntil { link.readStatus()?.phase == .text("Corrected.") }
-        #expect(server.requests.last?.body.contains("Dear Priya,") == true)
+        #expect(server.requests.last { $0.path == "/v1/correct" }?.body.contains("Dear Priya,") == true)
         #expect(link.takeContext() == nil)
     }
 
@@ -245,6 +245,29 @@ struct PhoneDictationTests {
         let dictation = makeDictation(server: makeServer(), hasMicrophone: false)
         dictation.start()
         try await waitUntil { dictation.phase == .failed("Yap needs the microphone.", .openSettings) }
+    }
+
+    @Test func theStatisticsKnowHowADictationWent() async throws {
+        let server = makeServer()
+        let dictation = makeDictation(server: server)
+        dictation.start(forKeyboard: true)
+        link.send(.finish)
+        try await waitUntil { server.readEvents() == ["dictation.finished keyboard"] }
+
+        dictation.start()
+        dictation.cancel()
+        dictation.cancel()
+        try await waitUntil {
+            server.readEvents() == ["dictation.finished keyboard", "dictation.cancelled button"]
+        }
+    }
+
+    @Test func theStatisticsKnowWhyADictationFailed() async throws {
+        let server = makeServer(transcription: { .init(body: #"{"transcript": ""}"#) })
+        let dictation = makeDictation(server: server)
+        dictation.start()
+        dictation.finish()
+        try await waitUntil { server.readEvents() == ["dictation.failed button no_speech"] }
     }
 
     @Test func nothingIsRecordedBeforeTheCurrentVersionIsSigned() {
