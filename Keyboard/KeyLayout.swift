@@ -46,7 +46,7 @@ enum KeyLayout {
     // Each row is 10 columns wide. A gap has no key.
     private typealias Row = [(key: Key?, columns: Double)]
 
-    static let letters = ["qwertyuiop", "asdfghjkl", "zxcvbnm"]
+    nonisolated static let letters = ["qwertyuiop", "asdfghjkl", "zxcvbnm"]
     private static let numbers = ["1234567890", "-/:;()$&@\"", ".,?!'"]
     private static let symbols = ["[]{}#%^*+=", "_\\|~<>€£¥•", ".,?!'"]
 
@@ -108,6 +108,14 @@ enum KeyLayout {
 
     static func findCell(nearest point: CGPoint, in cells: [KeyCell]) -> KeyCell? {
         cells.min { measureDistance(from: point, to: $0.frame) < measureDistance(from: point, to: $1.frame) }
+    }
+
+    /// Returns the point in the units of a SwipeDecoder.
+    static func measureInKeys(_ point: CGPoint, in size: CGSize) -> CGPoint {
+        CGPoint(
+            x: (point.x - sideMargin) / (size.width - 2 * sideMargin) * 10,
+            y: point.y / size.height * 4 - 0.5
+        )
     }
 
     static func findVariants(of key: Key) -> [String] {

@@ -34,10 +34,6 @@ final class KeyboardController: UIInputViewController {
             host.view.bottomAnchor.constraint(equalTo: view.bottomAnchor),
             height,
         ])
-        setHeight()
-        registerForTraitChanges([UITraitVerticalSizeClass.self]) { (controller: KeyboardController, _) in
-            controller.setHeight()
-        }
 
         Task { [weak self] in
             let vocabulary = await Task.detached { Vocabulary(bundle: .main) }.value
@@ -52,6 +48,14 @@ final class KeyboardController: UIInputViewController {
             let entries = lexicon.entries.map { ($0.userInput.lowercased(), $0.documentText) }
             self?.model.typing.speller.lexicon = Dictionary(entries) { first, _ in first }
         }
+    }
+
+    // UIKit calls this again when something changes that it reads from the model or the traits.
+    override func updateProperties() {
+        super.updateProperties()
+        let rowHeight: CGFloat = traitCollection.verticalSizeClass == .compact ? 38 : 54
+        let resultsHeight = model.emoji.query == nil ? 0 : KeyboardView.resultsHeight
+        height?.constant = KeyboardView.barHeight + resultsHeight + 4 * rowHeight
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -102,11 +106,6 @@ final class KeyboardController: UIInputViewController {
 
             responder = current.next
         }
-    }
-
-    private func setHeight() {
-        let rowHeight: CGFloat = traitCollection.verticalSizeClass == .compact ? 38 : 54
-        height?.constant = KeyboardView.barHeight + 4 * rowHeight
     }
 }
 

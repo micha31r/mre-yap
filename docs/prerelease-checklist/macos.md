@@ -35,6 +35,8 @@ Test the build that ships, on a real Mac with a real microphone.
 
 - [ ] Change the hotkey, and use the new one
 - [ ] Custom knowledge: a name you add is spelled right
+- [ ] Custom knowledge from the iPhone or the website shows up here
+- [ ] Import contacts
 - [ ] Edit the instructions: the next text follows them
 - [ ] Theme, icon and Open at login
 - [ ] Turn off Share usage statistics, dictate: nothing new in Telemetry

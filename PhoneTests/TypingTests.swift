@@ -288,6 +288,89 @@ struct TypingTests {
         typing.suggestions.map(\.text)
     }
 
+    @Test func swipedWordsGetTheirSpacesAndCapitals() {
+        typing.vocabulary = Vocabulary(text: "hello\nthere\nworld\nthree\ndon't")
+        swipe("hello")
+        swipe("there")
+
+        #expect(document.text == "Hello there")
+        #expect(typing.suggestions.map(\.text) == ["three"])
+
+        typing.choose(typing.suggestions[0])
+        swipe("world")
+        type(".")
+        swipe("don't")
+        type("a")
+
+        #expect(document.text == "Hello three world. Don’t a")
+    }
+
+    @Test func deleteTakesASwipedWordBack() {
+        typing.vocabulary = Vocabulary(text: "hello\nthere")
+        swipe("hello")
+        swipe("there")
+        typing.press(.delete)
+
+        #expect(document.text == "Hello ")
+
+        swipe("there")
+        type(" ")
+        typing.press(.delete)
+
+        #expect(document.text == "Hello there")
+    }
+
+    @Test func namesCanBeSwiped() {
+        typing.vocabulary = Vocabulary(text: "hello")
+        typing.speller.lexicon = ["priya": "Priya", "omw": "On my way"]
+        swipe("hello")
+        swipe("priya")
+
+        #expect(document.text == "Hello Priya")
+    }
+
+    @Test func aSwipeCorrectsTheTappedWordBeforeIt() {
+        typing.vocabulary = Vocabulary(text: "I\nthe\nthink\nhouse")
+        type("so i")
+        swipe("think")
+        type(" teh")
+        swipe("house")
+
+        #expect(document.text == "So I think the house")
+    }
+
+    @Test func otherSwipedWordsReplaceTheFirstAfterAHashtag() {
+        typing.vocabulary = Vocabulary(text: "there\nthree")
+        type("#")
+        swipe("there")
+        typing.choose(typing.suggestions[0])
+
+        #expect(document.text == "#three ")
+    }
+
+    @Test func swipesWorkInBoxesThatDoNotSayWhatIsInThem() {
+        typing.vocabulary = Vocabulary(text: "hello\nthere")
+        document.isSilent = true
+        swipe("hello")
+        swipe("there")
+        type("ab")
+        typing.press(.delete)
+
+        #expect(document.text == "Hello there a")
+    }
+
+    @Test func aSwipeThatFitsNoWordTypesNothing() {
+        typing.vocabulary = Vocabulary(text: "hello")
+        swipe("hello")
+        swipe("pq")
+
+        #expect(document.text == "Hello")
+    }
+
+    private func swipe(_ word: String) {
+        typing.swipe(makeSwipe(over: word))
+    }
+
     private func chooseCorrection() {
         typing.choose(typing.suggestions.first { $0.kind == .correction }!)
     }
@@ -457,4 +540,43 @@ private final class FakeDocument: NSObject, UITextDocumentProxy {
     func setMarkedText(_ markedText: String, selectedRange: NSRange) {}
 
     func unmarkText() {}
+}
+
+
+struct SwipeDecoderTests {
+    // Each finger misses the keys in its own way.
+    @Test(arguments: ["the", "and", "hello", "tomorrow", "keyboard", "don't", "going", "meeting", "work"], [-0.2, 0.2])
+    func wordsAreFoundInAllOthers(word: String, miss: Double) {
+        let vocabulary = Vocabulary(bundle: .keyboard)
+        let path = makeSwipe(over: word).map { CGPoint(x: $0.x + miss, y: $0.y - miss / 2) }
+
+        #expect(vocabulary.swipes.decode(path).prefix(3).contains { $0.text == word })
+    }
+
+    @Test func thePointsOnTheKeysFitTheDecoder() {
+        let size = CGSize(width: 402, height: 216)
+
+        for cell in KeyLayout.makeCells(for: .letters, field: .text, hasGlobe: false, in: size) {
+            if case .character(let letter) = cell.key {
+                let point = KeyLayout.measureInKeys(CGPoint(x: cell.frame.midX, y: cell.frame.midY), in: size)
+                let place = makeSwipe(over: letter)[0]
+                #expect(abs(point.x - place.x) < 0.001 && abs(point.y - place.y) < 0.001)
+            }
+        }
+    }
+}
+
+
+/// Returns a straight line from key to key.
+private func makeSwipe(over word: String) -> [CGPoint] {
+    word.filter(\.isLetter).compactMap { letter in
+        for (row, letters) in KeyLayout.letters.enumerated() {
+            if let index = letters.firstIndex(of: letter) {
+                let column = letters.distance(from: letters.startIndex, to: index)
+                return CGPoint(x: Double(column) + Double(10 - letters.count) / 2 + 0.5, y: Double(row))
+            }
+        }
+
+        return nil
+    }
 }

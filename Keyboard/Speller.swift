@@ -4,7 +4,14 @@ import UIKit
 /// Finds what a misspelled word was meant to be.
 struct Speller {
     // The names in the person's contacts and the text replacements of iOS, by what is typed.
-    var lexicon: [String: String] = [:]
+    var lexicon: [String: String] = [:] {
+        didSet {
+            let names = lexicon.filter { $0.key == $0.value.lowercased() }.values.sorted()
+            nameSwipes = SwipeDecoder(words: names, firstRank: 5000)
+        }
+    }
+
+    private var nameSwipes = SwipeDecoder(words: [])
 
     // The checker does not say how common its guesses are.
     var vocabulary = Vocabulary()
@@ -18,6 +25,16 @@ struct Speller {
         "whats": "what's", "wheres": "where's", "heres": "here's", "theres": "there's",
         "cant": "can't", "wont": "won't", "alot": "a lot",
     ]
+
+    /// Returns the words that the finger may have drawn, the most likely first.
+    func readSwipe(_ path: [CGPoint], expected: [String]) -> [String] {
+        let candidates = vocabulary.swipes.decode(path, expected: Set(expected)) + nameSwipes.decode(path)
+        let words = candidates.sorted { $0.cost < $1.cost }.prefix(10).map(\.text)
+
+        // Some words have another spelling in the person's English.
+        let rightWords = words.filter { correct($0).isEmpty }
+        return rightWords.isEmpty ? words : rightWords
+    }
 
     /// Returns the best correction first, or nothing if the word is right.
     func correct(_ word: String) -> [String] {

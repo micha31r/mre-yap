@@ -9,6 +9,7 @@ struct SettingsPage: View {
     @Environment(\.webAuthenticationSession) private var browser
 
     @State private var isWithdrawing = false
+    @State private var vibrates = KeyboardLink().isVibrating
 
     var body: some View {
         @Bindable var preferences = model.preferences
@@ -31,8 +32,13 @@ struct SettingsPage: View {
                             .settingPage("Instructions")
                         }
                         NavigationLink("Custom knowledge") {
-                            KnowledgePage(preferences: preferences)
+                            KnowledgePage(preferences: preferences, sync: model.accountStatus.knowledgeSync)
                         }
+                        Toggle("Vibrate when typing", isOn: $vibrates)
+                            .tint(.brand)
+                            .onChange(of: vibrates) {
+                                KeyboardLink().setVibrating(vibrates)
+                            }
                         Toggle("Use nearby text", isOn: $preferences.usesNearbyText)
                             .tint(.brand)
                     } footer: {

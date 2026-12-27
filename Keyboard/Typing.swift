@@ -73,6 +73,7 @@ final class Typing {
     // What the next key can take back.
     @ObservationIgnored private var correction: Correction?
     @ObservationIgnored private var hasAddedSpace = false
+    @ObservationIgnored private var swipedWord: String?
 
     private static let wordEndings = ".,?!:;)\""
 
@@ -100,6 +101,14 @@ final class Typing {
         case nil, .default, .asciiCapable, .twitter, .webSearch: true
         default: false
         }
+    }
+
+    var canSwipe: Bool {
+        keySet == .letters && isForWords
+    }
+
+    var isInsideWord: Bool {
+        swipedWord == nil && textBeforeCursor.last?.isLetter == true
     }
 
     private var hasCurlyQuotes: Bool {
@@ -152,6 +161,40 @@ final class Typing {
             insert(" ")
             hasAddedSpace = true
         }
+    }
+
+    /// Types the word that a finger drew over the keys, and suggests the ones that are close.
+    func swipe(_ path: [CGPoint]) {
+        let last = textBeforeCursor.last
+        let isAfterWord = last.map { !$0.isWhitespace && !"([{“‘\"'-—/@#".contains($0) } ?? false
+        let needsSpace = swipedWord != nil || isAfterWord && !hasAddedSpace
+        let nextWords = vocabulary.predictNextWords(after: straighten(textBeforeCursor) + (needsSpace ? " " : ""))
+        let words = speller.readSwipe(path, expected: nextWords)
+
+        guard !words.isEmpty else {
+            return
+        }
+
+        if needsSpace {
+            let isCapital = shift == .on
+            typeSpace(after: nil)
+            shift = isCapital && shift == .off ? .on : shift
+        }
+
+        lastSpace = nil
+        var texts: [String] = []
+
+        for text in words.map({ smarten(applyCapital(to: $0)) }) where !texts.contains(text) {
+            texts.append(text)
+        }
+
+        if shift == .on && !isShiftHeld {
+            shift = .off
+        }
+
+        insert(texts[0])
+        swipedWord = texts[0]
+        suggestions = texts.dropFirst().prefix(3).map { Suggestion(text: $0, kind: .other) }
     }
 
     /// Types what was chosen from the menu of a key, such as a straight quotation mark.
@@ -239,6 +282,7 @@ final class Typing {
         seenBox = box
         correction = nil
         hasAddedSpace = false
+        swipedWord = nil
 
         if shift != .locked && !isShiftHeld {
             shift = needsCapital(after: textBeforeCursor) ? .on : .off
@@ -323,6 +367,11 @@ final class Typing {
             text = makeSmart(text)
         }
 
+        // The next word, as the finger left the keys after the last one.
+        if swipedWord != nil, character.first!.isLetter {
+            insert(" ")
+        }
+
         if shift == .on && !isShiftHeld {
             shift = .off
         }
@@ -389,6 +438,9 @@ final class Typing {
             deleteBackward(count: correction.insertedText.count)
             speller.ignore(straighten(correction.typedWord))
             insert(correction.typedWord)
+        } else if let swipedWord {
+            deleteBackward(count: swipedWord.count)
+            readDocument()
         } else {
             deleteBackward(count: 1)
             readDocument()
@@ -408,22 +460,27 @@ final class Typing {
     }
 
     private func insert(_ text: String) {
+        swipedWord = nil
         document?.insertText(text)
         readDocument()
     }
 
     private func deleteBackward(count: Int) {
+        swipedWord = nil
+
         for _ in 0..<count {
             document?.deleteBackward()
         }
     }
 
     private func replaceWord(with text: String) {
+        let word = swipedWord ?? findWord()
+
         if document?.selectedText?.isEmpty == false {
             deleteBackward(count: 1)
         }
 
-        deleteBackward(count: findWord()?.count ?? 0)
+        deleteBackward(count: word?.count ?? 0)
         document?.insertText(text)
     }
 

@@ -13,6 +13,7 @@ nonisolated struct KeyboardLink: Sendable {
         case cancel
         case tryAgain
         case textReceived
+        case fullAccessMissing
     }
 
     struct Status: Codable, Equatable {
@@ -73,21 +74,32 @@ nonisolated struct KeyboardLink: Sendable {
         write(context, to: "context.json")
     }
 
-    /// Whether the keyboard is turned on in Settings. Apple does not document this list, so
-    /// without it the app relies on the keyboard having been open.
+    /// Whether the keyboard is turned on in Settings, and has been open with full access. iOS
+    /// does not tell an app about the access of its keyboard.
     var isKeyboardOn: Bool {
-        if let app = Bundle.main.bundleIdentifier,
-           let keyboards = UserDefaults.standard.stringArray(forKey: "AppleKeyboards") {
-            return keyboards.contains("\(app).keyboard")
-        }
-
-        return folder.map { FileManager.default.fileExists(atPath: $0.appending(path: "keyboard").path()) } ?? false
+        isKeyboardAdded != false && exists("full-access")
     }
 
-    func registerKeyboard() {
-        if let folder {
-            try? Data().write(to: folder.appending(path: "keyboard"))
+    /// Nil without the list of iOS, which Apple does not document.
+    var isKeyboardAdded: Bool? {
+        guard let app = Bundle.main.bundleIdentifier else {
+            return nil
         }
+
+        return UserDefaults.standard.stringArray(forKey: "AppleKeyboards")?.contains("\(app).keyboard")
+    }
+
+    func setFullAccess(_ hasFullAccess: Bool) {
+        mark("full-access", hasFullAccess)
+    }
+
+    /// Whether the keys vibrate. iOS does not tell whether those of its own keyboard do.
+    var isVibrating: Bool {
+        exists("vibrates")
+    }
+
+    func setVibrating(_ isVibrating: Bool) {
+        mark("vibrates", isVibrating)
     }
 
     /// Removes everything that was dictated or read around the cursor.
@@ -120,6 +132,18 @@ nonisolated struct KeyboardLink: Sendable {
         }
 
         return try? JSONDecoder().decode(Content.self, from: data)
+    }
+
+    private func exists(_ name: String) -> Bool {
+        folder.map { FileManager.default.fileExists(atPath: $0.appending(path: name).path()) } ?? false
+    }
+
+    private func mark(_ name: String, _ isOn: Bool) {
+        if !isOn {
+            remove(name)
+        } else if let folder {
+            try? Data().write(to: folder.appending(path: name))
+        }
     }
 
     private func remove(_ name: String) {

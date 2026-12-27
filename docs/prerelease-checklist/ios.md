@@ -6,7 +6,8 @@ Test the TestFlight build on a real iPhone.
 
 - [ ] Delete the app, install it from TestFlight and log in
 - [ ] Allow data processing and the microphone
-- [ ] Turn on the keyboard and Allow Full Access: the app notices it
+- [ ] Turn on the keyboard without Allow Full Access: the app asks for it
+- [ ] Turn on Allow Full Access and tap Try it: the app notices it
 
 ## Dictate in the app
 
@@ -26,7 +27,9 @@ Test the TestFlight build on a real iPhone.
 ## Type with the keyboard
 
 - [ ] Letters, numbers, symbols, shift, caps lock and delete
+- [ ] Swipe over the letters to write a word, a name and a few in a row
 - [ ] Suggestions, emoji and emoji search
+- [ ] Turn on Vibrate when typing: each key vibrates
 - [ ] Switch to another keyboard and back
 - [ ] Landscape, light mode and dark mode
 
@@ -41,8 +44,10 @@ Test the TestFlight build on a real iPhone.
 ## Settings
 
 - [ ] Custom knowledge: a name you add is spelled right
+- [ ] Custom knowledge from the Mac or the website shows up here
 - [ ] Import contacts
 - [ ] Edit the instructions: the next text follows them
+- [ ] Type at the end of long instructions: the text stays in view
 - [ ] Stop data processing: Yap asks again before the next dictation
 - [ ] Turn off Share usage statistics, dictate: nothing new in Telemetry
 

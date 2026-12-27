@@ -67,6 +67,8 @@
 			membershipExceptions = (
 				Account/LoginDemo.swift,
 				Account/LoginView.swift,
+				Contacts/AddressBook.swift,
+				Contacts/ContactsCard.swift,
 				Dictation/Cancel.wav,
 				Dictation/Chime.swift,
 				Dictation/Done.wav,
@@ -82,6 +84,7 @@
 				EmojiPicker.swift,
 				KeyLayout.swift,
 				Speller.swift,
+				SwipeDecoder.swift,
 				Typing.swift,
 				Vocabulary.swift,
 			);
@@ -481,7 +484,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.5.2;
+				MARKETING_VERSION = 1.6;
 				ONLY_ACTIVE_ARCH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
@@ -506,7 +509,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.5.2;
+				MARKETING_VERSION = 1.6;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -529,6 +532,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = "Yap Debug";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_LSUIElement = YES;
+				INFOPLIST_KEY_NSContactsUsageDescription = "Yap sends the names you choose with your recordings, to spell them right.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Yap records your voice while you hold the hotkey.";
 				PRODUCT_BUNDLE_IDENTIFIER = to.mre.yap.debug;
 			};
@@ -547,6 +551,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = Yap;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_LSUIElement = YES;
+				INFOPLIST_KEY_NSContactsUsageDescription = "Yap sends the names you choose with your recordings, to spell them right.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Yap records your voice while you hold the hotkey.";
 				PRODUCT_BUNDLE_IDENTIFIER = to.mre.yap;
 			};

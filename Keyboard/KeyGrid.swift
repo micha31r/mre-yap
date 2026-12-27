@@ -26,12 +26,22 @@ final class KeyGrid: UIView {
         var previousKeySet: KeySet?
         var isMovingCursor = false
         var menu: KeyMenu?
+
+        // Where the finger went, and whether it draws a word.
+        var path: [CGPoint] = []
+        var isSwipe = false
     }
+
+    // How far a finger moves before it draws a word, in key widths. Less is an imprecise tap, or
+    // after a tapped letter, a slide to the key next to it.
+    private static let shortestSwipe = 0.75
+    private static let shortestSwipeInsideWord = 1.3
 
     private let model: KeyboardModel
     private var cells: [KeyCell] = []
     private var caps: [KeyCap] = []
     private let bubble = KeyBubble()
+    private let trail = SwipeTrail()
 
     private var isPad: Bool {
         model.typing.keySet == .numberPad || model.typing.keySet == .decimalPad
@@ -78,7 +88,8 @@ final class KeyGrid: UIView {
         }
 
         for (cell, cap) in zip(cells, caps) {
-            cap.show(model, isPressed: cell == press?.cell, isBlank: press?.isMovingCursor == true)
+            let isPressed = cell == press?.cell && press?.isSwipe == false
+            cap.show(model, isPressed: isPressed, isBlank: press?.isMovingCursor == true)
         }
 
         showBubble()
@@ -112,8 +123,13 @@ final class KeyGrid: UIView {
         }
 
         let point = press.touch.location(in: self)
+        press.path += (event?.coalescedTouches(for: press.touch) ?? [press.touch]).map { $0.location(in: self) }
+        press.isSwipe = press.isSwipe || isSwipe(press)
 
-        if let menu = press.menu {
+        if press.isSwipe {
+            hold?.cancel()
+            trail.show(press.path, in: self)
+        } else if let menu = press.menu {
             menu.select(at: point.x)
         } else if press.isMovingCursor {
             let characterCount = Int((point.x - press.x) / 9)
@@ -158,6 +174,18 @@ final class KeyGrid: UIView {
         return isPad && cell?.frame.insetBy(dx: -8, dy: -8).contains(point) != true ? nil : cell
     }
 
+    private func isSwipe(_ press: Press) -> Bool {
+        guard case .character(let character) = press.path.first.flatMap(findCell)?.key, character.first!.isLetter,
+              press.previousKeySet == nil, press.menu == nil, model.emoji.query == nil, model.typing.canSwipe else {
+            return false
+        }
+
+        let path = press.path.map { KeyLayout.measureInKeys($0, in: bounds.size) }
+
+        return SwipeDecoder.measure([path[0], path.last!]) >= Self.shortestSwipe
+            && (!model.typing.isInsideWord || SwipeDecoder.measure(path) >= Self.shortestSwipeInsideWord)
+    }
+
     private func canSlide(from key: Key, to other: Key) -> Bool {
         guard case .character = other else {
             return false
@@ -178,8 +206,8 @@ final class KeyGrid: UIView {
         }
 
         let key = cell.key
-        UIDevice.current.playInputClick()
-        press = Press(touch: touch, cell: cell, x: point.x)
+        model.click()
+        press = Press(touch: touch, cell: cell, x: point.x, path: [point])
         setNeedsLayout()
 
         switch key {
@@ -251,6 +279,11 @@ final class KeyGrid: UIView {
 
         cancelPress()
 
+        if press.isSwipe {
+            model.typing.swipe(press.path.map { KeyLayout.measureInKeys($0, in: bounds.size) })
+            return
+        }
+
         if let menu = press.menu {
             model.typing.typeExactly(menu.selected)
             return
@@ -274,6 +307,7 @@ final class KeyGrid: UIView {
 
     private func cancelPress() {
         press?.menu?.removeFromSuperview()
+        trail.hide()
         press = nil
         hold?.cancel()
         setNeedsLayout()
@@ -287,7 +321,7 @@ final class KeyGrid: UIView {
     }
 
     private func showBubble() {
-        guard let press, case .character = press.cell.key, press.menu == nil, !isPad,
+        guard let press, case .character = press.cell.key, press.menu == nil, !press.isSwipe, !isPad,
               let index = cells.firstIndex(of: press.cell) else {
             bubble.removeFromSuperview()
             return
@@ -412,6 +446,61 @@ private final class KeyCap: UILabel {
         let image = UIImage(systemName: icon, withConfiguration: UIImage.SymbolConfiguration(pointSize: 18))
         attributedText = NSAttributedString(attachment: NSTextAttachment(image: image!))
         accessibilityLabel = name
+    }
+}
+
+
+/// The end of the line that a finger draws.
+private final class SwipeTrail: UIView {
+    // About a quarter of a second.
+    private static let pointCount = 30
+
+    override class var layerClass: AnyClass {
+        CAShapeLayer.self
+    }
+
+    init() {
+        super.init(frame: .zero)
+        isUserInteractionEnabled = false
+        let layer = layer as! CAShapeLayer
+        layer.fillColor = nil
+        layer.lineWidth = 7
+        layer.lineCap = .round
+        layer.lineJoin = .round
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) is not used")
+    }
+
+    func show(_ path: [CGPoint], in grid: UIView) {
+        if superview == nil {
+            grid.addSubview(self)
+        }
+
+        let line = UIBezierPath()
+        line.move(to: path.suffix(Self.pointCount).first!)
+        path.suffix(Self.pointCount).dropFirst().forEach(line.addLine)
+        let layer = layer as! CAShapeLayer
+        layer.strokeColor = UIColor(Color.brand).withAlphaComponent(0.7).resolvedColor(with: traitCollection).cgColor
+        layer.path = line.cgPath
+        self.layer.removeAllAnimations()
+        alpha = 1
+    }
+
+    func hide() {
+        guard superview != nil else {
+            return
+        }
+
+        UIView.animate(withDuration: 0.2) {
+            self.alpha = 0
+        } completion: { isDone in
+            if isDone {
+                self.removeFromSuperview()
+            }
+        }
     }
 }
 

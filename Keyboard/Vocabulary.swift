@@ -13,6 +13,8 @@ nonisolated struct Vocabulary: Sendable {
     private var words: [Word] = []
     private var commonWords: Set<String> = []
 
+    private(set) var swipes = SwipeDecoder(words: [])
+
     // By a word, or by two with a space between them. "^" is the start of a sentence.
     private var followers: [String: [String]] = [:]
 
@@ -38,6 +40,7 @@ nonisolated struct Vocabulary: Sendable {
         }
 
         commonWords = Set(words.prefix(500).map(\.text))
+        swipes = SwipeDecoder(words: words.map(\.text))
     }
 
     func isCommon(_ word: String) -> Bool {

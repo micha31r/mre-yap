@@ -18,6 +18,9 @@ final class KeyboardModel {
 
     private let link = KeyboardLink()
 
+    @ObservationIgnored private var isVibrating = false
+    @ObservationIgnored private let vibration = UIImpactFeedbackGenerator(style: .light)
+
     // The text box that the person has finished talking in. The text goes straight into it.
     @ObservationIgnored private var expectingBox: UUID?
 
@@ -38,8 +41,13 @@ final class KeyboardModel {
             typing.press(.keys(.letters))
         }
 
+        isVibrating = link.isVibrating
+
         if hasFullAccess {
-            link.registerKeyboard()
+            link.setFullAccess(true)
+        } else {
+            // It cannot open the folder, so the app has to do this.
+            link.send(.fullAccessMissing)
         }
 
         readStatus()
@@ -122,10 +130,19 @@ final class KeyboardModel {
         }
     }
 
+    /// What a key does under the finger, as far as it is on.
+    func click() {
+        UIDevice.current.playInputClick()
+
+        if isVibrating {
+            vibration.impactOccurred()
+        }
+    }
+
     /// Writes an emoji, or the given skin tone of it.
     func pick(_ emoji: Emoji, as tone: String? = nil) {
         let text = tone ?? self.emoji.applyTone(to: emoji)
-        UIDevice.current.playInputClick()
+        click()
         typing.insertEmoji(text)
         self.emoji.remember(text, of: emoji)
     }

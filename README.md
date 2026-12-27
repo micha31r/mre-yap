@@ -70,8 +70,8 @@ two permissions:
 ### On an iPhone
 
 Record in the app, or use the Yap keyboard in any other app. It types like the
-English keyboard of iOS, with emoji, and the button at its top right starts a
-dictation.
+English keyboard of iOS, with emoji and swiping from letter to letter, and the
+button at its top right starts a dictation.
 
 The last 100 texts stay on the phone until you clear them or log out. Swipe one
 right to copy or share it, and left to delete it. Swiping all the way copies or

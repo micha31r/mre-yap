@@ -4,21 +4,27 @@ import SwiftUI
 struct KeyboardView: View {
     static let barHeight: CGFloat = 61
     static let buttonHeight: CGFloat = 48
+    static let resultsHeight: CGFloat = 48
 
     let model: KeyboardModel
 
     var body: some View {
         ZStack(alignment: .top) {
             if isTyping {
-                bar
-                Group {
+                VStack(spacing: 0) {
+                    bar
+
+                    if model.emoji.query != nil {
+                        EmojiResults(model: model)
+                            .frame(height: Self.resultsHeight)
+                    }
+
                     if model.typing.keySet == .emoji && model.emoji.query == nil {
                         EmojiBoard(model: model)
                     } else {
                         Keys(model: model)
                     }
                 }
-                .padding(.top, Self.barHeight)
             } else {
                 dictation
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -59,12 +65,8 @@ struct KeyboardView: View {
     private var bar: some View {
         HStack(spacing: 8) {
             Group {
-                if let message {
-                    Text(message)
-                        .font(.callout)
-                        .minimumScaleFactor(0.7)
-                } else if let query = model.emoji.query {
-                    EmojiSearch(model: model, query: query)
+                if let query = model.emoji.query {
+                    EmojiSearch(query: query)
                 } else if model.typing.keySet == .emoji {
                     Button(action: model.emoji.startSearch) {
                         Label("Search emoji", systemImage: "magnifyingglass")
@@ -76,6 +78,10 @@ struct KeyboardView: View {
                             .contentShape(.capsule)
                     }
                     .buttonStyle(.plain)
+                } else if let message {
+                    Text(message)
+                        .font(.callout)
+                        .minimumScaleFactor(0.7)
                 } else {
                     SuggestionRow(typing: model.typing)
                 }
@@ -228,38 +234,42 @@ private struct SuggestionRow: View {
 }
 
 
-/// What is searched, and the emoji that fit.
 private struct EmojiSearch: View {
-    let model: KeyboardModel
     let query: String
 
     var body: some View {
-        HStack(spacing: 8) {
-            HStack(spacing: 6) {
-                Image(systemName: "magnifyingglass")
-                    .foregroundStyle(Color.faded)
-                Text(query.isEmpty ? "Search" : query)
-                    .foregroundStyle(query.isEmpty ? Color.faded : Color.ink)
-                    .truncationMode(.head)
-            }
-            .padding(.horizontal, 14)
-            .frame(width: 136, height: 44, alignment: .leading)
-            .background(Color.key.opacity(0.5), in: .capsule)
-            ScrollView(.horizontal) {
-                HStack(spacing: 0) {
-                    ForEach(model.emoji.results, id: \.text) { emoji in
-                        Button(model.emoji.applyTone(to: emoji)) {
-                            model.pick(emoji)
-                        }
-                        .font(.system(size: 30))
-                        .frame(width: 44, height: 44)
+        HStack(spacing: 6) {
+            Image(systemName: "magnifyingglass")
+                .foregroundStyle(Color.faded)
+            Text(query.isEmpty ? "Search emoji" : query)
+                .foregroundStyle(query.isEmpty ? Color.faded : Color.ink)
+                .truncationMode(.head)
+        }
+        .padding(.horizontal, 14)
+        .frame(maxWidth: .infinity, maxHeight: 44, alignment: .leading)
+        .background(Color.key.opacity(0.5), in: .capsule)
+    }
+}
+
+
+private struct EmojiResults: View {
+    let model: KeyboardModel
+
+    var body: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 0) {
+                ForEach(model.emoji.results, id: \.text) { emoji in
+                    Button(model.emoji.applyTone(to: emoji)) {
+                        model.pick(emoji)
                     }
+                    .font(.system(size: 30))
+                    .frame(width: 46, height: 44)
                 }
             }
-            .buttonStyle(.plain)
-            .scrollIndicators(.hidden)
-            .scrollEdgeEffectHidden()
-            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 7)
         }
+        .buttonStyle(.plain)
+        .scrollIndicators(.hidden)
+        .scrollEdgeEffectHidden()
     }
 }

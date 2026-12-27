@@ -6,6 +6,7 @@ struct KeyboardPage: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
     @State private var isOn = KeyboardLink().isKeyboardOn
+    @State private var isAdded = KeyboardLink().isKeyboardAdded == true
     @State private var isTrying = false
 
     var body: some View {
@@ -24,6 +25,9 @@ struct KeyboardPage: View {
             if isOn {
                 Label("Yap’s keyboard is on", systemImage: "checkmark.circle.fill")
                     .fontWeight(.medium)
+                    .card()
+            } else if isAdded {
+                Text("Turn on Allow Full Access, then tap Try it.")
                     .card()
             }
             VStack(spacing: 8) {
@@ -52,9 +56,15 @@ struct KeyboardPage: View {
         }
         .onChange(of: scenePhase) {
             if scenePhase == .active {
-                isOn = KeyboardLink().isKeyboardOn
+                look()
             }
         }
+        .onChange(of: isTrying, look)
+    }
+
+    private func look() {
+        isOn = KeyboardLink().isKeyboardOn
+        isAdded = KeyboardLink().isKeyboardAdded == true
     }
 }
 

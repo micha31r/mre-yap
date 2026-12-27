@@ -108,6 +108,11 @@ struct HomePage: View {
                 isKeyboardOn = KeyboardLink().isKeyboardOn
             }
         }
+        .onChange(of: isShowingKeyboard || isShowingSettings) {
+            // The person may have turned the keyboard on.
+            isKeyboardOn = KeyboardLink().isKeyboardOn
+            model.dictation.getReady()
+        }
         .onChange(of: isReturningToKeyboard) {
             // An open sheet hides the page above. When Yap is already active, the person is
             // trying the keyboard in that sheet.

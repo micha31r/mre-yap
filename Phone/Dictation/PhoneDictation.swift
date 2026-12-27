@@ -92,6 +92,10 @@ final class PhoneDictation {
         system.link.observe(.statusWanted) { [weak self] in
             self?.answerKeyboard()
         }
+        system.link.observe(.fullAccessMissing) { [weak self] in
+            system.link.setFullAccess(false)
+            self?.getReady()
+        }
     }
 
     /// Keeps the microphone open for the keyboard, which can then start a dictation without
