@@ -33,7 +33,7 @@ def transcribe_audio(
     audio: Annotated[bytes, File()],
     background_tasks: BackgroundTasks,
     vocabulary: Annotated[Vocabulary, Form()] = [],
-    share_statistics: bool = True,
+    share_statistics: bool = False,
 ) -> Transcription:
     limits = usage.read_daily_limits()
 
@@ -67,7 +67,7 @@ def correct(
     request: CorrectRequest,
     account_id: UserAccountId,
     background_tasks: BackgroundTasks,
-    share_statistics: bool = True,
+    share_statistics: bool = False,
 ) -> CorrectedText:
     spoken_transcripts = [transcript for transcript in request.transcripts if transcript]
 

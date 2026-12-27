@@ -27,6 +27,8 @@ def transcribe(audio: bytes, vocabulary: list[str]) -> Transcript:
         keyterm=_select_first_terms(vocabulary),
         # Keeps the audio out of Deepgram's model training.
         mip_opt_out=True,
+        # Keeps the names and terms out of Deepgram's usage records.
+        redact_usage=True,
     )
 
     # The other response type is only for requests with a callback address.

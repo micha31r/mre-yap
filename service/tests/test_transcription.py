@@ -37,6 +37,7 @@ def test_audio_is_transcribed_with_the_vocabulary(client, session_token, deepgra
     assert deepgram.request["request"] == b"recording"
     assert deepgram.request["keyterm"] == ["John", "Nguyễn"]
     assert deepgram.request["mip_opt_out"] is True
+    assert deepgram.request["redact_usage"] is True
 
 
 def test_transcripts_are_corrected_together_with_the_context(client, session_token, llm):
@@ -246,9 +247,14 @@ def test_the_admin_sets_the_default_and_users_can_replace_it(client, llm):
     assert client.send("PUT", "/v1/instructions", alice_token, json=too_long).status_code == 422
 
 
+def dictate(client, session_token, query):
+    audio = {"audio": b"recording"}
+    client.send("POST", f"/v1/transcribe{query}", session_token, files=audio)
+    client.send("POST", f"/v1/correct{query}", session_token, json={"transcripts": ["hello"]})
+
+
 def test_usage_is_recorded_in_telemetry(client, session_token, deepgram, llm, telemetry):
-    client.transcribe(session_token)
-    client.correct(session_token, ["hello"])
+    dictate(client, session_token, "?share_statistics=true")
 
     url, headers, item = telemetry[0]
     assert url == "https://telemetry.example.com/v1/items"
@@ -264,26 +270,25 @@ def test_nothing_is_recorded_without_a_telemetry_service(
     client,
     session_token,
     deepgram,
+    llm,
     telemetry,
     monkeypatch,
 ):
     monkeypatch.delenv("TELEMETRY_URL")
-    client.transcribe(session_token)
+    dictate(client, session_token, "?share_statistics=true")
     assert telemetry == []
 
 
+@pytest.mark.parametrize("query", ["", "?share_statistics=false"])
 def test_a_person_can_keep_their_usage_out_of_telemetry(
+    query,
     client,
     session_token,
     deepgram,
     llm,
     telemetry,
 ):
-    query = "?share_statistics=false"
-    audio = {"audio": b"recording"}
-    client.send("POST", f"/v1/transcribe{query}", session_token, files=audio)
-    client.send("POST", f"/v1/correct{query}", session_token, json={"transcripts": ["hello"]})
-
+    dictate(client, session_token, query)
     assert telemetry == []
 
     # The daily limit still applies.
@@ -334,14 +339,19 @@ def test_app_events_need_an_account(client, telemetry):
 def test_a_telemetry_failure_does_not_fail_the_request(
     client,
     session_token,
-    deepgram,
     monkeypatch,
 ):
+    is_called = False
+
     def fail(url, json, headers, timeout):
+        nonlocal is_called
+        is_called = True
         raise httpx.ConnectError("Telemetry is down.")
 
     monkeypatch.setattr(metrics.httpx, "post", fail)
     monkeypatch.setenv("TELEMETRY_URL", "https://telemetry.example.com")
     monkeypatch.setenv("TELEMETRY_SERVICE_KEY", "telemetry key")
-    assert client.transcribe(session_token).status_code == 200
+    response = client.send("POST", "/v1/app_events", session_token, json=FINISHED_DICTATION)
+    assert response.status_code == 204
+    assert is_called
 

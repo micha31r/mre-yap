@@ -278,6 +278,43 @@ struct PhoneDictationTests {
         #expect(!recorder.isOpen)
     }
 
+    @Test func withdrawingStopsADictation() async throws {
+        let server = makeServer()
+        let preferences = Preferences(defaults: try #require(UserDefaults(suiteName: UUID().uuidString)))
+        let dictation = makeDictation(session: server.makeSession(), preferences: preferences)
+        dictation.start()
+        try await waitUntil { recorder.isOpen }
+
+        preferences.signedVersion = nil
+        dictation.followAgreement()
+        #expect(dictation.phase == .idle)
+        #expect(!recorder.isOpen)
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(server.countRequests(to: "/v1/transcribe") == 0)
+    }
+
+    @Test func aFailedDictationStaysDuringALogin() async throws {
+        let server = makeServer(transcription: { .init(status: 401, body: "{}") })
+        let session = server.makeSession()
+        let preferences = Preferences(defaults: try #require(UserDefaults(suiteName: UUID().uuidString)))
+        let dictation = makeDictation(session: session, preferences: preferences)
+        dictation.start()
+        dictation.finish()
+        let failed = PhoneDictation.Phase.failed("Log in to start dictating.", .tryAgain)
+        try await waitUntil { dictation.phase == failed && !session.isLoggedIn }
+
+        preferences.signedVersion = nil
+        dictation.followAgreement()
+        dictation.tryAgain()
+        #expect(dictation.phase == failed)
+
+        preferences.signedVersion = DataAgreement.version
+        dictation.followAgreement()
+        dictation.tryAgain()
+        #expect(dictation.phase == .working)
+        try await waitUntil { dictation.phase == failed }
+    }
+
     private func makeDictation(
         server: FakeServer,
         hasMicrophone: Bool = true,
@@ -296,9 +333,9 @@ struct PhoneDictationTests {
         session: Session,
         hasMicrophone: Bool = true,
         isKeyboardOn: Bool = false,
-        allowsDataProcessing: Bool = true
+        allowsDataProcessing: Bool = true,
+        preferences: Preferences = Preferences(defaults: UserDefaults(suiteName: UUID().uuidString)!)
     ) -> PhoneDictation {
-        let preferences = Preferences(defaults: UserDefaults(suiteName: UUID().uuidString)!)
         preferences.signedVersion = allowsDataProcessing ? DataAgreement.version : "2020-01-01"
 
         return PhoneDictation(

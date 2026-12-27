@@ -148,11 +148,12 @@ struct ServiceTests {
     @Test func nothingIsSentWithoutTheStatistics() async throws {
         let server = FakeServer { _ in .init(body: #"{"transcript": "hi", "text": "hi"}"#) }
         let preferences = makePreferences()
-        preferences.sharesStatistics = false
         let session = server.makeSession()
-        UsageStatistics(session: session, preferences: preferences).record(AppEvent(name: .opened))
-
         let dictation = Dictation(session: session, preferences: preferences)
+
+        // Also in the middle of a dictation.
+        preferences.sharesStatistics = false
+        UsageStatistics(session: session, preferences: preferences).record(AppEvent(name: .opened))
         dictation.add(Data("sound".utf8))
         _ = try await dictation.correct(try await dictation.readTranscripts(), in: CorrectionContext())
 

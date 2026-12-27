@@ -104,6 +104,16 @@ final class PhoneDictation {
         }
     }
 
+    /// Ends a dictation when the person withdraws the agreement. Yap also forgets it during a
+    /// login, which keeps a failed dictation.
+    func followAgreement() {
+        if session.isLoggedIn && !preferences.allowsDataProcessing {
+            cancel()
+        } else {
+            getReady()
+        }
+    }
+
     func start(forKeyboard: Bool = false) {
         if isBusy {
             return
@@ -162,7 +172,7 @@ final class PhoneDictation {
     }
 
     func tryAgain() {
-        guard case .failed(_, .tryAgain) = phase, let dictation else {
+        guard case .failed(_, .tryAgain) = phase, let dictation, preferences.allowsDataProcessing else {
             return
         }
 

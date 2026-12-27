@@ -83,7 +83,7 @@ private struct MainView: View {
             }
         }
         .onChange(of: model.preferences.allowsDataProcessing) {
-            model.dictation.getReady()
+            model.dictation.followAgreement()
         }
         .task(id: model.session.token) {
             model.dictation.getReady()
