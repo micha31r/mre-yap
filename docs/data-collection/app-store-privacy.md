@@ -20,7 +20,7 @@ Tick these purposes, and no others:
 | Performance Data      | Yes               | Yes       |
 | User ID               | Yes               | Yes       |
 | Coarse Location       |                   | Yes       |
-| Product Interaction   |                   | Yes       |
+| Product Interaction   | Yes               | Yes       |
 
 For every type:
 
@@ -45,6 +45,7 @@ For every type:
   counts people by its hash.
 - Coarse Location: the country.
 - Product Interaction: opening the app, and how a dictation started and ended.
+  It also shows when dictations fail, which Apple counts as App Functionality.
 
 ## Why all of it is linked
 
