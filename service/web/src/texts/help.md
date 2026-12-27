@@ -15,8 +15,8 @@ Yap. It needs this to notice the hotkey and to paste the text.
 
 ## Talk without holding the key
 
-On a Mac, press the hotkey twice. Press it again to finish, or click the X to
-cancel. You can choose another hotkey in the settings.
+On a Mac, press the hotkey twice. Press it again to finish. Press Esc or click
+the X to cancel. You can choose another hotkey in the settings.
 
 ## Move the small bar on your Mac
 

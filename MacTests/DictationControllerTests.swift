@@ -178,12 +178,12 @@ struct DictationControllerTests {
         try await waitUntil { mac.pastedTexts.count == 2 }
     }
 
-    @Test func aHandsFreeDictationCanBeCancelled() async throws {
+    @Test func escapeCancelsAHandsFreeDictation() async throws {
         let server = makeServer()
         let controller = mac.makeController(session: server.makeSession())
         startHandsFree(with: controller)
         try await Task.sleep(for: .milliseconds(350))
-        controller.cancel()
+        controller.handle(.cancelled)
 
         #expect(controller.phase == .idle)
         try await Task.sleep(for: .milliseconds(400))
