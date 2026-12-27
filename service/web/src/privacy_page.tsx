@@ -8,6 +8,9 @@ const COLLECTED = `
 - when you dictate, your voice recordings and transcripts, the text around your cursor and the
   name of the app you are using
 - the instructions, names and knowledge you add, including names from your contacts
+- statistics about how you use our apps: when you open them and dictate, how long it takes, any
+  errors, the version of the app, your device and its system, and your country, which we work out
+  from your IP address
 - how much you use Yap, a record of your consent, and technical information such as your IP
   address.
 `;
@@ -24,13 +27,16 @@ const RECIPIENT_DETAILS = `
 Deepgram, Anthropic and our service providers are likely to be located in the United States.
 
 You can withdraw your permission to send your data to Deepgram and Anthropic at any time, by
-stopping data processing in the settings.
+stopping data processing in the settings of the iPhone app, or by no longer dictating with Yap.
 `;
 
 const RETENTION = `
 We do not keep your recordings or transcripts on our server. We keep your account, instructions
 and daily usage until you delete your account, which you can do in the settings of the website or
-the iPhone app. Statistics about each dictation are deleted after 90 days.
+the iPhone app.
+
+Statistics about how you use Yap never include what you say or your email address, and are
+deleted after 90 days. You can turn them off in the settings.
 `;
 
 export function PrivacyPage() {
@@ -42,7 +48,7 @@ export function PrivacyPage() {
       updatedOn="27 December 2026"
       collected={COLLECTED}
       sources="via our website <https://yap.mre.to>, via our apps for Mac and iPhone"
-      secondaryPurposes="usage limits and statistics"
+      secondaryPurposes="usage limits, statistics and improving our apps"
       sensitive="What you dictate may include Sensitive information."
       aboutOthers="when someone who uses Yap adds names from their contacts"
       recipients={RECIPIENTS}

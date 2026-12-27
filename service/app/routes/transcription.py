@@ -33,6 +33,7 @@ def transcribe_audio(
     audio: Annotated[bytes, File()],
     background_tasks: BackgroundTasks,
     vocabulary: Annotated[Vocabulary, Form()] = [],
+    share_statistics: bool = True,
 ) -> Transcription:
     limits = usage.read_daily_limits()
 
@@ -54,8 +55,10 @@ def transcribe_audio(
     with connect_to_database() as connection:
         usage.add_audio_seconds(connection, account_id, transcript.seconds)
 
-    tags = {"seconds": transcript.seconds}
-    background_tasks.add_task(record_metric, "audio.transcribed", account_id, tags)
+    if share_statistics:
+        tags = {"seconds": transcript.seconds}
+        background_tasks.add_task(record_metric, "audio.transcribed", account_id, tags)
+
     return Transcription(transcript=transcript.text)
 
 
@@ -64,6 +67,7 @@ def correct(
     request: CorrectRequest,
     account_id: UserAccountId,
     background_tasks: BackgroundTasks,
+    share_statistics: bool = True,
 ) -> CorrectedText:
     spoken_transcripts = [transcript for transcript in request.transcripts if transcript]
 
@@ -105,6 +109,8 @@ def correct(
         logger.exception("The LLM did not finish.")
         raise HTTPException(422, "The transcripts could not be corrected.")
 
-    tags = {"characters": characters}
-    background_tasks.add_task(record_metric, "transcripts.corrected", account_id, tags)
+    if share_statistics:
+        tags = {"characters": characters}
+        background_tasks.add_task(record_metric, "transcripts.corrected", account_id, tags)
+
     return CorrectedText(text=text)

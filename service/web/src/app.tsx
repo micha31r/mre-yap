@@ -5,13 +5,13 @@ import type { AppSection } from "mre-core/ui";
 import { useEffect, useState } from "react";
 
 import { AdminPage } from "./admin_page";
-import { PrivacySettings } from "./data_agreement";
 import { DownloadBanner } from "./download_banner";
 import { InstructionsPage } from "./instructions_page";
 import { TranscribePage } from "./transcribe_page";
 import { loadUsage } from "./transcription_api";
 import type { Usage } from "./transcription_api";
 import { UsageDonut, UsagePage, UsageTooltip } from "./usage_page";
+import { PrivacySettings } from "./usage_statistics";
 
 
 export function App() {

@@ -116,8 +116,9 @@ Each deployment takes its Deepgram and Anthropic keys from its own settings, so
 anyone can run their own copy with their own keys. Every user of a deployment
 uses that deployment's keys, so whoever runs it pays for the use.
 
-With `TELEMETRY_URL` and `TELEMETRY_SERVICE_KEY` set, the service records its
-use in one telemetry project, as listed in [telemetry](telemetry.md).
+With `TELEMETRY_URL` and `TELEMETRY_SERVICE_KEY` set, the service records how it
+and the apps are used in one telemetry project, as listed in
+[telemetry](telemetry.md).
 
 ## If something leaks
 

@@ -17,6 +17,7 @@ that the developer marked with `is_admin` in the database.
 | `GET /v1/instructions`       | A user   | Their own and the default        |
 | `PUT /v1/instructions`       | A user   | Saves or clears them             |
 | `GET /v1/usage`              | A user   | Their usage and limits today     |
+| `POST /v1/app_events`        | A user   | Counts an event for telemetry    |
 | `GET /v1/admin/instructions` | An admin | Returns the default instructions |
 | `PUT /v1/admin/instructions` | An admin | Saves the default instructions   |
 
@@ -31,11 +32,15 @@ Bodies are JSON, except for `/v1/transcribe`, which takes a form.
 | `GET /v1/instructions`       | Nothing                  | Both           |
 | `PUT /v1/instructions`       | `instructions`           | Both           |
 | `GET /v1/usage`              | Nothing                  | The usage      |
+| `POST /v1/app_events`        | An event                 | Nothing        |
 | `GET /v1/admin/instructions` | Nothing                  | `instructions` |
 | `PUT /v1/admin/instructions` | `instructions`           | `instructions` |
 
-A successful request returns `200`. `transcript` and `text` are empty if nobody
-speaks.
+A successful request returns `200`, or `204` without a body. `transcript` and
+`text` are empty if nobody speaks.
+
+`/v1/transcribe` and `/v1/correct` add an item to [telemetry](telemetry.md),
+unless their address ends in `?share_statistics=false`.
 
 ## Transcribe
 
@@ -84,12 +89,12 @@ default. Only an admin can change the default.
 Usage is counted for each user, for the current day in UTC, and resets at
 midnight UTC.
 
-| Field                        | What it holds                             |
-| ---------------------------- | ----------------------------------------- |
-| `audio_minutes`              | Minutes of audio transcribed today        |
-| `audio_minutes_limit`        | The daily limit                           |
-| `corrected_characters`       | Characters the LLM read today             |
-| `corrected_characters_limit` | The daily limit                           |
+| Field                        | What it holds                      |
+| ---------------------------- | ---------------------------------- |
+| `audio_minutes`              | Minutes of audio transcribed today |
+| `audio_minutes_limit`        | The daily limit                    |
+| `corrected_characters`       | Characters the LLM read today      |
+| `corrected_characters_limit` | The daily limit                    |
 
 `/v1/transcribe` returns `429` once the audio limit is reached, and
 `/v1/correct` returns `429` when a request would go over the correction limit.
@@ -98,6 +103,19 @@ the LLM reads all of them. It counts after a `422` from the LLM too, but not
 after a `502`.
 A piece's length is only known once Deepgram has heard it, so the last piece of
 the day can take the audio past its limit.
+
+## App events
+
+| Field             | Type   | Rule                                            |
+| ----------------- | ------ | ----------------------------------------------- |
+| `name`            | text   | Required, one of [these items](telemetry.md)    |
+| `platform`        | text   | Required, `iphone` or `mac`                     |
+| `app_version`     | text   | Required, digits and dots                       |
+| `system_version`  | text   | Required, digits and dots                       |
+| `device`          | text   | Required, letters, digits, `_` and `,`          |
+| `source`          | text   | `button`, `keyboard`, `hotkey` or `hands_free`  |
+| `waiting_seconds` | number | 0 to 3,600                                      |
+| `problem`         | text   | One of those in `AppEvent`, in `app/schemas.py` |
 
 ## Vocabulary
 

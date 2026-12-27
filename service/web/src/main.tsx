@@ -5,7 +5,6 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 import { App } from "./app";
-import { DataAgreement } from "./data_agreement";
 import { HomePage } from "./home_page";
 import { PrivacyPage } from "./privacy_page";
 import { deleteRecentTexts } from "./recent_texts";
@@ -40,9 +39,7 @@ function Page() {
     default:
       return (
         <RequireAuth home={<HomePage />}>
-          <DataAgreement>
-            <App />
-          </DataAgreement>
+          <App />
         </RequireAuth>
       );
   }

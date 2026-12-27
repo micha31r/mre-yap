@@ -1,5 +1,7 @@
 import { ApiError, apiRequest } from "mre-core/auth";
 
+import { sharesStatistics } from "./usage_statistics";
+
 
 export type CorrectionContext = {
   app: string;
@@ -49,7 +51,8 @@ export function describeReset(): string {
 
 async function requestWithinLimit<Result>(path: string, body: unknown): Promise<Result> {
   try {
-    return await apiRequest<Result>("POST", path, body);
+    const address = `${path}?share_statistics=${sharesStatistics()}`;
+    return await apiRequest<Result>("POST", address, body);
   } catch (error) {
     if (error instanceof ApiError && error.status === 429) {
       throw new ApiError(429, `The daily limit is reached. ${describeReset()}.`);

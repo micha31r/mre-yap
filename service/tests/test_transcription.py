@@ -10,6 +10,17 @@ from app.services.correct_transcripts import BUILT_IN_INSTRUCTIONS
 from app.services.instructions import BUNDLED_INSTRUCTIONS
 
 
+FINISHED_DICTATION = {
+    "name": "dictation.finished",
+    "platform": "iphone",
+    "app_version": "1.5",
+    "system_version": "27.0.1",
+    "device": "iPhone18,1",
+    "source": "keyboard",
+    "waiting_seconds": 1.25,
+}
+
+
 def read_corrected_characters(client, session_token):
     return client.send("GET", "/v1/usage", session_token).json()["corrected_characters"]
 
@@ -235,31 +246,89 @@ def test_the_admin_sets_the_default_and_users_can_replace_it(client, llm):
     assert client.send("PUT", "/v1/instructions", alice_token, json=too_long).status_code == 422
 
 
-def test_usage_is_recorded_in_telemetry(client, session_token, deepgram, llm, monkeypatch):
-    sent_requests = []
-
-    def send_to_telemetry(url, json, headers, timeout):
-        sent_requests.append((url, json, headers))
-        return httpx.Response(201, request=httpx.Request("POST", url))
-
-    monkeypatch.setattr(metrics.httpx, "post", send_to_telemetry)
-    client.transcribe(session_token)
-    assert sent_requests == []
-
-    monkeypatch.setenv("TELEMETRY_URL", "https://telemetry.example.com/")
-    monkeypatch.setenv("TELEMETRY_SERVICE_KEY", "telemetry key")
+def test_usage_is_recorded_in_telemetry(client, session_token, deepgram, llm, telemetry):
     client.transcribe(session_token)
     client.correct(session_token, ["hello"])
 
-    url, body, headers = sent_requests[0]
+    url, headers, item = telemetry[0]
     assert url == "https://telemetry.example.com/v1/items"
     assert headers == {"Authorization": "Bearer telemetry key"}
-    assert body["items"][0]["name"] == "audio.transcribed"
-    assert body["items"][0]["tags"]["seconds"] == 30.0
-    assert body["items"][0]["tags"]["account"] == body["items"][0]["visitor"]
-    assert body["items"][0]["lifespan"] == 90
-    correction_tags = sent_requests[1][1]["items"][0]["tags"]
-    assert correction_tags["characters"] == 5 + 2 + len(BUNDLED_INSTRUCTIONS)
+    assert item["name"] == "audio.transcribed"
+    assert item["tags"] == {"seconds": 30.0}
+    assert item["lifespan"] == 90
+    characters = 5 + 2 + len(BUNDLED_INSTRUCTIONS)
+    assert telemetry[1][2]["tags"] == {"characters": characters}
+
+
+def test_nothing_is_recorded_without_a_telemetry_service(
+    client,
+    session_token,
+    deepgram,
+    telemetry,
+    monkeypatch,
+):
+    monkeypatch.delenv("TELEMETRY_URL")
+    client.transcribe(session_token)
+    assert telemetry == []
+
+
+def test_a_person_can_keep_their_usage_out_of_telemetry(
+    client,
+    session_token,
+    deepgram,
+    llm,
+    telemetry,
+):
+    query = "?share_statistics=false"
+    audio = {"audio": b"recording"}
+    client.send("POST", f"/v1/transcribe{query}", session_token, files=audio)
+    client.send("POST", f"/v1/correct{query}", session_token, json={"transcripts": ["hello"]})
+
+    assert telemetry == []
+
+    # The daily limit still applies.
+    usage = client.send("GET", "/v1/usage", session_token).json()
+    assert usage["audio_minutes"] == 0.5
+    assert usage["corrected_characters"] > 0
+
+
+def test_app_events_are_recorded_with_the_country(client, session_token, telemetry):
+    headers = {"Authorization": f"Bearer {session_token}", "X-Vercel-IP-Country": "AU"}
+    response = client.http.post("/v1/app_events", headers=headers, json=FINISHED_DICTATION)
+    assert response.status_code == 204
+
+    item = telemetry[0][2]
+    assert item["name"] == "dictation.finished"
+    assert item["tags"] == {
+        "platform": "iphone",
+        "app_version": "1.5",
+        "system_version": "27.0.1",
+        "device": "iPhone18,1",
+        "source": "keyboard",
+        "waiting_seconds": 1.25,
+        "country": "AU",
+    }
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"name": "text.typed"},
+        {"text": "Let's meet at three."},
+        {"device": "Michael's iPhone"},
+        {"problem": "I said something private"},
+    ],
+)
+def test_app_events_cannot_hold_anything_else(client, session_token, telemetry, change):
+    event = FINISHED_DICTATION | change
+    response = client.send("POST", "/v1/app_events", session_token, json=event)
+    assert response.status_code == 422
+    assert telemetry == []
+
+
+def test_app_events_need_an_account(client, telemetry):
+    assert client.send("POST", "/v1/app_events", json=FINISHED_DICTATION).status_code == 401
+    assert telemetry == []
 
 
 def test_a_telemetry_failure_does_not_fail_the_request(

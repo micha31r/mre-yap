@@ -74,12 +74,11 @@ Passkeys and logging in from the apps need it:
 In your fork, write your own address and services in these files in
 `service/web/src/`:
 
-| File                 | What it holds                               |
-| -------------------- | ------------------------------------------- |
-| `site.tsx`           | Your email address, and links               |
-| `privacy_page.tsx`   | What the privacy policy says about your app |
-| `data_agreement.tsx` | The companies that get the data             |
-| `texts/help.md`      | The help page                               |
+| File               | What it holds                               |
+| ------------------ | ------------------------------------------- |
+| `site.tsx`         | Your email address, and links               |
+| `privacy_page.tsx` | What the privacy policy says about your app |
+| `texts/help.md`    | The help page                               |
 
 ### 5. Sign up
 

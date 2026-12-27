@@ -1,4 +1,4 @@
-import json, os, psycopg, pytest
+import httpx, json, os, psycopg, pytest
 from importlib.resources import files
 from pathlib import Path
 from types import SimpleNamespace
@@ -13,6 +13,7 @@ from mre_auth.database import connect_to_database
 from psycopg.conninfo import make_conninfo
 
 from app.main import app
+from app.services import metrics
 
 
 SERVICE_FOLDER = Path(__file__).parent.parent
@@ -158,3 +159,20 @@ def llm(monkeypatch):
     monkeypatch.delenv("LLM_EFFORT", raising=False)
     monkeypatch.setattr(Messages, "create", fake.create)
     return fake
+
+
+@pytest.fixture
+def telemetry(monkeypatch):
+    """
+    Stand in for the telemetry service, and return the list of what it receives.
+    """
+    received = []
+
+    def receive(url, json, headers, timeout):
+        received.extend((url, headers, item) for item in json["items"])
+        return httpx.Response(201, request=httpx.Request("POST", url))
+
+    monkeypatch.setattr(metrics.httpx, "post", receive)
+    monkeypatch.setenv("TELEMETRY_URL", "https://telemetry.example.com/")
+    monkeypatch.setenv("TELEMETRY_SERVICE_KEY", "telemetry key")
+    return received

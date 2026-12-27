@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Literal
 
 from mre_auth.schemas import Text
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -13,6 +13,7 @@ ContextText = Annotated[str, Field(max_length=20_000)]
 VocabularyTerm = Annotated[str, Field(min_length=1, max_length=100)]
 Instructions = Annotated[Text, Field(max_length=10_000)]
 Vocabulary = Annotated[list[VocabularyTerm], Field(max_length=500)]
+VersionNumber = Annotated[str, Field(pattern=r"^[0-9.]{1,20}$")]
 
 
 class Context(BaseModel):
@@ -26,6 +27,44 @@ class Context(BaseModel):
     screen_text: ContextText = ""
     vocabulary: Vocabulary = []
     knowledge: ContextText = ""
+
+
+class AppEvent(BaseModel):
+    """
+    Something that happened in the Mac or iPhone app.
+    """
+
+    # Refuses anything else, so that no text of the person can end up in telemetry.
+    model_config = ConfigDict(extra="forbid")
+
+    name: Literal["app.opened", "dictation.finished", "dictation.cancelled", "dictation.failed"]
+    platform: Literal["iphone", "mac"]
+    app_version: VersionNumber
+    system_version: VersionNumber
+
+    # Such as "iPhone18,1".
+    device: Annotated[str, Field(pattern=r"^[A-Za-z0-9_,]{1,40}$")]
+
+    # How the dictation was started.
+    source: Literal["button", "keyboard", "hotkey", "hands_free"] | None = None
+
+    # From the end of the speech to the text.
+    waiting_seconds: Annotated[float, Field(ge=0, le=3600)] | None = None
+
+    # Why the dictation failed.
+    problem: (
+        Literal[
+            "logged_out",
+            "microphone_failed",
+            "no_microphone",
+            "no_permission",
+            "no_speech",
+            "other",
+            "refused",
+            "unavailable",
+        ]
+        | None
+    ) = None
 
 
 class Transcription(BaseModel):
