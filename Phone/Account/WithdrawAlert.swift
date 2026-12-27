@@ -24,7 +24,10 @@ private struct WithdrawAlert: ViewModifier {
                     Task { await withdraw() }
                 }
             } message: {
-                Text("Yap can’t turn speech into text without it.")
+                Text(
+                    "Yap can’t turn speech into text without third-party processors: Deepgram and Anthropic. "
+                        + "You can’t dictate until you allow it again."
+                )
             }
             .alert("The server cannot be reached", isPresented: $hasFailed) {
             } message: {

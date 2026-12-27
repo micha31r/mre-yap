@@ -48,7 +48,11 @@ struct MainView: View {
         case .transcribe:
             TranscribePage(model: model)
         case .instructions:
-            InstructionsPage(editor: model.instructionsEditor, preferences: model.preferences)
+            InstructionsPage(
+                editor: model.instructionsEditor,
+                preferences: model.preferences,
+                sync: model.accountStatus.knowledgeSync
+            )
         case .usage:
             UsagePage(accountStatus: model.accountStatus)
         case .settings:

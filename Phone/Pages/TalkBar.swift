@@ -68,7 +68,9 @@ struct TalkBar: View {
             .buttonStyle(.pill(.quiet))
             .accessibilityLabel("Clear history")
             .disabled(recentTexts.texts.isEmpty)
-            .confirmationDialog("Clear history?", isPresented: $isClearing) {
+            .alert("Clear history?", isPresented: $isClearing) {
+                Button("Cancel", role: .cancel) {
+                }
                 Button("Clear", role: .destructive, action: recentTexts.deleteAll)
             } message: {
                 Text("Your texts will be deleted from this iPhone.")

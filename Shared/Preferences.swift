@@ -85,6 +85,13 @@ final class Preferences {
         }
     }
 
+    // What the account's knowledge was when it last left or reached this device.
+    var syncedKnowledge: String {
+        didSet {
+            defaults.set(syncedKnowledge, forKey: "syncedKnowledge")
+        }
+    }
+
     var contactNames: [String] {
         didSet {
             defaults.set(contactNames, forKey: "contactNames")
@@ -122,6 +129,7 @@ final class Preferences {
         theme = defaults.string(forKey: "theme").flatMap(AppTheme.init) ?? .system
         usesNearbyText = defaults.object(forKey: "usesNearbyText") as? Bool ?? true
         knowledge = defaults.string(forKey: "knowledge") ?? defaults.string(forKey: "vocabularyText") ?? ""
+        syncedKnowledge = defaults.string(forKey: "syncedKnowledge") ?? ""
         contactNames = defaults.stringArray(forKey: "contactNames") ?? []
         server = defaults.string(forKey: "server").flatMap(URL.init) ?? Self.defaultServer
     }
@@ -129,6 +137,7 @@ final class Preferences {
     func deletePersonalData() {
         accountID = nil
         knowledge = ""
+        syncedKnowledge = ""
         contactNames = []
 
         // Where an older version kept the knowledge.

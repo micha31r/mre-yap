@@ -74,6 +74,14 @@ nonisolated struct TranscriptionService: Sendable {
         try await send(makeRequest("PUT", "/v1/instructions", json: ["instructions": instructions]))
     }
 
+    func loadKnowledge() async throws -> Knowledge {
+        try await send(makeRequest("GET", "/v1/knowledge"))
+    }
+
+    func saveKnowledge(_ knowledge: String) async throws {
+        _ = try await sendForData(makeRequest("PUT", "/v1/knowledge", json: ["knowledge": knowledge]))
+    }
+
     /// Returns what the account has signed and not withdrawn.
     func loadAgreements() async throws -> [SignedAgreement] {
         try await send(makeRequest("GET", "/v1/agreements"))

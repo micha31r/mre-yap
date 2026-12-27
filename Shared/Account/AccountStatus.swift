@@ -9,12 +9,15 @@ final class AccountStatus {
     private(set) var usage: Usage?
     private(set) var errorMessage: String?
 
+    let knowledgeSync: KnowledgeSync
+
     private let session: Session
     private let personalData: PersonalData
 
     init(session: Session, personalData: PersonalData) {
         self.session = session
         self.personalData = personalData
+        knowledgeSync = KnowledgeSync(session: session, preferences: personalData.preferences)
     }
 
     func load() async {
@@ -41,6 +44,8 @@ final class AccountStatus {
             account = newAccount
             usage = newUsage
             errorMessage = nil
+            knowledgeSync.token = token
+            await knowledgeSync.sync()
         } catch is CancellationError {
             return
         } catch {

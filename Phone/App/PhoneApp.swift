@@ -35,6 +35,11 @@ final class PhoneModel {
             discardDictation: dictation.discard
         )
         accountStatus = AccountStatus(session: session, personalData: personalData)
+
+        // Brings changes from another device while only the keyboard is used.
+        KeyboardLink().observe(.start) { [accountStatus] in
+            Task { await accountStatus.load() }
+        }
     }
 
     var agreement: DataAgreement {

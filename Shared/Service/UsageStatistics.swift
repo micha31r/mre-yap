@@ -3,7 +3,7 @@ import Foundation
 
 /// Tells the service how the app is used, unless the person turned this off.
 struct UsageStatistics {
-    static let explanation = "When you dictate, your country, your device and errors. Never what you say."
+    static let explanation = "Helps improve Yap. Never includes your recordings or text."
 
     let session: Session
     let preferences: Preferences

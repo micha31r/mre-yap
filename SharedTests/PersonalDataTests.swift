@@ -63,6 +63,21 @@ struct PersonalDataTests {
         expectEverythingIsThere(accountID: "1")
     }
 
+    @Test func theKnowledgeOfOneAccountNeverReachesAnother() async {
+        let server = FakeServer { request in
+            switch request.path {
+            case "/v1/account": .init(body: #"{"id": "2", "email": "jo@example.com"}"#)
+            case "/v1/knowledge": .init(body: #"{"knowledge": "Hobart"}"#)
+            default: Self.usage
+            }
+        }
+        let personalData = makePersonalData(accountID: "1")
+        await AccountStatus(session: server.makeSession(), personalData: personalData).load()
+
+        #expect(personalData.preferences.knowledge == "Hobart")
+        #expect(!server.requests.contains { $0.body.contains("Nguyen") })
+    }
+
     @Test func aLateReplyForAnotherLoginDeletesNothing() async throws {
         let isWaiting = OSAllocatedUnfairLock(initialState: true)
         let server = FakeServer { request in
@@ -94,6 +109,7 @@ struct PersonalDataTests {
         let preferences = Preferences(defaults: defaults)
         preferences.accountID = accountID
         preferences.knowledge = "Nguyen"
+        preferences.syncedKnowledge = "Nguyen"
         preferences.contactNames = ["Kate Bell"]
         let recentTexts = RecentTexts(file: file)
         recentTexts.add(Dictation.Result(text: "Hi.", isCorrected: true))
@@ -114,6 +130,7 @@ struct PersonalDataTests {
     private func expectNothingIsLeft() {
         let preferences = Preferences(defaults: defaults)
         #expect(preferences.knowledge.isEmpty)
+        #expect(preferences.syncedKnowledge.isEmpty)
         #expect(preferences.contactNames.isEmpty)
         #expect(RecentTexts(file: file).texts.isEmpty)
         #expect(dictations.discardedCount == 1)

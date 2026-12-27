@@ -11,10 +11,18 @@ struct InstructionsCard: View {
 
             Group {
                 if editor.draft != nil {
-                    TextEditor(text: Binding(get: { editor.draft ?? "" }, set: { editor.draft = $0 }))
-                        .font(.body.monospaced())
-                        .editorLook()
-                        .accessibilityLabel("Instructions")
+                    LongTextEditor(
+                        text: Binding {
+                            editor.draft ?? ""
+                        } set: { draft in
+                            // The keyboard may still correct a word after saving.
+                            if editor.draft != nil {
+                                editor.draft = draft
+                            }
+                        },
+                        isMonospaced: true
+                    )
+                    .accessibilityLabel("Instructions")
                 } else {
                     ScrollView {
                         MarkdownText(markdown: editor.saved?.applied ?? "")
@@ -72,7 +80,9 @@ struct InstructionsButtons: View {
             }
         }
         .disabled(editor.isWorking)
-        .confirmationDialog("Reset to default?", isPresented: $isResetting) {
+        .alert("Reset to default?", isPresented: $isResetting) {
+            Button("Cancel", role: .cancel) {
+            }
             Button("Reset", role: .destructive) {
                 Task { await editor.reset() }
             }
@@ -85,14 +95,11 @@ struct InstructionsButtons: View {
 
 struct KnowledgeCard: View {
     @Bindable var preferences: Preferences
+    let sync: KnowledgeSync
 
     var body: some View {
-        TextEditor(text: $preferences.knowledge)
-            // Without a font, the Mac takes another one, with a small cursor.
-            .font(.body)
-            .autocorrectionDisabled()
+        LongTextEditor(text: $preferences.knowledge)
             .frame(maxHeight: .infinity)
-            .editorLook()
             .overlay(alignment: .topLeading) {
                 if preferences.knowledge.isEmpty {
                     Text("Names, terms and facts")
@@ -108,22 +115,12 @@ struct KnowledgeCard: View {
                 if preferences.knowledge.count > Preferences.longestKnowledge {
                     preferences.knowledge = String(preferences.knowledge.prefix(Preferences.longestKnowledge))
                 }
+
+                sync.syncSoon()
             }
-    }
-}
-
-
-private extension View {
-    /// Puts the text 16 points from the edges. TextEditor itself leaves a part of that.
-    func editorLook() -> some View {
-        #if os(macOS)
-        let ownHeight: CGFloat = 0
-        #else
-        let ownHeight: CGFloat = 8
-        #endif
-
-        return scrollContentBackground(.hidden)
-            .padding(.horizontal, 16 - 5)
-            .padding(.vertical, 16 - ownHeight)
+            .onAppear {
+                // Goes on when the person leaves the page.
+                Task { await sync.sync() }
+            }
     }
 }

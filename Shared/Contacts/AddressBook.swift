@@ -1,7 +1,7 @@
 import Contacts
 
 
-/// The names in this iPhone's contacts.
+/// The names in this device's contacts.
 nonisolated enum AddressBook {
     @concurrent
     static func readNames() async throws -> [String] {

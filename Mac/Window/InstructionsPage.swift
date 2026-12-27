@@ -4,6 +4,7 @@ import SwiftUI
 struct InstructionsPage: View {
     let editor: InstructionsEditor
     let preferences: Preferences
+    let sync: KnowledgeSync
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
@@ -11,7 +12,8 @@ struct InstructionsPage: View {
             Text("Custom knowledge")
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
-            KnowledgeCard(preferences: preferences)
+            ContactsCard(preferences: preferences)
+            KnowledgeCard(preferences: preferences, sync: sync)
                 .frame(height: 96)
         }
         .pageColumn()

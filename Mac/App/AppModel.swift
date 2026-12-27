@@ -56,12 +56,15 @@ final class AppModel {
         )
         widget.orderFrontRegardless()
 
-        controller.onPhaseChange = { [hotkeyMonitor] phase in
+        controller.onPhaseChange = { [hotkeyMonitor, accountStatus] phase in
             let isDictating = phase == .listening || phase == .working
             hotkeyMonitor.updateTracker { $0.isEscapeCaptured = isDictating }
 
             if phase == .listening {
                 widget.moveToActiveScreen()
+
+                // Brings changes from another device while the window stays closed.
+                Task { await accountStatus.load() }
             }
         }
 

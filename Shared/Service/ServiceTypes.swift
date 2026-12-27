@@ -46,6 +46,11 @@ nonisolated struct Instructions: Decodable {
 }
 
 
+nonisolated struct Knowledge: Decodable {
+    let knowledge: String
+}
+
+
 nonisolated struct CorrectionContext: Codable, Equatable, Sendable {
     var app = ""
     var textBeforeCursor = ""
