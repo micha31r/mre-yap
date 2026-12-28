@@ -91,8 +91,8 @@ page where a person allows data processing, and sends no event before that.
 When you change what is recorded, follow
 [this list](README.md#when-this-changes).
 
-Telemetry keeps the items, also after the account is deleted. Its ID is gone by
-then, so the hash no longer leads to anybody. An item that cannot be sent is
-lost.
+Telemetry keeps the items, also after the account is deleted. They are
+de-identified then, because the ID behind the hash is gone. An item that cannot
+be sent is lost.
 
 Nothing is recorded without `TELEMETRY_URL` and `TELEMETRY_SERVICE_KEY`.

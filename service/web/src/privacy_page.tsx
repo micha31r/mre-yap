@@ -35,9 +35,9 @@ We do not keep your recordings or transcripts on our server. We keep your accoun
 custom knowledge and daily usage until you delete your account, which you can do in the settings
 of the website or the iPhone app.
 
-Statistics about how you use Yap never include what you say or your email address. We keep them
-after you delete your account, but can then no longer link them to you. You can turn them off in
-the settings.
+Statistics about how you use Yap do not include what you say or your email address, and you can
+turn them off in the settings. After you delete your account, we keep them only in de-identified
+form.
 `;
 
 export function PrivacyPage() {

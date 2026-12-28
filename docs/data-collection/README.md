@@ -115,8 +115,8 @@ what goes wrong:
 | Log out                          | The device deletes texts and knowledge    |
 | Delete the account               | Everything stored with it is deleted      |
 
-Statistics stay after the account is deleted. Its ID is gone by then, so nobody
-can tell whose they were.
+Statistics stay after the account is deleted. They are de-identified then,
+because the ID behind their hash is gone.
 
 ## When this changes
 
