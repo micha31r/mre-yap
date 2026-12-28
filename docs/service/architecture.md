@@ -31,7 +31,9 @@ every request.
 
 1. The app cuts the recording into pieces and sends each one to
    `/v1/transcribe`.
-2. Deepgram writes down the words of that piece.
+2. Deepgram writes down the words of that piece, in English, Chinese or a mix of
+   both. If it takes them for another language, it hears the piece again,
+   limited to those two.
 3. The app sends all the transcripts and the context to `/v1/correct`.
 4. The LLM joins the transcripts and corrects them.
 
@@ -69,7 +71,8 @@ question in a recording comes back as a written question.
 
 The built-in instruction is short. It says what to do with the transcripts, and
 removes filler words and corrected slips unless a user's own instructions want
-every word. The admin's default is the real prompt, and
+every word. It also keeps the text in English or simplified Chinese unless they
+ask for another language. The admin's default is the real prompt, and
 `app/default_instructions.txt` is used until an admin saves their own. A user's
 own instructions replace the default completely, for every request they make.
 

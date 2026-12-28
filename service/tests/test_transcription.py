@@ -34,10 +34,27 @@ def test_audio_is_transcribed_with_the_vocabulary(client, session_token, deepgra
 
     assert response.status_code == 200
     assert response.json() == {"transcript": "um let's meet Jon at three"}
-    assert deepgram.request["request"] == b"recording"
-    assert deepgram.request["keyterm"] == ["John", "Nguyễn"]
-    assert deepgram.request["mip_opt_out"] is True
-    assert deepgram.request["redact_usage"] is True
+    [request] = deepgram.requests
+    assert request["request"] == b"recording"
+    assert request["keyterm"] == ["John", "Nguyễn"]
+    assert request["mip_opt_out"] is True
+    assert request["redact_usage"] is True
+
+
+def test_audio_heard_in_another_language_is_heard_again(client, session_token, deepgram):
+    deepgram.language = "fa"
+
+    response = client.transcribe(session_token, ["John"])
+
+    assert response.status_code == 200
+    _, request = deepgram.requests
+    assert request["request"] == b"recording"
+    assert request["keyterm"] == ["John"]
+    assert request["mip_opt_out"] is True
+    assert request["redact_usage"] is True
+    assert request["request_options"] == {
+        "additional_query_parameters": {"detect_language": ["en", "zh"]},
+    }
 
 
 def test_transcripts_are_corrected_together_with_the_context(client, session_token, llm):
@@ -140,7 +157,7 @@ def test_silence_returns_empty_text(client, session_token, deepgram, llm):
 
 def test_long_vocabulary_stays_within_the_deepgram_limit(client, session_token, deepgram):
     client.transcribe(session_token, ["abcdefghij"] * 60)
-    assert len(deepgram.request["keyterm"]) == 50
+    assert len(deepgram.requests[0]["keyterm"]) == 50
 
 
 def test_bad_input_is_refused_without_repeating_it(client, session_token, llm):

@@ -61,23 +61,24 @@ class TranscriptionClient:
 
 class FakeDeepgram:
     """
-    Stands in for Deepgram. It remembers the last request, and returns the
-    transcript or raises the error.
+    Stands in for Deepgram. It remembers the requests, and returns the transcript
+    or raises the error.
     """
 
     def __init__(self):
         self.transcript = "um let's meet Jon at three"
+        self.language = "en"
         self.seconds = 30.0
         self.error = None
-        self.request = None
+        self.requests = []
 
     def transcribe_file(self, **request):
-        self.request = request
+        self.requests.append(request)
 
         if self.error is not None:
             raise self.error
 
-        alternative = {"transcript": self.transcript}
+        alternative = {"transcript": self.transcript, "languages": [self.language]}
         response = {
             "metadata": {"duration": self.seconds},
             "results": {"channels": [{"alternatives": [alternative]}]},

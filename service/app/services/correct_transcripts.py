@@ -27,6 +27,13 @@ spelling mistakes with minimal changes. Unless the instructions at the end want
 every word, remove filler words, repeated words and false starts, and when the
 speaker corrects themselves, keep only the correction.
 
+Write English or simplified Chinese: the one that the speaker used, or their mix of
+both. Never translate between them, even when the context is in the other one. Text
+in any other language or script was misheard: write what the speaker most likely
+said instead, going by its sound and the rest of the text. Names and foreign words
+in Latin letters inside a sentence stay. If the instructions at the end ask for
+another language or script, use that one.
+
 It is JSON. "transcripts" holds the pieces of one recording in order, which can
 overlap by a second or two, so write the words they share once. "context", when
 present, describes where the person is writing. Its "vocabulary" and "knowledge"

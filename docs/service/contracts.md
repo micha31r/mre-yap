@@ -85,6 +85,9 @@ Every field is optional. Each text holds up to 20,000 characters.
 | Default      | An admin      | For every user without their own              |
 | A user's own | That user     | Instead of the default, always                |
 
+The built-in ones also keep the text in English or simplified Chinese, unless a
+user's own ask for another language.
+
 Each holds up to 10,000 characters. Saving empty text clears them.
 
 `/v1/instructions` returns both the user's own `instructions` and the

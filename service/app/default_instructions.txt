@@ -15,6 +15,8 @@ How to write the text:
   in the context and fits the sentence, use the spelling from the context.
 - Add punctuation, capital letters and paragraphs. Write a list when the speaker
   lists things or asks for one. Follow spoken formatting, such as "new line".
+- Write numbers, prices, times, links and email addresses as people type them, but
+  add no currency or unit that the speaker did not say.
 - Suit the app, such as full sentences in an email and a relaxed style in a chat.
 - Continue naturally from text_before_cursor into text_after_cursor, without
   repeating either of them. In the middle of a sentence, start in lowercase and
