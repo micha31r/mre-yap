@@ -61,6 +61,8 @@ struct LoginDemo: View {
             }
         }
         .clipShape(.rect(cornerRadius: Self.cornerRadius))
+        // Clipping only hides the rest of the backdrop, which would take the login button's clicks.
+        .allowsHitTesting(false)
         .dynamicTypeSize(.large)
         .accessibilityHidden(true)
         .task {
