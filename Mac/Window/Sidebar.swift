@@ -32,13 +32,17 @@ struct Sidebar: View {
 
             Spacer()
 
-            SidebarButton(title: "Usage", isCollapsed: isCollapsed, isOpen: model.page == .usage) {
+            SidebarButton(
+                title: "Usage",
+                tooltip: usageSummary,
+                isCollapsed: isCollapsed,
+                isOpen: model.page == .usage
+            ) {
                 UsageRing(usage: model.accountStatus.usage)
                     .frame(width: 15, height: 15)
             } action: {
                 model.page = .usage
             }
-            .help(usageSummary)
             AccountMenu(model: model, isCollapsed: isCollapsed)
         }
         .padding([.horizontal, .bottom], 8)
@@ -75,6 +79,7 @@ private struct Glass: NSViewRepresentable {
 
 private struct SidebarButton<Icon: View>: View {
     let title: String
+    var tooltip: String?
     let isCollapsed: Bool
     var isOpen = false
     @ViewBuilder let icon: Icon
@@ -90,7 +95,7 @@ private struct SidebarButton<Icon: View>: View {
         }
         .buttonStyle(.plain)
         .onHover { isHovered = $0 }
-        .help(isCollapsed ? title : "")
+        .help(tooltip ?? (isCollapsed ? title : ""))
         .accessibilityLabel(title)
         .accessibilityAddTraits(isOpen ? .isSelected : [])
     }

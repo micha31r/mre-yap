@@ -46,7 +46,7 @@ export function PrivacyPage() {
       location="Melbourne, Australia"
       updatedOn="28 December 2026"
       collected={COLLECTED}
-      sources="via our website <https://yap.mre.to>, via our apps for Mac and iPhone"
+      sources="via our website <https://yap.mre.to> and via our apps for Mac and iPhone"
       secondaryPurposes="usage limits, statistics and improving our apps"
       sensitive="What you dictate may include Sensitive information."
       recipients={RECIPIENTS}

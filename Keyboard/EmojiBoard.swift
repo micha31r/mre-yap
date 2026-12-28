@@ -24,6 +24,7 @@ struct EmojiBoard: View {
             EmojiGrid(model: model, group: $group, jumps: jumps)
             HStack(spacing: 0) {
                 Button("ABC") {
+                    model.click()
                     model.press(.keys(.letters))
                 }
                 .accessibilityLabel("letters")
@@ -45,6 +46,7 @@ struct EmojiBoard: View {
                     .accessibilityLabel(groups[index].name)
                 }
                 Button("delete", systemImage: "delete.left") {
+                    model.click()
                     model.press(.delete)
                 }
                 .labelStyle(.iconOnly)

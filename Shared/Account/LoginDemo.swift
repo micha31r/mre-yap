@@ -281,7 +281,7 @@ private struct DemoPill: View {
 
     var body: some View {
         Capsule()
-            .fill(Color(white: 0.09))
+            .fill(Color(white: 0.15))
             .frame(width: 104, height: 36)
             .background {
                 Capsule()

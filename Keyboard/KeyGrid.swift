@@ -232,6 +232,8 @@ final class KeyGrid: UIView {
                         model.typing.deleteWord()
                         try await Task.sleep(for: .seconds(0.3))
                     }
+
+                    model.click()
                 }
             }
         case .character:
