@@ -535,8 +535,8 @@ wheels = [
 
 [[package]]
 name = "mre-auth"
-version = "0.5.0"
-source = { git = "https://github.com/micha31r/mre-core?subdirectory=auth&tag=v0.5.0#25f3b690aea0bd10122a0e4741cf3f53fa53fd79" }
+version = "0.9.0"
+source = { git = "https://github.com/micha31r/mre-core?subdirectory=auth&tag=v0.9.0#f2007e4a91c34badefe3f2e4b124e22e539c7cd4" }
 dependencies = [
     { name = "fastapi" },
     { name = "psycopg", extra = ["binary"] },
@@ -940,7 +940,7 @@ requires-dist = [
     { name = "deepgram-sdk", specifier = ">=7" },
     { name = "fastapi", specifier = ">=0.121" },
     { name = "httpx" },
-    { name = "mre-auth", git = "https://github.com/micha31r/mre-core?subdirectory=auth&tag=v0.5.0" },
+    { name = "mre-auth", git = "https://github.com/micha31r/mre-core?subdirectory=auth&tag=v0.9.0" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.2" },
     { name = "pydantic", specifier = ">=2.12" },
     { name = "python-multipart" },

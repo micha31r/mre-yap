@@ -107,7 +107,8 @@ class FakeLLM:
             SimpleNamespace(type="thinking", thinking=""),
             SimpleNamespace(type="text", text=json.dumps({"text": self.text})),
         ]
-        return SimpleNamespace(stop_reason=self.stop_reason, content=blocks)
+        usage = SimpleNamespace(input_tokens=900, output_tokens=40)
+        return SimpleNamespace(stop_reason=self.stop_reason, content=blocks, usage=usage)
 
 
 @pytest.fixture

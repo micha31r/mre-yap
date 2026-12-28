@@ -46,6 +46,10 @@ final class PhoneModel {
         DataAgreement(session: session, preferences: preferences)
     }
 
+    var statistics: UsageStatistics {
+        UsageStatistics(session: session, preferences: preferences)
+    }
+
     func logOut() async {
         personalData.delete()
         await session.logOut()
@@ -104,8 +108,7 @@ private struct MainView: View {
             } else if scenePhase == .active {
                 if wasInBackground {
                     wasInBackground = false
-                    UsageStatistics(session: model.session, preferences: model.preferences)
-                        .record(AppEvent(name: .opened))
+                    model.statistics.record(AppEvent(name: .opened))
                 }
 
                 model.dictation.getReady()

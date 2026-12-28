@@ -38,7 +38,13 @@ class AppEvent(BaseModel):
     # Refuses anything else, so that no text of the person can end up in telemetry.
     model_config = ConfigDict(extra="forbid")
 
-    name: Literal["app.opened", "dictation.finished", "dictation.cancelled", "dictation.failed"]
+    name: Literal[
+        "app.opened",
+        "dictation.finished",
+        "dictation.cancelled",
+        "dictation.failed",
+        "keyboard.turned_on",
+    ]
     platform: Literal["iphone", "mac"]
     app_version: VersionNumber
     system_version: VersionNumber
@@ -66,6 +72,18 @@ class AppEvent(BaseModel):
         ]
         | None
     ) = None
+
+
+class SiteEvent(BaseModel):
+    """
+    Something that a visitor did on the website, without saying who.
+    """
+    model_config = ConfigDict(extra="forbid")
+
+    name: Literal["site.visited", "app.downloaded"]
+
+    # Where the visitor came from, such as "google.com".
+    source: Annotated[str, Field(min_length=1, max_length=100)] | None = None
 
 
 class Transcription(BaseModel):

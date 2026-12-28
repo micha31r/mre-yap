@@ -41,6 +41,9 @@ def transcribe_audio(
         todays_usage = usage.find_todays_usage(connection, account_id)
 
     if todays_usage.audio_seconds >= limits.audio_minutes * 60:
+        if share_statistics:
+            record_metric("limit.reached", {"limit": "audio"}, account_id)
+
         message = "The daily limit of audio is reached. It resets at midnight UTC."
         raise HTTPException(429, message)
 
@@ -57,7 +60,7 @@ def transcribe_audio(
 
     if share_statistics:
         tags = {"seconds": transcript.seconds}
-        background_tasks.add_task(record_metric, "audio.transcribed", account_id, tags)
+        background_tasks.add_task(record_metric, "audio.transcribed", tags, account_id)
 
     return Transcription(transcript=transcript.text)
 
@@ -93,11 +96,14 @@ def correct(
         )
 
     if reserved_day is None:
+        if share_statistics:
+            record_metric("limit.reached", {"limit": "corrections"}, account_id)
+
         message = "The daily limit of corrections is reached. It resets at midnight UTC."
         raise HTTPException(429, message)
 
     try:
-        text = correct_transcripts(spoken_transcripts, request.context, chosen_instructions)
+        correction = correct_transcripts(spoken_transcripts, request.context, chosen_instructions)
     except CorrectionError:
         logger.exception("The LLM failed.")
 
@@ -110,7 +116,12 @@ def correct(
         raise HTTPException(422, "The transcripts could not be corrected.")
 
     if share_statistics:
-        tags = {"characters": characters}
-        background_tasks.add_task(record_metric, "transcripts.corrected", account_id, tags)
+        tags = {
+            "characters": characters,
+            "words": len(correction.text.split()),
+            "input_tokens": correction.input_tokens,
+            "output_tokens": correction.output_tokens,
+        }
+        background_tasks.add_task(record_metric, "transcripts.corrected", tags, account_id)
 
-    return CorrectedText(text=text)
+    return CorrectedText(text=correction.text)

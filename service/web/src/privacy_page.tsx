@@ -11,6 +11,8 @@ const COLLECTED = `
 - statistics about how you use our apps: when you open them and dictate, how long it takes, any
   errors, the version of the app, your device and its system, and your country, which we work out
   from your IP address;
+- how many people sign up, delete their account, visit our website and download our apps, and
+  which websites they come from, without recording who they are;
 - how much you use Yap, a record of your consent, and technical information such as your IP
   address.
 `;

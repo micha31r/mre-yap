@@ -58,6 +58,13 @@ final class Preferences {
             defaults.set(signedVersion, forKey: "signedVersion")
         }
     }
+
+    // Whether the statistics have the keyboard.
+    var hasCountedKeyboard: Bool {
+        didSet {
+            defaults.set(hasCountedKeyboard, forKey: "hasCountedKeyboard")
+        }
+    }
     #endif
 
     // See UsageStatistics.
@@ -123,6 +130,7 @@ final class Preferences {
         widgetSide = defaults.string(forKey: "widgetSide").flatMap(WidgetSide.init) ?? .bottom
         #else
         signedVersion = defaults.string(forKey: "signedVersion")
+        hasCountedKeyboard = defaults.bool(forKey: "hasCountedKeyboard")
         #endif
         accountID = defaults.string(forKey: "accountID")
         sharesStatistics = defaults.object(forKey: "sharesStatistics") as? Bool ?? true

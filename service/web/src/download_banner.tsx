@@ -2,6 +2,8 @@ import { Xmark } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { LinkButton, useStoredValue } from "mre-core/ui";
 
+import { countDownload } from "./site_events";
+
 
 const DAY_MILLISECONDS = 24 * 60 * 60 * 1000;
 const HIDDEN_DAYS = 30;
@@ -30,7 +32,7 @@ export function DownloadBanner() {
     >
       <img alt="" className="size-9 drop-shadow-sm" src="/app_icon.png" />
       <span className="font-medium">Dictate into any app with Yap for Mac.</span>
-      <LinkButton href={DOWNLOAD_URL} size="sm" variant="tertiary">
+      <LinkButton href={DOWNLOAD_URL} size="sm" variant="tertiary" onPress={countDownload}>
         Download
       </LinkButton>
       <div className="ms-auto flex gap-1">

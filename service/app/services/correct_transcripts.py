@@ -1,4 +1,5 @@
 import json, os
+from dataclasses import dataclass
 from typing import Literal, cast
 
 from anthropic import Anthropic, APIError, APITimeoutError
@@ -55,6 +56,13 @@ REPLY_FORMAT: JSONOutputFormatParam = {
 }
 
 
+@dataclass
+class Correction:
+    text: str
+    input_tokens: int
+    output_tokens: int
+
+
 class CorrectionError(Exception):
     """
     The LLM failed before doing any work, so there is nothing to pay for.
@@ -68,7 +76,7 @@ class UnfinishedCorrectionError(Exception):
     """
 
 
-def correct_transcripts(transcripts: list[str], context: Context, instructions: str) -> str:
+def correct_transcripts(transcripts: list[str], context: Context, instructions: str) -> Correction:
     """
     Join the transcripts of one recording and return them as clean, written text,
     following the built-in instructions and then these ones. Raise CorrectionError
@@ -113,4 +121,8 @@ def correct_transcripts(transcripts: list[str], context: Context, instructions: 
         raise UnfinishedCorrectionError(f"The LLM stopped early: {response.stop_reason}")
 
     corrected_text: str = json.loads(reply)["text"]
-    return corrected_text.strip()
+    return Correction(
+        text=corrected_text.strip(),
+        input_tokens=response.usage.input_tokens,
+        output_tokens=response.usage.output_tokens,
+    )

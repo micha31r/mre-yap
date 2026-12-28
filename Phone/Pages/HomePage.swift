@@ -108,6 +108,11 @@ struct HomePage: View {
                 isKeyboardOn = KeyboardLink().isKeyboardOn
             }
         }
+        .onChange(of: isKeyboardOn, initial: true) {
+            if isKeyboardOn {
+                model.statistics.countKeyboard()
+            }
+        }
         .onChange(of: isShowingKeyboard || isShowingSettings) {
             // The person may have turned the keyboard on.
             isKeyboardOn = KeyboardLink().isKeyboardOn

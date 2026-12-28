@@ -9,6 +9,7 @@ nonisolated struct AppEvent: Encodable, Equatable, Sendable {
         case dictationFinished = "dictation.finished"
         case dictationCancelled = "dictation.cancelled"
         case dictationFailed = "dictation.failed"
+        case keyboardTurnedOn = "keyboard.turned_on"
     }
 
     /// How a dictation was started.

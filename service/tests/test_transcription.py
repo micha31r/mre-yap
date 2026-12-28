@@ -281,7 +281,57 @@ def test_usage_is_recorded_in_telemetry(client, session_token, deepgram, llm, te
     assert item["tags"] == {"seconds": 30.0}
     assert "lifespan" not in item
     characters = 5 + 2 + len(BUNDLED_INSTRUCTIONS)
-    assert telemetry[1][2]["tags"] == {"characters": characters}
+    assert telemetry[1][2]["tags"] == {
+        "characters": characters,
+        "words": 5,
+        "input_tokens": 900,
+        "output_tokens": 40,
+    }
+
+
+def test_reaching_a_daily_limit_is_recorded(
+    client,
+    session_token,
+    deepgram,
+    llm,
+    telemetry,
+    monkeypatch,
+):
+    monkeypatch.setenv("DAILY_AUDIO_MINUTES", "0")
+    monkeypatch.setenv("DAILY_CORRECTION_CHARACTERS", "1")
+    dictate(client, session_token, "?share_statistics=false")
+    assert telemetry == []
+
+    dictate(client, session_token, "?share_statistics=true")
+    items = [item for _, _, item in telemetry]
+    assert [item["name"] for item in items] == ["limit.reached", "limit.reached"]
+    assert [item["tags"] for item in items] == [{"limit": "audio"}, {"limit": "corrections"}]
+
+
+def test_accounts_are_counted_without_saying_whose(client, session_token, telemetry):
+    password = {"password": "a long password"}
+    assert client.send("DELETE", "/v1/account", session_token, json=password).status_code == 204
+
+    item = telemetry[0][2]
+    assert item["name"] == "account.deleted"
+    assert item["tags"] == {}
+    assert item["visitor"] is None
+
+
+def test_visits_and_downloads_are_counted_by_source(client, telemetry):
+    event = {"name": "app.downloaded", "source": "google.com"}
+    headers = {"User-Agent": "Googlebot/2.1"}
+    response = client.http.post("/v1/site_events", headers=headers, json=event)
+    assert response.status_code == 204
+
+    item = telemetry[0][2]
+    assert item["name"] == "app.downloaded"
+    assert item["tags"] == {"source": "google.com"}
+    assert item["visitor"] is None
+    assert item["user_agent"] == "Googlebot/2.1"
+
+    response = client.send("POST", "/v1/site_events", json=event | {"email": "a@example.com"})
+    assert response.status_code == 422
 
 
 def test_nothing_is_recorded_without_a_telemetry_service(

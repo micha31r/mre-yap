@@ -44,4 +44,21 @@ struct DataAgreementTests {
         try await waitUntil { server.requests.count == 1 }
         #expect(server.requests.first?.body.contains("dictation.cancelled") == true)
     }
+
+    @Test func theKeyboardIsCountedOnce() async throws {
+        let server = FakeServer { _ in .init() }
+        let preferences = Preferences(defaults: try #require(UserDefaults(suiteName: UUID().uuidString)))
+        let statistics = UsageStatistics(session: server.makeSession(), preferences: preferences)
+        preferences.signedVersion = DataAgreement.version
+
+        preferences.sharesStatistics = false
+        statistics.countKeyboard()
+        preferences.sharesStatistics = true
+        statistics.countKeyboard()
+        statistics.countKeyboard()
+
+        try await waitUntil { server.requests.count == 1 }
+        #expect(server.requests.first?.body.contains("keyboard.turned_on") == true)
+        #expect(preferences.hasCountedKeyboard)
+    }
 }

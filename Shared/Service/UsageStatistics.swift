@@ -23,4 +23,14 @@ struct UsageStatistics {
 
         Task { try? await session.request { try await $0.record(event) } }
     }
+
+    #if os(iOS)
+    /// Records once for each device that the keyboard is on.
+    func countKeyboard() {
+        if preferences.sharesStatistics && !preferences.hasCountedKeyboard {
+            preferences.hasCountedKeyboard = true
+            record(AppEvent(name: .keyboardTurnedOn))
+        }
+    }
+    #endif
 }

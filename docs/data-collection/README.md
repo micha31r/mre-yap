@@ -7,6 +7,13 @@ What Yap collects about a person, when, what for and for how long.
 
 "Stored" means in the service's own database, until the account is deleted.
 
+## Visiting the website
+
+- A visit to the home page and a press on a download button: to count them in
+  telemetry, without saying who
+- The website that the visitor came from: to know how people find Yap. The
+  browser keeps it until the tab closes.
+
 ## Signing up and logging in
 
 This happens on the website, which the apps open.
@@ -20,6 +27,8 @@ This happens on the website, which the apps open.
 - Codes sent by email: to confirm an address or reset a password. Stored as
   hashes until the next code.
 - Session: to stay logged in for 30 days. Stored as a hash.
+- Another sign-up or deleted account: to count them in telemetry, without saying
+  who.
 - Wrong passwords: to stop somebody from guessing. The time and a hash of the
   email typed in are stored, until anybody gets one wrong more than an hour
   later.
@@ -71,7 +80,9 @@ what goes wrong:
 - How it was started, how long the text took, and the kind of problem
 - The version of the app and the system, and the kind of device
 - The country, which Vercel finds from the IP address
-- The seconds and characters of each dictation, also from the website
+- The seconds, characters, words and AI tokens of each dictation, also from the
+  website
+- When a daily limit stops somebody, and when the keyboard is turned on
 - A hash of the account's ID with each of these, to count people
 
 ## Saving instructions and custom knowledge

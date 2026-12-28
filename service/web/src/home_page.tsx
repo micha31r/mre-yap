@@ -1,7 +1,9 @@
 import { HomeFeature, HomeLayout, HomeList, TypedText } from "mre-core/ui";
+import { useEffect } from "react";
 
 import { HomeDemo } from "./home_demo";
 import { SITE } from "./site";
+import { countVisit } from "./site_events";
 
 
 const INSTRUCTION_EXAMPLES = [
@@ -11,6 +13,8 @@ const INSTRUCTION_EXAMPLES = [
 ];
 
 export function HomePage() {
+  useEffect(countVisit, []);
+
   return (
     <HomeLayout
       {...SITE}
