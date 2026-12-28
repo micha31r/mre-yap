@@ -79,11 +79,11 @@ Every field is optional. Each text holds up to 20,000 characters.
 
 ## Instructions
 
-| Instructions | Who sets them | When they are used                   |
-| ------------ | ------------- | ------------------------------------ |
-| Built-in     | The service   | Always: correct with minimal changes |
-| Default      | An admin      | For every user without their own     |
-| A user's own | That user     | Instead of the default, always       |
+| Instructions | Who sets them | When they are used                            |
+| ------------ | ------------- | --------------------------------------------- |
+| Built-in     | The service   | Always: correct with minimal changes, no "um" |
+| Default      | An admin      | For every user without their own              |
+| A user's own | That user     | Instead of the default, always                |
 
 Each holds up to 10,000 characters. Saving empty text clears them.
 

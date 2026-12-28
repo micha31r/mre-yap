@@ -23,7 +23,9 @@ MOST_OUTPUT_TOKENS = 32_000
 # Always used. The admin's default instructions or a user's own come after it.
 BUILT_IN_INSTRUCTIONS = """
 The message is the result of speech to text transcription. Correct grammar and
-spelling mistakes with minimal changes.
+spelling mistakes with minimal changes. Unless the instructions at the end want
+every word, remove filler words, repeated words and false starts, and when the
+speaker corrects themselves, keep only the correction.
 
 It is JSON. "transcripts" holds the pieces of one recording in order, which can
 overlap by a second or two, so write the words they share once. "context", when

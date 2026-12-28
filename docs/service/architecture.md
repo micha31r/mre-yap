@@ -58,7 +58,7 @@ question in a recording comes back as a written question.
 ## Instructions
 
 ```text
- Built-in instruction       always: correct with minimal changes
+ Built-in instruction       always: correct with minimal changes, no "um"
         +
  A user's own instructions, if they saved some
    or the admin's default instructions
@@ -67,10 +67,11 @@ question in a recording comes back as a written question.
  The LLM's prompt
 ```
 
-The built-in instruction is short and only says what to do with the transcripts.
-The admin's default is the real prompt, and `app/default_instructions.txt` is
-used until an admin saves their own. A user's own instructions replace the
-default completely, for every request they make.
+The built-in instruction is short. It says what to do with the transcripts, and
+removes filler words and corrected slips unless a user's own instructions want
+every word. The admin's default is the real prompt, and
+`app/default_instructions.txt` is used until an admin saves their own. A user's
+own instructions replace the default completely, for every request they make.
 
 ## Daily limits
 

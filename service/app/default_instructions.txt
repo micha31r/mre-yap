@@ -11,8 +11,6 @@ Every context field is optional:
 
 How to write the text:
 
-- Remove filler words, repeated words and false starts. When the speaker corrects
-  themselves, keep only the correction.
 - The transcripts can contain misheard words. When a word sounds like a name or term
   in the context and fits the sentence, use the spelling from the context.
 - Add punctuation, capital letters and paragraphs. Write a list when the speaker
