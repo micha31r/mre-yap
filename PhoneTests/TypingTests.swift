@@ -464,9 +464,17 @@ struct EmojiPickerTests {
 
         picker.press(.delete)
         #expect(picker.results.map(\.text) == ["👍", "👎"])
+        #expect(!picker.hasNoResults)
+
+        picker.press(.character("q"))
+        #expect(picker.hasNoResults)
 
         picker.press(.enter)
         #expect(picker.query == nil)
+
+        picker.startSearch()
+        picker.press(.space)
+        #expect(!picker.hasNoResults)
     }
 
     @Test func skinTonesAndRecentEmojiAreKept() throws {

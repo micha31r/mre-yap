@@ -256,20 +256,27 @@ private struct EmojiResults: View {
     let model: KeyboardModel
 
     var body: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: 0) {
-                ForEach(model.emoji.results, id: \.text) { emoji in
-                    Button(model.emoji.applyTone(to: emoji)) {
-                        model.pick(emoji)
+        if model.emoji.hasNoResults {
+            Text("No Results")
+                .font(.callout)
+                .foregroundStyle(Color.faded)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else {
+            ScrollView(.horizontal) {
+                HStack(spacing: 0) {
+                    ForEach(model.emoji.results, id: \.text) { emoji in
+                        Button(model.emoji.applyTone(to: emoji)) {
+                            model.pick(emoji)
+                        }
+                        .font(.system(size: 30))
+                        .frame(width: 46, height: 44)
                     }
-                    .font(.system(size: 30))
-                    .frame(width: 46, height: 44)
                 }
+                .padding(.horizontal, 7)
             }
-            .padding(.horizontal, 7)
+            .buttonStyle(.plain)
+            .scrollIndicators(.hidden)
+            .scrollEdgeEffectHidden()
         }
-        .buttonStyle(.plain)
-        .scrollIndicators(.hidden)
-        .scrollEdgeEffectHidden()
     }
 }

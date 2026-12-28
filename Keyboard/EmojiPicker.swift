@@ -56,6 +56,10 @@ final class EmojiPicker {
     private(set) var query: String?
     private(set) var results: [Emoji] = []
 
+    var hasNoResults: Bool {
+        results.isEmpty && !(query ?? "").allSatisfy(\.isWhitespace)
+    }
+
     @ObservationIgnored private var allGroups: [EmojiGroup] = []
     @ObservationIgnored private let bundle: Bundle
     @ObservationIgnored private let defaults: UserDefaults
