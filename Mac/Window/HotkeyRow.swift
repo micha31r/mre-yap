@@ -8,49 +8,47 @@ struct HotkeyRow: View {
     @State private var isChoosing = false
 
     var body: some View {
-        SettingRow(title: "Hotkey", description: hint) {
+        SettingRow(title: "Hotkey", description: Text("Press twice to talk hands-free. Esc to cancel.")) {
             HotkeyButton(model: model, isChoosing: $isChoosing)
         }
-    }
-
-    private var hint: Text {
-        if isChoosing {
-            return Text("Press a key or a shortcut, such as fn or ⌥Space.")
-        }
-
-        let use = Text("Hold it to talk, or press it twice to talk hands-free. Esc cancels.")
-
-        if model.preferences.hotkey == .fn {
-            let setting = Text("“Press \(Image(systemName: "globe")) key to”")
-            return Text("\(use)\nIf fn also opens something else, set \(setting) to “Do Nothing” in Keyboard settings.")
-        }
-
-        return use
     }
 }
 
 
-/// Shows the hotkey. A click on it waits for another one.
+/// Shows the hotkey. A click on it waits for other keys.
 struct HotkeyButton: View {
     let model: AppModel
     @Binding var isChoosing: Bool
 
     @State private var keyListener: Any?
+    @State private var heldModifiers: NSEvent.ModifierFlags = []
+    @State private var choice: Hotkey?
 
-    // A modifier key becomes the hotkey when it comes back up without another key.
-    @State private var heldModifierKeyCode: UInt16?
+    private static let returnKeyCode: UInt16 = 36
 
     var body: some View {
         Group {
             if isChoosing {
-                Button("Cancel", action: stopChoosing)
+                HStack(spacing: 8) {
+                    Text(choice?.name ?? "Press any keys")
+                        .fontWeight(.medium)
+                        .foregroundStyle(choice == nil ? Color.faded : Color.ink)
+                        .lineLimit(1)
+                        .padding(.trailing, 4)
+                    Button("Cancel", action: stopChoosing)
+                        .buttonStyle(.pill())
+                    Button("Confirm", action: confirm)
+                        .buttonStyle(.pill(.ink))
+                        .disabled(choice == nil)
+                }
             } else {
                 Button(model.preferences.hotkey.name, action: startChoosing)
+                    .buttonStyle(.pill())
                     .help("Change the hotkey")
                     .accessibilityLabel("Change hotkey, \(model.preferences.hotkey.name)")
             }
         }
-        .buttonStyle(.pill())
+        .fixedSize()
         .onDisappear(perform: stopChoosing)
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification)) { _ in
             stopChoosing()
@@ -59,7 +57,8 @@ struct HotkeyButton: View {
 
     private func startChoosing() {
         isChoosing = true
-        heldModifierKeyCode = nil
+        heldModifiers = []
+        choice = nil
         model.hotkeyMonitor.updateTracker { $0.isPaused = true }
         keyListener = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .flagsChanged]) { event in
             choose(from: event)
@@ -82,16 +81,30 @@ struct HotkeyButton: View {
         keyListener = nil
     }
 
+    private func confirm() {
+        if let choice {
+            model.changeHotkey(to: choice)
+            stopChoosing()
+        }
+    }
+
     private func choose(from event: NSEvent) {
         if event.type == .flagsChanged {
-            chooseModifierKey(from: event)
+            chooseModifiers(from: event)
             return
         }
 
-        heldModifierKeyCode = nil
+        if event.isARepeat {
+            return
+        }
 
         if event.keyCode == Hotkey.escapeKeyCode {
             stopChoosing()
+            return
+        }
+
+        if event.keyCode == Self.returnKeyCode && heldModifiers.isEmpty && choice != nil {
+            confirm()
             return
         }
 
@@ -100,31 +113,22 @@ struct HotkeyButton: View {
             flags: event.modifierFlags,
             characters: event.charactersIgnoringModifiers ?? ""
         )
-        save(hotkey)
-    }
 
-    private func chooseModifierKey(from event: NSEvent) {
-        guard let modifierKey = ModifierKey.all[event.keyCode] else {
-            heldModifierKeyCode = nil
-            return
-        }
-
-        let isDown = UInt64(event.modifierFlags.rawValue) & modifierKey.flag != 0
-
-        if isDown {
-            heldModifierKeyCode = event.keyCode
-        } else if heldModifierKeyCode == event.keyCode {
-            save(Hotkey.fromModifierKey(keyCode: event.keyCode))
-        }
-    }
-
-    private func save(_ hotkey: Hotkey?) {
-        guard let hotkey else {
+        if let hotkey {
+            choice = hotkey
+        } else {
             NSSound.beep()
-            return
+        }
+    }
+
+    // Every key that is added counts, and the choice stays when they come back up.
+    private func chooseModifiers(from event: NSEvent) {
+        let modifiers = event.modifierFlags.intersection(Hotkey.countedModifiers)
+
+        if modifiers.isStrictSuperset(of: heldModifiers) {
+            choice = Hotkey.fromModifiers(modifiers, lastKeyCode: event.keyCode)
         }
 
-        model.changeHotkey(to: hotkey)
-        stopChoosing()
+        heldModifiers = modifiers
     }
 }

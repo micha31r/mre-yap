@@ -35,8 +35,8 @@ struct HotkeyTrackerTests {
         #expect(arrow == .init())
     }
 
-    @Test func aModifierHotkeyTellsLeftFromRight() throws {
-        let rightOption = try #require(Hotkey.fromModifierKey(keyCode: 61))
+    @Test func aModifierHotkeyTellsLeftFromRight() {
+        let rightOption = Hotkey.fromModifiers(.option, lastKeyCode: 61)
         var tracker = HotkeyTracker(hotkey: rightOption)
         let leftFlags = CGEventFlags(rawValue: CGEventFlags.maskAlternate.rawValue | 0x20)
         let rightFlags = CGEventFlags(rawValue: CGEventFlags.maskAlternate.rawValue | 0x40)
@@ -79,8 +79,40 @@ struct HotkeyTrackerTests {
     @Test func keysForTypingCannotBeTheHotkey() {
         #expect(Hotkey.fromKeyDown(keyCode: 0, flags: [], characters: "a") == nil)
         #expect(Hotkey.fromKeyDown(keyCode: 0, flags: .shift, characters: "A") == nil)
-        #expect(Hotkey.fromModifierKey(keyCode: 56) == nil)
+    }
+
+    @Test func anyCombinationCanBeTheHotkey() {
+        #expect(Hotkey.fromModifiers(.control, lastKeyCode: 59).name == "Left ⌃")
+        #expect(Hotkey.fromModifiers([.control, .option], lastKeyCode: 58).name == "⌃⌥")
+        #expect(Hotkey.fromModifiers([.function, .control, .option, .shift], lastKeyCode: 56).name == "fn ⌃⌥⇧")
         #expect(Hotkey.fromKeyDown(keyCode: 96, flags: .function, characters: "")?.name == "F5")
         #expect(Hotkey.fromKeyDown(keyCode: 0, flags: [.command, .shift], characters: "a")?.name == "⇧⌘A")
+        #expect(Hotkey.fromKeyDown(keyCode: 49, flags: .function, characters: " ")?.name == "fn Space")
+        #expect(Hotkey.fromKeyDown(keyCode: 123, flags: [.function, .option], characters: "")?.name == "⌥←")
+    }
+
+    @Test func severalModifiersWorkInAnyOrderButOnlyOnTheWayDown() {
+        var tracker = HotkeyTracker(hotkey: .fromModifiers([.control, .option], lastKeyCode: 58))
+        let control = CGEventFlags.maskControl
+        let option = CGEventFlags.maskAlternate
+
+        #expect(tracker.handle(type: .flagsChanged, keyCode: 58, flags: option).action == nil)
+        #expect(tracker.handle(type: .flagsChanged, keyCode: 59, flags: [control, option]).action == .pressed)
+        #expect(tracker.handle(type: .keyDown, keyCode: 123, flags: [control, option]).action == .interrupted)
+        #expect(tracker.handle(type: .flagsChanged, keyCode: 58, flags: control).action == .released)
+        #expect(tracker.handle(type: .flagsChanged, keyCode: 59, flags: []).action == nil)
+
+        // Another shortcut, of which Shift comes up first.
+        #expect(tracker.handle(type: .flagsChanged, keyCode: 56, flags: [.maskShift, control]).action == nil)
+        #expect(tracker.handle(type: .flagsChanged, keyCode: 58, flags: [.maskShift, control, option]).action == nil)
+        #expect(tracker.handle(type: .flagsChanged, keyCode: 56, flags: [control, option]).action == nil)
+    }
+
+    @Test func aHotkeySavedByAnEarlierVersionStillLoads() throws {
+        let saved = Data(#"{"keyCode":49,"modifiers":524288,"keyName":"Space"}"#.utf8)
+        #expect(try JSONDecoder().decode(Hotkey.self, from: saved) == optionSpace)
+
+        let several = Hotkey.fromModifiers([.control, .shift], lastKeyCode: 56)
+        #expect(try JSONDecoder().decode(Hotkey.self, from: JSONEncoder().encode(several)) == several)
     }
 }

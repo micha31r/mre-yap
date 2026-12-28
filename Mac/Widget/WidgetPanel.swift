@@ -2,6 +2,13 @@ import AppKit
 import SwiftUI
 
 
+/// Whether the person is dragging the widget.
+@Observable
+final class WidgetDrag {
+    fileprivate(set) var isActive = false
+}
+
+
 /// Holds the widget, which the person can drag to another side of the screen.
 final class WidgetPanel: OverlayPanel {
     // A press that moves less than this is a click.
@@ -10,6 +17,7 @@ final class WidgetPanel: OverlayPanel {
     private static let settlingTime: TimeInterval = 0.25
 
     private let preferences: Preferences
+    private let dragState = WidgetDrag()
 
     // Nil until the widget moves to the screen that the person is working on.
     private var restingScreen: NSScreen?
@@ -26,7 +34,12 @@ final class WidgetPanel: OverlayPanel {
         self.preferences = preferences
         super.init()
 
-        let widget = WidgetView(controller: controller, preferences: preferences, openWindow: openWindow)
+        let widget = WidgetView(
+            controller: controller,
+            preferences: preferences,
+            drag: dragState,
+            openWindow: openWindow
+        )
             .fixedSize()
             .onGeometryChange(for: CGSize.self, of: \.size) { [weak self] size in
                 self?.place(size)
@@ -81,6 +94,8 @@ final class WidgetPanel: OverlayPanel {
                 return
             }
 
+            // Keeps the size that the person took hold of, also when the pointer is faster.
+            dragState.isActive = true
             places = PlacesPanel()
             places?.orderFrontRegardless()
             orderFrontRegardless()
@@ -103,6 +118,7 @@ final class WidgetPanel: OverlayPanel {
         }
 
         isSettling = true
+        dragState.isActive = false
         place(frame.size)
 
         Task {

@@ -29,16 +29,26 @@ nonisolated struct HotkeyTracker: Sendable {
 
     private var isHeld = false
 
+    private var heldModifiers: NSEvent.ModifierFlags = []
+
     init(hotkey: Hotkey) {
         self.hotkey = hotkey
     }
 
     mutating func handle(type: CGEventType, keyCode: UInt16, flags: CGEventFlags) -> Result {
+        let earlierModifiers = heldModifiers
+
+        if type == .flagsChanged {
+            heldModifiers = NSEvent.ModifierFlags(rawValue: UInt(flags.rawValue)).intersection(Hotkey.countedModifiers)
+        }
+
         if isPaused {
             return Result(action: release())
         }
 
         switch type {
+        case .flagsChanged where hotkey.keyCode == nil:
+            return Result(action: compareModifiers(with: earlierModifiers))
         case .flagsChanged:
             return handleModifier(keyCode: keyCode, flags: flags)
         case .keyDown:
@@ -60,6 +70,22 @@ nonisolated struct HotkeyTracker: Sendable {
         return .released
     }
 
+    private mutating func compareModifiers(with earlierModifiers: NSEvent.ModifierFlags) -> Action? {
+        let hotkeyModifiers = NSEvent.ModifierFlags(rawValue: hotkey.modifiers)
+
+        if isHeld {
+            return heldModifiers.isSuperset(of: hotkeyModifiers) ? nil : release()
+        }
+
+        // Only a key that goes down is a press, and not one that leaves these when it comes up.
+        guard heldModifiers == hotkeyModifiers, earlierModifiers.isStrictSubset(of: hotkeyModifiers) else {
+            return nil
+        }
+
+        isHeld = true
+        return .pressed
+    }
+
     private mutating func handleModifier(keyCode: UInt16, flags: CGEventFlags) -> Result {
         guard let modifierKey = hotkey.modifierKey, keyCode == hotkey.keyCode else {
             return Result()
@@ -69,9 +95,9 @@ nonisolated struct HotkeyTracker: Sendable {
 
         // The fn key can open the emoji picker or switch the keyboard, so other apps
         // and macOS do not receive it.
-        let isSwallowed = hotkey.keyCode == Hotkey.fn.keyCode
+        let isSwallowed = hotkey == .fn
 
-        if isDown && !isHeld && !hasOtherModifiers(flags) {
+        if isDown && !isHeld && heldModifiers == modifierKey.modifier {
             isHeld = true
             return Result(action: .pressed, isSwallowed: isSwallowed)
         }
@@ -88,7 +114,7 @@ nonisolated struct HotkeyTracker: Sendable {
             return Result(action: .cancelled, isSwallowed: true)
         }
 
-        if hotkey.modifierKey != nil {
+        if hotkey.hasOnlyModifiers {
             return Result(action: isHeld ? .interrupted : nil)
         }
 
@@ -101,25 +127,13 @@ nonisolated struct HotkeyTracker: Sendable {
             return Result(isSwallowed: true)
         }
 
-        if modifiers(in: flags).rawValue == hotkey.modifiers {
+        let modifiers = Hotkey.findModifiers(in: NSEvent.ModifierFlags(rawValue: UInt(flags.rawValue)), for: keyCode)
+
+        if modifiers.rawValue == hotkey.modifiers {
             isHeld = true
             return Result(action: .pressed, isSwallowed: true)
         }
 
         return Result()
-    }
-
-    private func modifiers(in flags: CGEventFlags) -> NSEvent.ModifierFlags {
-        NSEvent.ModifierFlags(rawValue: UInt(flags.rawValue)).intersection(Hotkey.countedModifiers)
-    }
-
-    private func hasOtherModifiers(_ flags: CGEventFlags) -> Bool {
-        let ownFlags: [UInt16: NSEvent.ModifierFlags] = [
-            54: .command, 55: .command,
-            58: .option, 61: .option,
-            59: .control, 62: .control,
-        ]
-        let ownFlag = ownFlags[hotkey.keyCode] ?? []
-        return !modifiers(in: flags).subtracting(ownFlag).isEmpty
     }
 }

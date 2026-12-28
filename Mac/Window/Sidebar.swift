@@ -134,15 +134,11 @@ private struct AccountMenu: View {
 
     @State private var isHovered = false
 
+    // The menu opens above this view, while SwiftUI's own would open below the button.
+    @State private var place = NSView()
+
     var body: some View {
-        Menu {
-            Button("Settings", systemImage: "gearshape") {
-                model.page = .settings
-            }
-            Button("Log out", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
-                Task { await model.logOut() }
-            }
-        } label: {
+        Button(action: open) {
             SidebarLabel(
                 title: account?.maskedEmail ?? "Account",
                 isCollapsed: isCollapsed,
@@ -151,14 +147,64 @@ private struct AccountMenu: View {
                 AccountAvatar(email: account?.email ?? "Account", size: 24)
             }
         }
-        .menuStyle(.button)
         .buttonStyle(.plain)
-        .menuIndicator(.hidden)
+        .background(MenuPlace(view: place))
         .onHover { isHovered = $0 }
         .accessibilityLabel("Account")
     }
 
     private var account: Account? {
         model.accountStatus.account
+    }
+
+    private func open() {
+        let menu = NSMenu()
+        menu.minimumWidth = place.bounds.width
+        menu.addItem(title: "Settings", icon: "gearshape") {
+            model.page = .settings
+        }
+        menu.addItem(title: "Log out", icon: "rectangle.portrait.and.arrow.right") {
+            Task { await model.logOut() }
+        }
+        menu.popUp(positioning: nil, at: CGPoint(x: 0, y: place.bounds.maxY + 4 + menu.size.height), in: place)
+    }
+}
+
+
+private struct MenuPlace: NSViewRepresentable {
+    let view: NSView
+
+    func makeNSView(context: Context) -> NSView {
+        view
+    }
+
+    func updateNSView(_ view: NSView, context: Context) {
+    }
+}
+
+
+private final class MenuAction: NSObject {
+    private let run: () -> Void
+
+    init(run: @escaping () -> Void) {
+        self.run = run
+    }
+
+    @objc func select() {
+        run()
+    }
+}
+
+
+private extension NSMenu {
+    func addItem(title: String, icon: String, run: @escaping () -> Void) {
+        let action = MenuAction(run: run)
+        let item = NSMenuItem(title: title, action: #selector(MenuAction.select), keyEquivalent: "")
+        item.image = NSImage(systemSymbolName: icon, accessibilityDescription: nil)
+        item.target = action
+
+        // The target alone would not keep the action.
+        item.representedObject = action
+        addItem(item)
     }
 }

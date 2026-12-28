@@ -92,13 +92,22 @@ private struct RecordingBar: View {
 
                 Spacer(minLength: 0)
                 HStack(spacing: 8) {
-                    Text(isChoosingHotkey ? "Press a key" : "Hold")
+                    if !isChoosingHotkey {
+                        Text("Hold")
+                    }
+
                     HotkeyButton(model: model, isChoosing: $isChoosingHotkey)
-                    Text("or")
+
+                    if !isChoosingHotkey {
+                        Text("or")
+                    }
                 }
                 .foregroundStyle(Color.faded)
-                Button("Start recording", systemImage: "mic", action: controller.startInWindow)
-                    .buttonStyle(.pill(.brand))
+
+                if !isChoosingHotkey {
+                    Button("Start recording", systemImage: "mic", action: controller.startInWindow)
+                        .buttonStyle(.pill(.brand))
+                }
             }
         }
         .padding(8)

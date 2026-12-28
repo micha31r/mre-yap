@@ -4,6 +4,7 @@ import SwiftUI
 struct WidgetView: View {
     let controller: DictationController
     let preferences: Preferences
+    let drag: WidgetDrag
     let openWindow: () -> Void
 
     @State private var isHovered = false
@@ -15,6 +16,9 @@ struct WidgetView: View {
             .background(.white.opacity(0.25), in: shape.inset(by: -1))
             .contentShape(shape)
             .onHover { isHovered = $0 }
+            .onChange(of: drag.isActive) {
+                isHovered = false
+            }
             .padding(4)
             .environment(\.colorScheme, .dark)
     }
@@ -30,15 +34,20 @@ struct WidgetView: View {
             IdleView(
                 hotkeyName: preferences.hotkey.name,
                 size: preferences.widgetSide.idleSize,
-                isExpanded: isHovered,
+                isExpanded: isHovered || drag.isActive,
                 openWindow: openWindow
             )
         case .listening where controller.isHandsFree:
-            HStack(spacing: 0) {
-                IconButton(name: "Cancel", icon: "xmark", action: controller.cancel)
+            HStack(spacing: 4) {
+                cancelButton
                 LevelTrackBars(track: controller.levels)
-                    .frame(width: 72)
-                IconButton(name: "Finish", icon: "checkmark", action: controller.finish)
+                RoundButton(
+                    name: "Finish",
+                    icon: "checkmark",
+                    color: .onBrand,
+                    background: .brand,
+                    action: controller.finish
+                )
             }
         case .listening:
             Button(action: controller.finish) {
@@ -50,8 +59,8 @@ struct WidgetView: View {
             .help("Finish")
             .accessibilityLabel("Listening. Finish")
         case .working:
-            HStack(spacing: 0) {
-                IconButton(name: "Cancel", icon: "xmark", action: controller.cancel)
+            HStack(spacing: 4) {
+                cancelButton
                 WaitingDots()
                     .padding(.trailing, 12)
             }
@@ -66,6 +75,10 @@ struct WidgetView: View {
                 dismiss: controller.dismiss
             )
         }
+    }
+
+    private var cancelButton: some View {
+        RoundButton(name: "Cancel", icon: "xmark", color: .faded, background: .fill, action: controller.cancel)
     }
 }
 
@@ -94,16 +107,21 @@ private struct IdleView: View {
 }
 
 
-private struct IconButton: View {
+private struct RoundButton: View {
     let name: String
     let icon: String
+    let color: Color
+    let background: Color
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             Image(systemName: icon)
-                .font(.system(size: 11, weight: .bold))
-                .frame(width: 36, height: 32)
+                .font(.system(size: 10, weight: .bold))
+                .foregroundStyle(color)
+                .frame(width: 24, height: 24)
+                .background(background, in: .circle)
+                .padding(4)
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
@@ -121,10 +139,12 @@ private struct WaitingDots: View {
         HStack(spacing: 4) {
             // SwiftUI can draw an animation outside the main thread.
             ForEach(LevelBars.emptyLevels.indices, id: \.self) { @Sendable [isFaded] index in
+                // Only the opacity, as the dots would also swing to their places when they appear.
                 Circle()
                     .frame(width: 2)
-                    .opacity(isFaded ? 0.25 : 1)
-                    .animation(.easeInOut(duration: 0.5).repeatForever().delay(Double(index) * 0.06), value: isFaded)
+                    .animation(.easeInOut(duration: 0.5).repeatForever().delay(Double(index) * 0.06)) { dot in
+                        dot.opacity(isFaded ? 0.25 : 1)
+                    }
             }
         }
         .onAppear { isFaded = !reducesMotion }

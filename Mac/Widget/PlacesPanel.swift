@@ -2,13 +2,15 @@ import AppKit
 import SwiftUI
 
 
-/// Shows where the widget can rest while the person drags it.
+/// Shows where the widget can rest while the person drags it. It is also between the
+/// pointer and the other apps, which would change the pointer over their text.
 final class PlacesPanel: OverlayPanel {
     private let view = NSHostingView(rootView: PlacesView(area: .zero, nearestSide: .bottom))
 
     override init() {
         super.init()
-        ignoresMouseEvents = true
+        // Set, macOS no longer lets the pointer through where the panel is clear.
+        ignoresMouseEvents = false
         view.sizingOptions = []
         contentView = view
     }
