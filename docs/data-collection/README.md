@@ -64,8 +64,8 @@ knowledge:
 
 ## While "Share usage statistics" is on
 
-These go to telemetry, which deletes them after 90 days. They show how Yap is
-used and what goes wrong:
+These go to telemetry, which keeps them. They show how Yap is used over time and
+what goes wrong:
 
 - When the app is opened, and when a dictation finishes, fails or is cancelled
 - How it was started, how long the text took, and the kind of problem
@@ -104,8 +104,8 @@ used and what goes wrong:
 | Log out                          | The device deletes texts and knowledge    |
 | Delete the account               | Everything stored with it is deleted      |
 
-Statistics stay for their 90 days after the account is deleted, with no account
-left to match them to.
+Statistics stay after the account is deleted. Its ID is gone by then, so nobody
+can tell whose they were.
 
 ## When this changes
 

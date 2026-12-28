@@ -57,8 +57,8 @@ sends no event before that.
 When you change what is recorded, follow
 [this list](README.md#when-this-changes).
 
-Telemetry deletes the items after 90 days, which `LIFESPAN_DAYS` in
-`app/services/metrics.py` sets. Items are sent after the reply, so nobody waits
-for them, and one that cannot be sent is lost.
+Telemetry keeps the items, also after the account is deleted. Its ID is gone by
+then, so the hash no longer leads to anybody. Items are sent after the reply, so
+nobody waits for them, and one that cannot be sent is lost.
 
 Nothing is recorded without `TELEMETRY_URL` and `TELEMETRY_SERVICE_KEY`.

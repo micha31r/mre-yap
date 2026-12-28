@@ -5,9 +5,6 @@ from uuid import UUID
 
 logger = logging.getLogger(__name__)
 
-# Telemetry deletes the items after this.
-LIFESPAN_DAYS = 90
-
 
 def record_metric(name: str, account_id: UUID, tags: Mapping[str, str | float]) -> None:
     """
@@ -26,7 +23,6 @@ def record_metric(name: str, account_id: UUID, tags: Mapping[str, str | float]) 
         # Telemetry only keeps a hash of it.
         "visitor": str(account_id),
         "tags": tags,
-        "lifespan": LIFESPAN_DAYS,
     }
     headers = {"Authorization": f"Bearer {service_key}"}
 
