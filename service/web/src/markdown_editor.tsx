@@ -5,7 +5,7 @@ import CodeMirror, { EditorView } from "@uiw/react-codemirror";
 
 
 const colors = EditorView.theme({
-  "&": { backgroundColor: "transparent", color: "var(--foreground)", fontSize: "0.875rem" },
+  "&": { backgroundColor: "transparent", color: "var(--foreground)", fontSize: "0.8125rem" },
   "&.cm-focused": { outline: "none" },
   ".cm-content": {
     fontFamily: "var(--font-mono)",

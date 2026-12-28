@@ -88,7 +88,7 @@ export function InstructionsEditor({
             {instructions === "" ? (
               <EmptyState>No instructions yet.</EmptyState>
             ) : (
-              <Typography.Prose className="flex flex-col gap-3 text-pretty [&_ol]:my-0 [&_p]:whitespace-pre-line [&_ul]:my-0">
+              <Typography.Prose className="flex flex-col gap-3 text-pretty [&_:is(p,li)]:text-sm/6 [&_ol]:my-0 [&_p]:whitespace-pre-line [&_ul]:my-0">
                 <Markdown components={SMALL_HEADINGS}>{instructions}</Markdown>
               </Typography.Prose>
             )}
