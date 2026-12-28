@@ -46,7 +46,7 @@ export function PrivacyPage() {
       {...SITE}
       email={CONTACT_EMAIL}
       location="Melbourne, Australia"
-      updatedOn="27 December 2026"
+      updatedOn="28 December 2026"
       collected={COLLECTED}
       sources="via our website <https://yap.mre.to>, via our apps for Mac and iPhone"
       secondaryPurposes="usage limits, statistics and improving our apps"
