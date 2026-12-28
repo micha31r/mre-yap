@@ -12,7 +12,7 @@ struct WidgetView: View {
         content
             .foregroundStyle(Color.ink)
             .background(Color.page, in: shape)
-            .overlay(shape.strokeBorder(Color.line))
+            .background(.white.opacity(0.25), in: shape.inset(by: -1))
             .contentShape(shape)
             .onHover { isHovered = $0 }
             .padding(4)

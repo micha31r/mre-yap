@@ -43,13 +43,7 @@ final class KeyboardModel {
 
         isVibrating = link.isVibrating
 
-        if hasFullAccess {
-            link.setFullAccess(true)
-        } else {
-            // It cannot open the folder, so the app has to do this.
-            link.send(.fullAccessMissing)
-        }
-
+        tellFullAccess()
         readStatus()
     }
 
@@ -153,7 +147,18 @@ final class KeyboardModel {
             readStatus()
         }
 
+        // An app that slept until now may only just hear of an earlier time without it.
+        tellFullAccess()
         link.send(.statusWanted)
+    }
+
+    private func tellFullAccess() {
+        if hasFullAccess {
+            link.setFullAccess(true)
+        } else {
+            // It cannot open the folder, so the app has to do this.
+            link.send(.fullAccessMissing)
+        }
     }
 
     private func readStatus() {

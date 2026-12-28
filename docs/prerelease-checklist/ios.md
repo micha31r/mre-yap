@@ -7,7 +7,7 @@ Test the TestFlight build on a real iPhone.
 - [ ] Delete the app, install it from TestFlight and log in
 - [ ] Allow data processing and the microphone
 - [ ] Turn on the keyboard without Allow Full Access: the app asks for it
-- [ ] Turn on Allow Full Access and tap Try it: the app notices it
+- [ ] Turn on Allow Full Access and go back to Yap: the app notices it
 
 ## Dictate in the app
 
@@ -56,5 +56,6 @@ Test the TestFlight build on a real iPhone.
 - [ ] Turn on airplane mode while talking: the error is clear, and Try again
       works
 - [ ] Lock the iPhone while talking, and unlock it
+- [ ] Lock it while the keyboard transcribes: the animation is still there after
 - [ ] Log out: the history and custom knowledge are gone
 - [ ] Delete a test account: it can no longer log in

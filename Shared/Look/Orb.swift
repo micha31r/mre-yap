@@ -9,19 +9,20 @@ struct Orb: View {
     private static let sliceCount = 5
     private static let stepDuration = 1.6
 
-    // The height of a slice over its width.
-    private static let tilt = 0.347
-
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
 
     var body: some View {
         TimelineView(.animation(paused: isStill)) { timeline in
-            Canvas { context, size in
-                let time = timeline.date.timeIntervalSinceReferenceDate
-                let step = isStill ? 0.5 : time.truncatingRemainder(dividingBy: Self.stepDuration) / Self.stepDuration
+            let time = timeline.date.timeIntervalSinceReferenceDate
+            let step = isStill ? 0.5 : time.truncatingRemainder(dividingBy: Self.stepDuration) / Self.stepDuration
 
-                for index in (0..<Self.sliceCount).reversed() {
-                    drawSlice(fallen: (Double(index) + step) / Double(Self.sliceCount), in: context, size: size)
+            // No Canvas, which iOS stops drawing in a keyboard once the phone was locked.
+            ZStack {
+                ForEach((0..<Self.sliceCount).reversed(), id: \.self) { index in
+                    let fallen = (Double(index) + step) / Double(Self.sliceCount)
+
+                    Slice(fallen: fallen)
+                        .opacity(1 - 0.9 * fallen)
                 }
             }
         }
@@ -32,23 +33,29 @@ struct Orb: View {
     private var isStill: Bool {
         !isMoving || reducesMotion
     }
+}
 
-    private func drawSlice(fallen: Double, in context: GraphicsContext, size: CGSize) {
+
+private nonisolated struct Slice: Shape {
+    // The height of a slice over its width.
+    private static let tilt = 0.347
+
+    // From 0 at the top of the sphere to 1 at the bottom.
+    let fallen: Double
+
+    func path(in rect: CGRect) -> Path {
         let height = 1 - 2 * fallen
 
         // The highest and lowest slices reach a little past the sphere.
-        let diameter = size.width / (1 + Self.tilt * Self.tilt).squareRoot()
+        let diameter = rect.width / (1 + Self.tilt * Self.tilt).squareRoot()
         let width = diameter * (1 - height * height).squareRoot()
-        let slice = CGRect(
-            x: (size.width - width) / 2,
-            y: (size.height - height * diameter - width * Self.tilt) / 2,
+
+        return Path(ellipseIn: CGRect(
+            x: rect.midX - width / 2,
+            y: rect.midY - (height * diameter + width * Self.tilt) / 2,
             width: width,
             height: width * Self.tilt
-        )
-
-        var context = context
-        context.opacity = 0.55 + 0.45 * height
-        context.fill(Path(ellipseIn: slice), with: .foreground)
+        ))
     }
 }
 

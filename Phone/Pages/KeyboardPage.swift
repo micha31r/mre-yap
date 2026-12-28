@@ -8,6 +8,7 @@ struct KeyboardPage: View {
     @State private var isOn = KeyboardLink().isKeyboardOn
     @State private var isAdded = KeyboardLink().isKeyboardAdded == true
     @State private var isTrying = false
+    @State private var isChecking = false
 
     var body: some View {
         VStack(spacing: 16) {
@@ -27,7 +28,7 @@ struct KeyboardPage: View {
                     .fontWeight(.medium)
                     .card()
             } else if isAdded {
-                Text("Turn on Allow Full Access, then tap Try it.")
+                Text(isChecking ? "Checking…" : "Turn on Allow Full Access, then tap Try it.")
                     .card()
             }
             VStack(spacing: 8) {
@@ -51,20 +52,66 @@ struct KeyboardPage: View {
         .padding(.horizontal, 8)
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .settingPage("")
+        .background {
+            if isChecking {
+                KeyboardOpener()
+                    .accessibilityHidden(true)
+            }
+        }
+        .ignoresSafeArea(.keyboard)
         .navigationDestination(isPresented: $isTrying) {
             TryKeyboardPage()
         }
-        .onChange(of: scenePhase) {
-            if scenePhase == .active {
-                look()
+        .task(id: scenePhase == .active && !isTrying) {
+            if scenePhase == .active && !isTrying {
+                await look()
             }
         }
-        .onChange(of: isTrying, look)
     }
 
-    private func look() {
-        isOn = KeyboardLink().isKeyboardOn
+    private func look() async {
         isAdded = KeyboardLink().isKeyboardAdded == true
+        isOn = KeyboardLink().isKeyboardOn
+        isChecking = isAdded && !isOn
+
+        // The keyboard needs a moment to open, and does not answer without full access.
+        for _ in 0..<30 where isChecking && !Task.isCancelled {
+            try? await Task.sleep(for: .milliseconds(100))
+            isOn = KeyboardLink().isKeyboardOn
+            isChecking = !isOn
+        }
+
+        isChecking = false
+    }
+}
+
+
+/// Opens Yap’s keyboard, which alone can see whether it has full access.
+private struct KeyboardOpener: UIViewRepresentable {
+    func makeUIView(context: Context) -> UITextField {
+        let field = Field()
+        field.tintColor = .clear
+        return field
+    }
+
+    func updateUIView(_ field: UITextField, context: Context) {
+    }
+
+    private final class Field: UITextField {
+        // iOS lists the keyboards in the same order here, but without their names.
+        override var textInputMode: UITextInputMode? {
+            let modes = UITextInputMode.activeInputModes
+            let position = KeyboardLink().keyboardPosition ?? modes.endIndex
+            return modes.indices.contains(position) ? modes[position] : super.textInputMode
+        }
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+
+            if window != nil {
+                becomeFirstResponder()
+            }
+        }
     }
 }
 

@@ -82,11 +82,20 @@ nonisolated struct KeyboardLink: Sendable {
 
     /// Nil without the list of iOS, which Apple does not document.
     var isKeyboardAdded: Bool? {
-        guard let app = Bundle.main.bundleIdentifier else {
-            return nil
-        }
+        keyboards.map { $0.contains(keyboard) }
+    }
 
-        return UserDefaults.standard.stringArray(forKey: "AppleKeyboards")?.contains("\(app).keyboard")
+    /// The place of Yap's keyboard among the ones that are turned on.
+    var keyboardPosition: Int? {
+        keyboards?.firstIndex(of: keyboard)
+    }
+
+    private var keyboards: [String]? {
+        UserDefaults.standard.stringArray(forKey: "AppleKeyboards")
+    }
+
+    private var keyboard: String {
+        "\(Bundle.main.bundleIdentifier ?? "").keyboard"
     }
 
     func setFullAccess(_ hasFullAccess: Bool) {
