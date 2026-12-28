@@ -205,6 +205,14 @@ struct PhoneDictationTests {
         #expect(!recorder.isOpen)
     }
 
+    @Test func theKeysVibrateUntilThePersonTurnsItOff() {
+        #expect(link.isVibrating)
+        link.setVibrating(false)
+        #expect(!link.isVibrating)
+        link.setVibrating(true)
+        #expect(link.isVibrating)
+    }
+
     @Test func theKeyboardOpensTheAppWhenTheLoginHasEnded() async throws {
         let session = makeServer().makeSession()
         let dictation = makeDictation(session: session)

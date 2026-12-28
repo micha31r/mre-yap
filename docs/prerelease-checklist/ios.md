@@ -29,7 +29,7 @@ Test the TestFlight build on a real iPhone.
 - [ ] Letters, numbers, symbols, shift, caps lock and delete
 - [ ] Swipe over the letters to write a word, a name and a few in a row
 - [ ] Suggestions, emoji and emoji search
-- [ ] Turn on Vibrate when typing: each key vibrates
+- [ ] Each key vibrates, and stops when Vibrate when typing is off
 - [ ] Switch to another keyboard and back
 - [ ] Landscape, light mode and dark mode
 

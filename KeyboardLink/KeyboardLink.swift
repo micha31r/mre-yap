@@ -104,11 +104,11 @@ nonisolated struct KeyboardLink: Sendable {
 
     /// Whether the keys vibrate. iOS does not tell whether those of its own keyboard do.
     var isVibrating: Bool {
-        exists("vibrates")
+        !exists("vibration-off")
     }
 
     func setVibrating(_ isVibrating: Bool) {
-        mark("vibrates", isVibrating)
+        mark("vibration-off", !isVibrating)
     }
 
     /// Removes everything that was dictated or read around the cursor.

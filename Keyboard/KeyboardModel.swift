@@ -19,7 +19,9 @@ final class KeyboardModel {
     private let link = KeyboardLink()
 
     @ObservationIgnored private var isVibrating = false
-    @ObservationIgnored private let vibration = UIImpactFeedbackGenerator(style: .light)
+    @ObservationIgnored private lazy var vibration = controller.map {
+        UIImpactFeedbackGenerator(style: .light, view: $0.view)
+    }
 
     // The text box that the person has finished talking in. The text goes straight into it.
     @ObservationIgnored private var expectingBox: UUID?
@@ -41,7 +43,11 @@ final class KeyboardModel {
             typing.press(.keys(.letters))
         }
 
-        isVibrating = link.isVibrating
+        isVibrating = link.isVibrating && hasFullAccess
+
+        if isVibrating {
+            vibration?.prepare()
+        }
 
         tellFullAccess()
         readStatus()
@@ -129,7 +135,8 @@ final class KeyboardModel {
         UIDevice.current.playInputClick()
 
         if isVibrating {
-            vibration.impactOccurred()
+            vibration?.impactOccurred()
+            vibration?.prepare()
         }
     }
 
