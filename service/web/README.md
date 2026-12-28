@@ -53,8 +53,8 @@ the local address.
 ## Deploy to Vercel
 
 See [running your own copy](../../docs/service/usage.md#running-your-own-copy).
-`vercel.json` forwards `/v1` to `BACKEND_URL` and sends every other path to
-`index.html`.
+`vercel.json` forwards `/v1` to `BACKEND_URL`, tells search engines the address
+of each public page, and sends every other path to `index.html`.
 
 ## Passkeys
 

@@ -72,13 +72,15 @@ Passkeys and logging in from the apps need it:
 | `PASSKEY_ORIGIN`     | Its address, such as `https://yap.example.com`  |
 
 In your fork, write your own address and services in these files in
-`service/web/src/`:
+`service/web/`:
 
-| File               | What it holds                               |
-| ------------------ | ------------------------------------------- |
-| `site.tsx`         | Your email address, and links               |
-| `privacy_page.tsx` | What the privacy policy says about your app |
-| `texts/help.md`    | The help page                               |
+| File                   | What it holds                               |
+| ---------------------- | ------------------------------------------- |
+| `index.html`           | What search engines and link previews show  |
+| `vercel.json`          | The address of the public pages             |
+| `src/site.tsx`         | Your email address, and links               |
+| `src/privacy_page.tsx` | What the privacy policy says about your app |
+| `src/texts/help.md`    | The help page                               |
 
 ### 5. Sign up
 
